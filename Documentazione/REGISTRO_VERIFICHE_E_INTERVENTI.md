@@ -272,3 +272,105 @@ Questa fase non completa il refactoring: restano da verificare e documentare DTO
 - Le verifiche sono statiche sui sorgenti GitHub del branch indicato.
 - I call-site delle funzioni API, i flussi di navigazione, le route non JAX-RS, i payload completi e i test contro backend avviato non sono ancora stati verificati.
 - Nessuna modifica applicativa è stata eseguita.
+
+
+## 9. Audit incrociato API — domini applicativi rimanenti
+
+**Baseline:** mobile `Validation-1.0` commit `d6d295578ad715f208c54a0cc403c71e10fd9c48`; backend `Validation-1.0` commit `382acdc1c46f1ca38ace8930bb8fcdc11d11a51c`. L'analisi è statica sui client API e sulle Resource backend. `apiClient` usa `API_BASE_URL + /api`; le route backend riportate sotto sono i path effettivi composti dalle annotazioni JAX-RS.
+
+### API-CV-001 — CV atleta: corrispondenza dei path e risposte dirette
+- Stato: **Corrispondenza statica verificata**
+- Le operazioni mobile GET/PUT CV, POST/DELETE share, GET/POST highlights e DELETE highlight corrispondono a `PlayerCvResource` per metodo e path.
+- Le Resource restituiscono DTO/lista direttamente (non `ApiResponse`); il client legge `response.data`, quindi la forma generale è coerente.
+- L'endpoint PDF backend esiste ma non è invocato da `cv.api.ts` esaminato.
+- Da verificare: struttura dei DTO, multipart/media, autorizzazioni e call-site UI.
+
+### API-EVENTS-001 — Eventi: path, metodi e parametri corrispondenti
+- Stato: **Corrispondenza statica verificata**
+- Le chiamate mobile per elenco, dettaglio, eventi per creatore/partecipante, create/update/delete, join/leave, RSVP, partecipanti e location corrispondono alle route di `EventResource`.
+- Anche i parametri query esaminati corrispondono: `type`, `creatorId`, `userId`, `status`, `rsvpStatus`, `city`.
+- `EventResource` restituisce DTO e liste direttamente; il client legge `response.data`, quindi non emerge un mismatch di envelope.
+- Da verificare: contenuto dei DTO, status code (inclusi 201/204), autorizzazioni e call-site. Non è stato eseguito un test runtime.
+
+### API-EXERCISES-001 — Esercizi: path corrispondenti, envelope incompatibile
+- Stato: **Mismatch statico confermato; feature disabilitata**
+- Le route CRUD, owner, public, category, difficulty, search e media-type del client corrispondono a `ExerciseResource`.
+- La Resource restituisce `ApiResponse` (wrapper con payload `data`), mentre `exercises.api.ts` usa direttamente `response.data` come `Exercise` o `Exercise[]`. Senza un unwrap esplicito, la forma attesa dal client non coincide con quella backend.
+- `FEATURE_FLAGS.EXERCISES = false` e `UNSUPPORTED_FEATURES` include Exercises: la feature risulta esplicitamente disabilitata nella configurazione mobile.
+- Da verificare: call-site residui e comportamento runtime; non abilitare la feature sulla sola base della corrispondenza dei path.
+
+### API-GOALS-001 — Goals: contratti REST coerenti
+- Stato: **Corrispondenza statica verificata**
+- GET/POST `/goals/{athleteId}`, PUT/DELETE `/goals/{goalId}` corrispondono a `GoalResource`.
+- Le risposte GET/POST/PUT contengono direttamente DTO/lista; DELETE restituisce 204. Il client usa `response.data` per le prime operazioni e controlla `response.ok` per DELETE.
+- `FEATURE_FLAGS.GOALS = true`.
+- Da verificare: payload `AthleteGoalDTO` rispetto a `CreateGoalRequest`, call-site e autorizzazioni.
+
+### API-JOURNAL-001 — Journal: route corrispondenti, feature disabilitata
+- Stato: **Corrispondenza statica dei path; feature disabilitata**
+- GET/POST/GET dettaglio/DELETE journal corrispondono a `JournalResource`; la query `entryType` è presente su entrambi i lati.
+- Le route checklist template e dynamic-options usate dal client corrispondono a `ChecklistTemplateResource`; le risposte rilevanti sono liste/DTO diretti, non `ApiResponse`.
+- `FEATURE_FLAGS.JOURNAL = false` e `UNSUPPORTED_FEATURES` include Journal.
+- Da verificare: payload entry e template, permessi, call-site e flussi effettivi. La corrispondenza di path non significa che la feature sia supportata in produzione.
+
+### API-MESSAGING-001 — Messaggistica: wrapper e due endpoint non corrispondenti
+- Stato: **Mismatch statico confermato; feature disabilitata**
+- La maggior parte dei path conversazioni (create, send, get, messages, participants, user, add/remove participant, mark read) corrisponde a `ConversationResource`.
+- `ConversationResource` restituisce `ApiResponse`; il client legge `response.data` direttamente come Conversation/Message/lista. Il client non effettua l'estrazione del campo `data` interno al wrapper.
+- `DELETE /messages/{messageId}` non è esposto da `MessageResource` (che espone GET `/messages/{userId}` e POST `/message`).
+- `POST /messages/upload` non è stato trovato nelle Resource esaminate.
+- `GET /users/search?q=...` corrisponde a `UserResource`, che restituisce direttamente la lista.
+- `FEATURE_FLAGS.MESSAGING = false` e `UNSUPPORTED_FEATURES` include Messaging.
+- Da verificare: call-site, eventuali upload gestiti da altra route, payload messaggi e comportamento runtime.
+
+### API-NAVIGATION-001 — Navigazione: wrapper di risposta non estratto
+- Stato: **Mismatch statico confermato**
+- Entrambe le route mobile `GET /navigation/sections` e `GET /navigation/sections/{sectionId}/access` corrispondono a `NavigationResource`.
+- La Resource costruisce `ApiResponse`; il client restituisce `response.data` direttamente come `NavigationResponse`/ `AccessResponse`. Occorre verificare se i tipi mobile si aspettano il wrapper o il contenuto interno; il client non lo estrae esplicitamente.
+
+### API-NOTIFICATIONS-001 — Notifiche e device token: path corrispondenti, wrapper incompatibile
+- Stato: **Mismatch statico confermato**
+- I path mobile per lista/count/read/read-all/delete-all/test e per register/list/deactivate/deactivate-all/deactivate-by-device/cleanup corrispondono alle rispettive Resource.
+- `NotificationResource` e `DeviceTokenResource` restituiscono `ApiResponse`; i client leggono `response.data` come oggetti/lista con campi diretti. Verificare e correggere il contratto envelope prima di considerare i client compatibili.
+- Da verificare: payload device token, parametri, status code, permessi e call-site.
+
+### API-RANKING-001 — Ranking: path corrispondenti, wrapper incompatibile
+- Stato: **Mismatch statico confermato; feature disabilitata**
+- `GET /ranking/global` e `GET /ranking/{role}` corrispondono a `RankingResource`.
+- La Resource restituisce `ApiResponse`; il client legge `response.data` come array diretto. Il wrapper non viene estratto dal client.
+- `FEATURE_FLAGS.RANKING = false` e `UNSUPPORTED_FEATURES` include Ranking.
+
+### API-SCOUTING-001 — Scouting: path corrispondenti, wrapper incompatibile
+- Stato: **Mismatch statico confermato; feature disabilitata**
+- CRUD filtri, ricerca giocatori, ranking scout e profilo scout corrispondono ai path di `ScoutResource`.
+- Le risposte della Resource sono `ApiResponse`; il client legge `response.data` come filtro/lista/profilo diretto. Il wrapper non viene estratto.
+- `FEATURE_FLAGS.SCOUTING = false` e `UNSUPPORTED_FEATURES` include Scouting.
+
+### API-SUBSCRIPTION-001 — Subscription: path corrispondenti, wrapper incompatibile
+- Stato: **Mismatch statico confermato**
+- Tutte le route mobile sotto `/users/{userId}/subscription` corrispondono a `SubscriptionResource`.
+- Le risposte della Resource sono avvolte in `ApiResponse`, mentre il client si aspetta oggetti diretti come `Subscription`, `{isPremium}`, `{hasAccess}` e limiti. In particolare il backend può avvolgere un booleano o un DTO nel campo `data`; il client non effettua l'estrazione.
+- Da verificare: DTO subscription, eventuali wrapper gestiti a livello di interceptor (non rilevati nel file `apiClient.ts` esaminato), call-site e runtime.
+
+### API-POSITIONS-001 — Posizioni: corrispondenza statica
+- Stato: **Corrispondenza statica verificata**
+- Entrambi i client mobile `positions.api.ts` e `profile/api/position.api.ts` invocano `GET /positions`; `PositionMetadataResource` espone la stessa route e restituisce una lista diretta.
+- Da verificare: compatibilità dei campi DTO, perché i due client dichiarano interfacce mobile non identiche (`name` vs `label` e campi accessori).
+
+### API-TRAINING-002 — AI training: path corrispondenti, wrapper da estrarre
+- Stato: **Mismatch statico di envelope confermato; feature training programs disabilitata**
+- I path di `ai-training.api.ts` per generate, list per atleta, get programma, regenerate e status corrispondono a `AiTrainingResource`.
+- `AiTrainingResource` restituisce `ApiResponse`; il client dichiara alcuni tipi con `{ data: ... }`, ma restituisce comunque `response.data`. Occorre verificare la forma completa: in alcuni casi il tipo mobile può rappresentare il wrapper e in altri il payload; non assumere un contratto uniforme.
+- `FEATURE_FLAGS.TRAINING_PROGRAMS = false` e `UNSUPPORTED_FEATURES` include Training Programs.
+- Da verificare: body generate, risposta asincrona/status e call-site.
+
+### Osservazione trasversale — wrapper ApiResponse
+- Più Resource backend (esercizi, conversazioni, notifiche, device token, ranking, scouting, subscription, navigation e AI training) restituiscono `ApiResponse`, mentre i client in genere restituiscono `axiosResponse.data` senza estrarre `axiosResponse.data.data`.
+- `apiClient.ts` imposta la base URL e gli interceptor di richiesta/errore, ma non è stato individuato un response interceptor che normalizzi globalmente `ApiResponse`.
+- Non applicare una correzione globale senza prima censire i consumer: alcuni tipi FE possono intenzionalmente modellare il wrapper. Serve una matrice DTO per endpoint.
+
+### Limiti e prossime verifiche
+- Le feature con flag `false` sono disabilitate nella configurazione mobile: la presenza di client API non prova che siano disponibili nell'app.
+- Non sono stati verificati tutti i call-site UI/hook, i permessi, i DTO completi o i test contro un backend avviato.
+- La presenza di route statiche non dimostra che siano raggiungibili nel deployment.
+- Nessun codice applicativo è stato modificato.
