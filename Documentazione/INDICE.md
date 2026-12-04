@@ -12,6 +12,7 @@ I sorgenti del branch `Validation-1.0` restano la fonte autorevole per il compor
 | [Specifica Real-Time Game Analysis](SPECIFICA_REAL_TIME_GAME_ANALYSIS.md) | Specifica funzionale/progettuale della futura analisi partita | Specifica; non descrive feature implementata |
 | [UI e condivisione CV](UI_E_CV_CONDIVISIONE.md) | Riferimento UI per la feature CV | Documento di supporto |
 | [Piano di refactoring documentale](PIANO_REFACTORING_DOCUMENTALE.md) | Inventario, criteri, decisioni e stato del refactoring mobile/backend | Attivo |
+| [Piano di pulizia coordinata FE/BE](PIANO_PULIZIA_COORDINATA_FE_BE.md) | Sequenza controllata per recupero algoritmi, dismissione analisi offline e pulizia dei moduli legacy | Piano definito; esecuzione non iniziata |
 | [Registro verifiche e interventi](REGISTRO_VERIFICHE_E_INTERVENTI.md) | Audit tecnici, discrepanze, decisioni aperte e verifiche da completare | Attivo |
 
 ## Documentazione locale mantenuta
@@ -40,4 +41,4 @@ I seguenti file sono rimasti nei vecchi percorsi per compatibilità con link e r
 
 ## Stato
 
-La prima fase di migrazione è completata. Il refactoring complessivo è ancora in corso; consultare il piano e il registro per le attività aperte.
+La prima fase di migrazione documentale è completata. Il refactoring applicativo e la pulizia coordinata FE/BE sono ancora da eseguire; consultare il piano e il registro.
