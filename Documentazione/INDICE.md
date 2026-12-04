@@ -6,7 +6,10 @@ Questa directory raccoglie la documentazione trasversale del repository. I sorge
 
 | Documento | Ambito | Stato |
 |---|---|---|
+| [Panoramica mobile](PANORAMICA_MOBILE.md) | Stack, struttura, feature e punti di ingresso | Panoramica del branch |
 | [Architettura workout e vision](ARCHITETTURA_WORKOUT_E_VISION.md) | Flusso runtime, vision, tracking e shot detection | Verificato sui sorgenti del branch; test device separati |
+| [Specifica Real-Time Game Analysis](SPECIFICA_REAL_TIME_GAME_ANALYSIS.md) | Specifica funzionale/progettuale della futura analisi partita | Specifica; non descrive feature implementata |
+| [UI e condivisione CV](UI_E_CV_CONDIVISIONE.md) | Riferimento UI per la feature CV | Documento di supporto |
 | [Prestazioni vision](PRESTAZIONI_VISION.md) | Metodo di misurazione di FPS, latenza e colli di bottiglia | Guida metodologica |
 | [Piano di refactoring documentale](PIANO_REFACTORING_DOCUMENTALE.md) | Inventario, criteri, decisioni e stato del refactoring mobile/backend | Attivo |
 | [Registro verifiche e interventi](REGISTRO_VERIFICHE_E_INTERVENTI.md) | Audit tecnici, discrepanze, decisioni aperte e verifiche da completare | Attivo |
