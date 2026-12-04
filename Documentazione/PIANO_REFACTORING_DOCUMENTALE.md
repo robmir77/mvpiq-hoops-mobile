@@ -40,7 +40,7 @@ I sorgenti del branch sono la fonte autorevole. I documenti esistenti sono mater
 | `src/features/workouts/__tests__/README.md` | Elenco dei test workout coerente con diversi file individuati nell'albero; va verificata la completezza rispetto ai test annidati. | Conservare come README locale; aggiornare elenco e limiti. |
 | `src/vision/__tests__/README.md` | Elenco dei test vision presenti nell'albero. | Conservare come README locale; aggiornare elenco e limiti. |
 | `Documentazione/REGISTRO_VERIFICHE_E_INTERVENTI.md` | Registro tecnico già avviato con audit API, WebSocket, sicurezza e pipeline AI/BE legacy. | Conservare come registro operativo, separato dai documenti canonici. |
-| README root | Non presente nel tree del branch verificato. | Creare README breve con collegamento all'indice. |
+| README root | Creato come README breve con link a indice e documenti canonici. | Completato nella prima fase. |
 
 ### Repository backend
 
@@ -95,17 +95,17 @@ Prima di descrivere la copertura automatica backend come estesa, verificare conf
 |---|---|---|
 | DOC-01 | Inventario file documentali dei due repository | Completato (tree GitHub branch verificato) |
 | DOC-02 | Classificazione iniziale documenti mobile/backend | Completata |
-| DOC-03 | Verifica sorgenti workout/vision mobile | Parziale: runtime, tracking e feature video legacy campionati |
-| DOC-04 | Verifica pipeline offline backend | Parziale: principali servizi e route verificati; dipendenze complete ancora da mappare |
+| DOC-03 | Verifica sorgenti workout/vision mobile | Prima ricognizione completata per runtime, adapter, tracking, shot detection, modelli e feature video legacy; test device aperti |
+| DOC-04 | Verifica pipeline offline backend | Prima ricognizione completata per Resource, service chain, tracking, pose, parabola e metriche; call-site globale e dipendenze condivise ancora aperti |
 | DOC-05 | Audit completo REST Resource ↔ client mobile | Aperto; prosegue nel registro tecnico |
 | DOC-06 | Audit DTO e payload REST | Aperto |
 | DOC-07 | Audit WebSocket e configurazione | Aperto; prosegue nel registro tecnico |
 | DOC-08 | Audit modello dati e migrazioni | Aperto |
-| DOC-09 | Redazione documenti canonici mobile | Da fare |
-| DOC-10 | Redazione documenti canonici backend | Da fare |
-| DOC-11 | README root e indici definitivi | Da fare |
-| DOC-12 | Verifica link, percorsi e coerenza finale | Da fare |
-| DOC-13 | Rimozione/archiviazione dei documenti superati | Da fare solo dopo migrazione e verifica |
+| DOC-09 | Redazione documenti canonici mobile | Prima fase completata: panoramica, architettura workout/vision, prestazioni, specifica Game Analysis, UI CV, indice e README |
+| DOC-10 | Redazione documenti canonici backend | Prima fase completata: architettura, route REST, DTO workout, modello dati/migrazioni, WebSocket, AI legacy, sicurezza e indice |
+| DOC-11 | README root e indici | Prime versioni create in entrambi i repository; da finalizzare dopo completamento dei documenti |
+| DOC-12 | Verifica link, percorsi e coerenza finale | Link Markdown relativi dei nuovi documenti controllati; nessun link relativo rotto rilevato. Restano da verificare riferimenti e contratti nel contenuto |
+| DOC-13 | Rimozione/archiviazione dei documenti superati | Mobile: i duplicati migrati sono stati convertiti in rimandi. Backend: ANALISI_BACKEND.md è marcato storico e mantenuto fino alla migrazione completa |
 
 ## Sequenza di completamento
 
@@ -117,4 +117,4 @@ Prima di descrivere la copertura automatica backend come estesa, verificare conf
 6. Solo alla fine decidere quali vecchi documenti eliminare o sostituire con brevi rimandi.
 7. Aggiornare questo piano e il registro delle verifiche con gli esiti e i commit.
 
-**Stato attuale:** inventario e classificazione iniziale completati; refactoring dei contenuti non ancora completato.
+**Stato attuale:** inventario e classificazione completati; prima fase di creazione/migrazione dei documenti canonici completata. Refactoring complessivo ancora in corso: restano contratti non-workout, audit API end-to-end, deployment, modello dati completo, verifica dei contenuti storici e controlli finali.
