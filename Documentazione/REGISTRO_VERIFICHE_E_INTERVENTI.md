@@ -216,3 +216,59 @@ Ogni voce deve essere aggiornata con: stato, evidenza (file/metodo), impatto, de
 ### Limiti e prossimi passi
 
 Questa fase non completa il refactoring: restano da verificare e documentare DTO degli altri domini, tutte le chiamate mobile, contratti API end-to-end, schema remoto, deployment, link e contenuti ancora presenti in `ANALISI_BACKEND.md`. Nessun file legacy viene cancellato finché la migrazione non è completa.
+
+
+## 8. Audit incrociato API — prima estensione per domini
+
+**Baseline di questa estensione**
+- Mobile: `Validation-1.0`, commit `b6fc5456facbd7add400734ee68ba2c4aee9a062`.
+- Backend: `Validation-1.0`, commit `382acdc1c46f1ca38ace8930bb8fcdc11d11a51c`.
+- Verificati: `src/shared/api/apiClient.ts`, i client API dei domini indicati e le Resource backend corrispondenti. Il client mobile usa `${API_BASE_URL}/api` come base URL.
+- La presenza di una funzione nel client non dimostra che venga invocata dall'interfaccia: i call-site FE restano da verificare prima di classificare una rotta come effettivamente usata.
+
+### API-PROFILE-001 — Contratti profilo atleta: corrispondenze parziali e payload incoerenti
+- Stato: **Confermato — mismatch di contratto in alcune operazioni; call-site da verificare**
+- Corrispondenze verificate con `AtletaResource`: `GET /athlet/{id}`, `GET /athlet/user/{userId}`, `PUT /athlet/{id}`, `GET /athletes` e `POST /athlet/{id}/profile-image`.
+- Operazioni mobile senza handler corrispondente in `AtletaResource`/altre Resource esaminate: `POST /athlet?userId=...` (creazione), `DELETE /athlet/{id}`, `GET /athletes/country/{country}`, `GET /athletes/level/{level}`, `GET /athletes/position/{position}`, `GET /athletes/age-range`, `GET /athletes/public`, `POST /athletes/search`, `GET /athlet/{id}/stats` e `GET /athlet/{id}/rankings`.
+- Mismatch di forma risposta: il backend `GET /athletes` restituisce una lista direttamente, mentre `getAllAthletes()` legge `response.data.data`; analogamente `AtletaResource` restituisce direttamente `PlayerDTO` per `/athlet/{id}` e `/athlet/user/{userId}`, mentre gli helper `getAthleteById()` e `getAthleteByUserId()` leggono `response.data.data`. Gli helper `getPlayer()` e `getPlayerByUserId()` invece leggono la risposta diretta.
+- L'upload mobile invia multipart con parte `file`; il DTO form backend espone `file` e `fileName`. Il codice mobile non aggiunge esplicitamente `fileName`: il backend prevede un nome predefinito.
+- Impatto: alcuni helper sono incompatibili con la risposta effettiva o con route non individuate. Non è ancora dimostrato che siano percorsi attivi nell'app.
+
+### API-BADGES-001 — API badge mobile non allineate a GamificationResource
+- Stato: **Confermato — mismatch di path; uso FE da verificare**
+- Mobile: `GET /users/{userId}/badges`, `GET /users/{userId}/badges/progress`, `POST /users/{userId}/badges/unlock`, `GET /badges`.
+- Backend: `GamificationResource` espone `GET /players/{playerId}/gamification/badges` e `POST /players/{playerId}/gamification/badges/{badgeId}/award`, oltre a route di progressione con path differenti. Non è stata individuata una Resource per i quattro path mobile.
+- Da verificare anche la forma della risposta: il backend usa `ApiResponse` per le route gamification; il client mobile legge direttamente `response.data` come lista/oggetto. Non assumere che il wrapper venga estratto automaticamente.
+
+### API-SOCIAL-001 — Superficie social mobile senza Resource corrispondente individuata
+- Stato: **Da verificare — possibile funzionalità non implementata o route alternativa**
+- Il client `social.api.ts` dichiara endpoint per follow, feed, attività, post, like, commenti, profili social e ricerca utenti sotto `/social/*`.
+- Nell'albero completo della directory backend `src/main/java/com/mvpiq/resource` non compare una `SocialResource` o una Resource social equivalente tra quelle inventariate.
+- Prima di dichiarare le chiamate non servite: cercare eventuali route registrate fuori dalle Resource JAX-RS, gateway/proxy e call-site FE; poi verificare il runtime.
+
+### API-TEAMS-001 — Superficie teams mobile senza Resource corrispondente individuata
+- Stato: **Da verificare — possibile funzionalità non implementata o route alternativa**
+- Il client `teams.api.ts` dichiara CRUD team, membri, partite, inviti, ricerca e upload logo sotto `/teams/*`, `/users/{userId}/teams` e `/team-invitations/*`.
+- Nell'albero completo della directory backend `src/main/java/com/mvpiq/resource` non compare una `TeamResource` o una Resource equivalente.
+- Prima di dichiarare le chiamate non servite: cercare route alternative, proxy/gateway e call-site FE; verificare poi il runtime.
+
+### API-TRAINER-001 — Doppia superficie trainer: una coerente, una parzialmente incompatibile
+- Stato: **Confermato — mismatch nella superficie `trainer.api.ts`; `trainerFollow.api.ts` in gran parte coerente**
+- `trainerFollow.api.ts` usa le route implementate da `TrainerResource`: follow/unfollow, follows/followers, check, stats, progress, details, feedback e conteggi. Il metodo POST follow invia la coppia trainer/player; il backend richiede entrambi gli identificativi. La corrispondenza è di path e payload a livello sorgente, non ancora testata a runtime.
+- `trainer.api.ts` invoca anche `GET/POST/PUT /trainer/{id}`, `POST /trainer`, `GET /trainer/{id}/programs`, `GET /trainer/{id}/reviews`, `POST /trainer/reviews`, `GET /trainer/search`, `POST /training/programs` e `POST /training/programs/{id}/enroll`. Queste operazioni non risultano esposte da `TrainerResource`/ `TrainingResource` esaminate. In particolare `TrainingResource` espone `GET /training/programs`, ma non POST o enroll.
+- Nota payload: l'altra funzione mobile `followTrainer()` invia solo `trainerId` a `POST /trainer/follow`, mentre il backend richiede sia `trainerId` sia `playerId`. Se invocata così, la richiesta non soddisfa il contratto del backend.
+
+### API-TRAINING-001 — Training e AI training: path da completare con verifica DTO
+- Stato: **Corrispondenza preliminare dei path; DTO e call-site da verificare**
+- `training.api.ts` usa `GET /training/sessions/{userId}`, `GET /training/stats/{userId}` e `GET /training/programs`, corrispondenti ai path dichiarati da `TrainingResource`.
+- `ai-training.api.ts` usa i path `/ai/training-programs/*) elencati nell'inventario backend. Occorre confrontare firme, query/body, wrapper `ApiResponse` e modelli FE/BE prima di considerare concluso il contratto.
+
+### API-AUTH-001 — Refresh token mobile non esposto da AuthResource
+- Stato: **Da verificare — handler alternativo non escluso**
+- `auth.ts` mobile invoca `POST /auth/refresh`; `AuthResource` espone register, login e logout, ma non refresh.
+- `apiClient` non esegue un refresh automatico nell'interceptor: in caso di 401 rimuove token e utente da AsyncStorage. Verificare eventuali route/provider alternativi e i call-site di `refreshAccessToken()`.
+
+### Limiti della tranche
+- Le verifiche sono statiche sui sorgenti GitHub del branch indicato.
+- I call-site delle funzioni API, i flussi di navigazione, le route non JAX-RS, i payload completi e i test contro backend avviato non sono ancora stati verificati.
+- Nessuna modifica applicativa è stata eseguita.
