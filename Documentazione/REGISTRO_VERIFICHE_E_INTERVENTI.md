@@ -164,24 +164,54 @@
 - **Prossime attività:** (1) inventario completo dei call site backend e dei componenti AI; (2) analisi puntuale di ShotContext, Hoop, PoseTrackingService e tutte le formule di ShotMetricsService; (3) definizione delle metriche della parabola realmente utili nel workout e delle unità/coordinate FE; (4) test unitari FE prima di ogni trasferimento; (5) rimozione coordinata feature offline FE/BE, DB/storage/config e dipendenze solo dopo approvazione del piano.
 - Nessun codice applicativo è stato modificato o cancellato. Questo aggiornamento documenta soltanto le evidenze iniziali.
 
-## 5. Documentazione da riallineare
+## 5. Documentazione da riallineare — stato aggiornato
 
-1. Sostituire il catalogo API duplicato in `README.md` e `ANALISI_BACKEND.md` con una sola fonte canonica.
-2. Separare API REST, DTO, sicurezza e WebSocket.
-3. Separare pipeline di elaborazione effettivamente eseguite da servizi/algoritmi presenti ma non necessariamente collegati.
-4. Distinguere comportamento implementato, comportamento testato, comportamento osservato su dispositivo e funzionalità pianificate.
-5. Conservare `REAL_TIME_GAME_ANALYSIS.md` come specifica progettuale, non come descrizione di una feature già implementata.
+1. Il catalogo delle route backend è stato avviato in `mvpiq-hoops-backend/Documentazione/API_REST.md`; il confronto completo con tutti i call-site mobile è ancora aperto.
+2. I contratti workout sono stati separati in `DTO_E_CONTRATTI_WORKOUT.md`; restano da documentare gli altri DTO e da verificare i payload mobile.
+3. Sicurezza/configurazione, WebSocket, modello dati e pipeline AI hanno documenti tematici iniziali nel backend.
+4. `README.md` backend è stato ridotto a README operativo con link all'indice. `ANALISI_BACKEND.md` è marcato come documento storico non canonico e viene mantenuto temporaneamente perché contiene materiale non ancora migrato.
+5. Nel mobile sono stati creati indice, panoramica, architettura workout/vision, prestazioni vision, specifica Game Analysis e riferimento UI CV. I precedenti file duplicati sono stati sostituiti da rimandi canonici; i README locali di modelli e test restano vicini ai rispettivi asset.
+6. La documentazione distingue ora il workout live dall'analisi video offline legacy e la specifica futura Game Analysis dal codice implementato.
 
 ## 6. Prossimi controlli da completare
 
 - Verificare con ricerca locale completa tutti i riferimenti a `addShotEventsBatch()`; il metodo è definito e importato in `workoutAsyncQueue.ts`, ma non è stata trovata un'invocazione nei file di coda/sessione controllati.
 - Completare il confronto dei payload/DTO per tutti gli endpoint mobile, inclusi quelli non-workout.
-- Verificare i chiamanti di `WorkoutLiveSocket.pushStats()`; la ricerca testuale nel repository non ha restituito risultati, ma il controllo dei call site va completato sui sorgenti pertinenti.
-- Verifica end-to-end di tutti i campi e gli enum tra `workouts.types.ts`, API mobile, DTO backend e modelli.
-- Inventario completo di tutte le API mobile con confronto automatico/manuale delle Resource backend.
-- Verifica dei test d'integrazione e, dove necessario, prova su backend avviato.
-- Verifica della configurazione effettiva per profilo e della rotazione dei segreti.
+- Verificare i chiamanti di `WorkoutLiveSocket.pushStats()`; il call-site non è dimostrato nella ricognizione.
+- Verificare i campi e gli enum tra tipi mobile, API, DTO backend e modelli.
+- Completare l'inventario delle API mobile e il confronto con tutte le Resource backend.
+- Completare i DTO degli altri domini, modello dati/ER, deployment e operatività.
+- Verificare link, percorsi relativi e riferimenti incrociati di tutti i documenti migrati.
+- Completare l'audit dei profili di configurazione e la rotazione dei segreti già versionati.
+- Completare la mappatura delle dipendenze dell'analisi offline prima di qualsiasi rimozione applicativa.
 
 ## Regola di aggiornamento
 
 Ogni voce deve essere aggiornata con: stato, evidenza (file/metodo), impatto, decisione presa, eventuale test di verifica e commit che risolve il problema. Quando un punto è risolto, non cancellarlo: spostarlo nella sezione delle verifiche completate mantenendo la traccia.
+
+
+## 7. DOC-REFAC-001 — Refactoring documentale in corso
+
+**Stato:** IN CORSO  
+**Ambito:** sola documentazione dei repository mobile e backend, branch `Validation-1.0`.  
+**Codice applicativo:** non modificato.
+
+### Evidenze e interventi
+
+- Inventariati gli alberi Git dei due repository sul branch `Validation-1.0`; gli alberi consultati non risultavano troncati.
+- Mobile: creati `Documentazione/INDICE.md`, `PIANO_REFACTORING_DOCUMENTALE.md`, `PANORAMICA_MOBILE.md`, `ARCHITETTURA_WORKOUT_E_VISION.md`, `PRESTAZIONI_VISION.md`, `SPECIFICA_REAL_TIME_GAME_ANALYSIS.md` e `UI_E_CV_CONDIVISIONE.md`; creato README root.
+- Mobile: i vecchi `src/ARCHITECTURE.md`, `src/VISION_PERFORMANCE.md`, `ANALISI_UI.md`, `REAL_TIME_GAME_ANALYSIS.md` e `UI_DOCUMENTO_CV_CONDIVISIONE.md` sono ora rimandi ai documenti canonici. README locali di modelli e test sono mantenuti.
+- Backend: creati `Documentazione/INDICE.md`, `ARCHITETTURA_BACKEND.md`, `API_REST.md`, `DTO_E_CONTRATTI_WORKOUT.md`, `MODELLO_DATI_E_MIGRAZIONI.md`, `WEBSOCKET_WORKOUT.md`, `SICUREZZA_E_CONFIGURAZIONE.md` e `AI_E_COMPUTER_VISION.md`.
+- Backend: README root riscritto come documento operativo breve; `ANALISI_BACKEND.md` marcato come storico/non canonico, non eliminato.
+- Il catalogo REST è stato ricostruito dalle annotazioni delle 31 Resource. Il DTO workout documenta i contratti principali e segnala, fra l'altro, la differenza fra `/frames/batch` e la route non presente `/shots/batch`, e fra i due tipi di matrice di calibrazione.
+- Il documento AI descrive l'analisi offline legacy e segnala le conversioni coordinate/unità che richiedono test prima di un eventuale porting nel workout.
+- Il documento sicurezza segnala configurazioni CORS/TLS permissive e credenziali/chiavi versionate senza riportarne i valori.
+
+### Commit documentali principali
+
+- Mobile: `71a2da2` piano; `d325ce3` architettura workout/vision; `2395363` prestazioni vision; `dee7983` panoramica; `97ead59` specifica Game Analysis; `fc2c3cf` indice aggiornato.
+- Backend: `fd71411` architettura; `5278e5b` catalogo REST (successiva correzione `8c7ad8c`); `6cb8722` contratti workout; `fa63160` modello dati; `9684b4e` WebSocket; `9cfc5a2` AI; `bc36e90` sicurezza; `8fdb7d0` README operativo.
+
+### Limiti e prossimi passi
+
+Questa fase non completa il refactoring: restano da verificare e documentare DTO degli altri domini, tutte le chiamate mobile, contratti API end-to-end, schema remoto, deployment, link e contenuti ancora presenti in `ANALISI_BACKEND.md`. Nessun file legacy viene cancellato finché la migrazione non è completa.
