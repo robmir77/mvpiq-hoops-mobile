@@ -102,7 +102,7 @@ Prima di descrivere la copertura automatica backend come estesa, verificare conf
 | DOC-07 | Audit WebSocket e configurazione | Aperto; prosegue nel registro tecnico |
 | DOC-08 | Audit modello dati e migrazioni | Aperto |
 | DOC-09 | Redazione documenti canonici mobile | Prima fase completata: panoramica, architettura workout/vision, prestazioni, specifica Game Analysis, UI CV, indice e README |
-| DOC-10 | Redazione documenti canonici backend | Prima fase completata: architettura, route REST, DTO workout, modello dati/migrazioni, WebSocket, AI legacy, sicurezza e indice |
+| DOC-10 | Redazione documenti canonici backend | Prima fase completata: architettura, route REST, DTO workout, modello dati/migrazioni, WebSocket, AI legacy, sicurezza, deployment e indice |
 | DOC-11 | README root e indici | Prime versioni create in entrambi i repository; da finalizzare dopo completamento dei documenti |
 | DOC-12 | Verifica link, percorsi e coerenza finale | Link Markdown relativi dei nuovi documenti controllati; nessun link relativo rotto rilevato. Restano da verificare riferimenti e contratti nel contenuto |
 | DOC-13 | Rimozione/archiviazione dei documenti superati | Mobile: i duplicati migrati sono stati convertiti in rimandi. Backend: ANALISI_BACKEND.md è marcato storico e mantenuto fino alla migrazione completa |
