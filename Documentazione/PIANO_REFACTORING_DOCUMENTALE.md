@@ -47,7 +47,7 @@ I sorgenti del branch sono la fonte autorevole. I documenti esistenti sono mater
 | File attuale | Valutazione verificata | Decisione |
 |---|---|---|
 | `ANALISI_BACKEND.md` | Documento monolitico che mescola architettura, entità, API, AI, configurazione, deployment e materiale di prodotto. La sezione AI descrive una pipeline lineare non dimostrata; include anche l'analisi offline del tiro che è stata dichiarata obsoleta. | Scomporre in documenti tematici; ricostruire ogni affermazione dai sorgenti; non copiare la pipeline offline nella documentazione del workout. |
-| `README.md` | Riscritto come README operativo breve con link all'indice; il catalogo route è stato spostato in `Documentazione/API_REST.md` e i contratti workout in `DTO_E_CONTRATTI_WORKOUT.md`. | Prima migrazione completata; payload di altri domini da documentare. |
+| `README.md` | Riscritto come README operativo breve; la versione precedente è conservata in `Documentazione/README_API_STORICO.md` per non perdere esempi request/response ancora da migrare. | Prima migrazione completata; payload di altri domini da documentare o scartare dopo verifica. |
 | `models/synset.txt` | File di dati del modello, non documento Markdown. | Non trattare come documentazione e non modificare in questo refactoring. |
 
 ## Evidenze tecniche già controllate
