@@ -206,6 +206,7 @@ Ogni voce deve essere aggiornata con: stato, evidenza (file/metodo), impatto, de
 - Il catalogo REST è stato ricostruito dalle annotazioni delle 31 Resource. Il DTO workout documenta i contratti principali e segnala, fra l'altro, la differenza fra `/frames/batch` e la route non presente `/shots/batch`, e fra i due tipi di matrice di calibrazione.
 - Il documento AI descrive l'analisi offline legacy e segnala le conversioni coordinate/unità che richiedono test prima di un eventuale porting nel workout.
 - Il documento sicurezza segnala configurazioni CORS/TLS permissive e credenziali/chiavi versionate senza riportarne i valori.
+- Verificati i link Markdown relativi dei documenti canonici nei due repository e i link di README/rimandi legacy controllati: nessun percorso relativo rotto rilevato.
 
 ### Commit documentali principali
 
