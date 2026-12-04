@@ -31,11 +31,11 @@ I sorgenti del branch sono la fonte autorevole. I documenti esistenti sono mater
 
 | File attuale | Valutazione verificata | Decisione |
 |---|---|---|
-| `ANALISI_UI.md` | Panoramica tecnica sintetica con stack, struttura, feature e workout. Da riallineare ai punti di ingresso reali e ridurre le sovrapposizioni con l'architettura workout/vision. | Riscrivere come panoramica mobile oppure assorbire nell'indice/architettura e sostituire con README breve. |
-| `src/ARCHITECTURE.md` | Descrive il workout e la vision in modo più preciso e prudente; contiene però almeno un percorso di file da ricontrollare (`VisionEngineAdapter`). | Migrare in `Documentazione/ARCHITETTURA_WORKOUT_E_VISION.md`; verificare ogni path e call-chain. |
-| `src/VISION_PERFORMANCE.md` | Procedura di misura, non catalogo di risultati. Distingue correttamente FPS camera, inferenza e propagazione dei risultati. | Conservare come documento canonico prestazioni vision, eventualmente ricollocato in Documentazione. |
-| `REAL_TIME_GAME_ANALYSIS.md` | Specifica funzionale/progettuale con decisioni aperte; non è una descrizione di una feature implementata. | Conservare come specifica separata e dichiarare chiaramente lo stato pianificato. |
-| `UI_DOCUMENTO_CV_CONDIVISIONE.md` | Documento UI circoscritto, con checklist e limiti. | Conservare se resta utile al lavoro UI; collegare dall'indice, evitare di duplicare architettura vision. |
+| `ANALISI_UI.md` | Panoramica trasferita e aggiornata in `Documentazione/PANORAMICA_MOBILE.md`. | Sostituito con rimando al documento canonico. |
+| `src/ARCHITECTURE.md` | Contenuto migrato e ampliato in `Documentazione/ARCHITETTURA_WORKOUT_E_VISION.md`; path e responsabilità principali verificati sui sorgenti. | Sostituito con rimando; documento canonico creato. |
+| `src/VISION_PERFORMANCE.md` | Procedura di misura trasferita in `Documentazione/PRESTAZIONI_VISION.md`. | Sostituito con rimando; documento canonico creato. |
+| `REAL_TIME_GAME_ANALYSIS.md` | Specifica completa trasferita in `Documentazione/SPECIFICA_REAL_TIME_GAME_ANALYSIS.md`. | Sostituito con rimando; specifica mantenuta separata dal codice implementato. |
+| `UI_DOCUMENTO_CV_CONDIVISIONE.md` | Documento UI trasferito in `Documentazione/UI_E_CV_CONDIVISIONE.md`. | Sostituito con rimando; documento canonico collegato dall'indice. |
 | `assets/models/README.md` | Descrive registry, modelli, schema YOLO, caricamento e verifiche metadati. | Conservare vicino agli asset; verificare file, registry, script e shape reali. |
 | `src/features/workouts/__tests__/README.md` | Elenco dei test workout coerente con diversi file individuati nell'albero; va verificata la completezza rispetto ai test annidati. | Conservare come README locale; aggiornare elenco e limiti. |
 | `src/vision/__tests__/README.md` | Elenco dei test vision presenti nell'albero. | Conservare come README locale; aggiornare elenco e limiti. |
@@ -47,7 +47,7 @@ I sorgenti del branch sono la fonte autorevole. I documenti esistenti sono mater
 | File attuale | Valutazione verificata | Decisione |
 |---|---|---|
 | `ANALISI_BACKEND.md` | Documento monolitico che mescola architettura, entità, API, AI, configurazione, deployment e materiale di prodotto. La sezione AI descrive una pipeline lineare non dimostrata; include anche l'analisi offline del tiro che è stata dichiarata obsoleta. | Scomporre in documenti tematici; ricostruire ogni affermazione dai sorgenti; non copiare la pipeline offline nella documentazione del workout. |
-| `README.md` | Contiene il template Quarkus, un catalogo API esteso e payload di esempio. Alcuni endpoint sono obsoleti o non allineati; ad esempio documenta `/api/workouts/sessions/active`, mentre il codice mobile/backend esaminato usa `/active-session`. Elenca anche gli endpoint `/api/analysis/*` legacy. | Riscrivere come README operativo breve dopo aver creato la documentazione canonica. Migrare gli esempi validi nei contratti e marcare/ritirare quelli legacy. |
+| `README.md` | Riscritto come README operativo breve con link all'indice; il catalogo route è stato spostato in `Documentazione/API_REST.md` e i contratti workout in `DTO_E_CONTRATTI_WORKOUT.md`. | Prima migrazione completata; payload di altri domini da documentare. |
 | `models/synset.txt` | File di dati del modello, non documento Markdown. | Non trattare come documentazione e non modificare in questo refactoring. |
 
 ## Evidenze tecniche già controllate
