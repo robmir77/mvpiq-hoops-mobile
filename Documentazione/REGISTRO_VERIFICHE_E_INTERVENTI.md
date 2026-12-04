@@ -422,3 +422,73 @@ Perimetro: ricognizione statica del branch `Validation-1.0` nei navigator, scher
 - Priorità alta: chiarire la gestione delle chiavi token e il flusso 401; correggere/decidere la navigazione VideoResult e il ciclo di elaborazione video; completare la matrice di call-site del profilo.
 - Per workout, preservare il flusso live: la route `shots/batch` può essere classificata come helper non usato nel percorso esaminato, ma non cancellarla finché non è completata la ricerca globale dei riferimenti.
 - Nessun codice applicativo è stato modificato in questa tranche.
+
+
+## 11. Audit call-site effettivi — tranche 4 (Social, Teams, Badges, Trainer, Training)
+
+Perimetro: collegamenti UI/hook/API mobile e confronto con le Resource backend presenti su `Validation-1.0`. La raggiungibilità indicata è quella ricostruita staticamente dai navigator e dalla `SCREEN_MAP`; non equivale a visibilità per ogni ruolo, che dipende dalle sezioni restituite dal backend.
+
+### CALL-SOCIAL-001 — Social Feed: schermata e API non collegate alla navigazione corrente
+- Stato: **Schermata non mappata; backend REST corrispondente non individuato**
+- Esistono `SocialFeedScreen`, `useSocial` e `social.api.ts`; la schermata usa il hook per caricare il feed e gestire like/unlike di attività e post.
+- `SocialFeedScreen` non è importata né presente nella `SCREEN_MAP` di `DynamicTabNavigator`, e non risulta registrata nello stack root esaminato. Una sezione dinamica con chiave sconosciuta ricade su `ComingSoonScreen`, non sulla schermata Social.
+- La creazione post nella schermata è esplicitamente mock: mostra successo e aggiorna la UI, ma non chiama `createCommunityPost()`. Le funzioni API per post/commenti/follow sono quindi solo parzialmente collegate al codice UI.
+- Nel backend non è stata individuata una `SocialResource` nell'albero Resource esaminato. I path `/social/*` del client non risultano supportati dalle Resource trovate.
+- Decisione: classificare Social come **feature non raggiungibile/non integrata nel percorso UI corrente**, non come funzionalità operativa. Prima di rimuovere i file, verificare eventuali entry point esterni/deep link e riferimenti globali.
+
+### CALL-TEAMS-001 — Teams: schermata non mappata e route backend assenti
+- Stato: **Schermata non mappata; backend REST corrispondente non individuato**
+- Esistono `TeamsHomeScreen`, `useTeams` e `teams.api.ts`. Il hook, se montato, caricherebbe team e inviti; la schermata gestisce risposte agli inviti e selezione team.
+- `TeamsHomeScreen` non è importata né inclusa nella `SCREEN_MAP` del navigatore dinamico e non è stata trovata nello stack root esaminato. Non è quindi dimostrata una via di accesso UI corrente.
+- La schermata naviga a `TeamDetail`, ma non è stata individuata una registrazione di tale route nei navigator esaminati.
+- Non è stata individuata una `TeamResource` nell'albero backend esaminato. Le chiamate mobile `/teams/*`, `/users/{id}/teams` e `/team-invitations/*` non hanno un handler REST corrispondente identificato.
+- `Teams` è anche in `UNSUPPORTED_FEATURES`.
+- Decisione: feature da considerare **non integrata e non supportata dal backend corrente** sulla base delle evidenze statiche; prima di cancellare, cercare eventuali gateway/proxy o servizi esterni e completare la ricerca globale dei riferimenti.
+
+### CALL-BADGES-001 — Badges: schermata mappata per amministrazione, API mobile incompatibili
+- Stato: **Schermata presente nella mappa; contratto API incompatibile**
+- `admin_gamification` nella `SCREEN_MAP` punta a `BadgesScreen`; la schermata usa `useBadges`, che invoca `GET /users/{userId}/badges` e `GET /users/{userId}/badges/progress`.
+- Queste route non corrispondono alla `GamificationResource`, che espone sotto `/players/{playerId}/gamification` la route `/badges` e altre route gamification (achievements, streak, progress, points). Il backend non espone le due route mobile invocate dal hook.
+- `unlockBadge()` e `getAvailableBadges()` sono definite nel client ma non sono usate da `BadgesScreen/useBadges` nel percorso esaminato. La schermata visualizza soltanto le medaglie restituite dal caricamento.
+- `Badges` è in `UNSUPPORTED_FEATURES`; la mappatura amministrativa non dimostra che la sezione sia abilitata per un utente normale.
+- Decisione: non considerare il modulo operativo solo perché la schermata è mappata; verificare ruolo, route effettivamente autorizzate e contratto prima di intervenire.
+
+### CALL-TRAINER-001 — Trainer Follow: percorso Trainer Clients effettivamente collegato
+- Stato: **Call-site e principali endpoint corrispondenti staticamente**
+- `trainer_clients` è presente nella `SCREEN_MAP` e punta a `TrainerClientsScreen`.
+- La schermata usa `getTrainerPlayersProgress()`, `getPlayerDetailsForTrainer()` e `addTrainerFeedback()` da `trainerFollow.api.ts`. I path corrispondono alle route presenti in `TrainerResource`: `/trainer/players/{trainerId}/progress`, `/trainer/players/{playerId}/details?trainerId=...` e `POST /trainer/feedback`.
+- La stessa Resource espone follow/unfollow, follows/followers, check e statistiche; i path corrispondono ai metodi equivalenti in `trainerFollow.api.ts`. Il metodo `followPlayer()` invia sia `trainerId` sia `playerId`, come richiesto dal backend.
+- `TrainerClientsScreen` è quindi il call-site concreto che prova l'uso del modulo Trainer Follow; non tutte le funzioni esportate sono necessariamente invocate da questa schermata.
+- La voce `TrainerFollow` resta in `UNSUPPORTED_FEATURES`, in contraddizione con la schermata trainer_clients mappata e con il flusso collegato. Occorre chiarire se il flag è obsoleto o se l'accesso è limitato a determinati ruoli/sezioni.
+- Nessun test runtime o verifica autorizzazioni effettuato.
+
+### CALL-TRAINER-002 — Profilo Trainer legacy: schermata e API non collegate alla mappa corrente
+- Stato: **Schermata non mappata; gran parte delle route non trovate nel backend**
+- `TrainerProfileScreen` usa `useTrainer()`, che chiama `GET/POST/PUT /trainer...` e `GET /trainer/{id}/programs`. La schermata non compare nella `SCREEN_MAP` e non è stata trovata registrata nello stack root esaminato.
+- `TrainerResource` espone il sottoinsieme Trainer Follow descritto sopra, ma non le route profilo trainer, programmi trainer, reviews, search e altre route definite in `trainer.api.ts`.
+- Alcuni metodi in `trainer.api.ts` chiamano route già gestite da altri moduli (ad esempio `/training/programs`), ma ciò non rende esistenti le route profilo `/trainer/{id}`.
+- Decisione: separare chiaramente il modulo Trainer Follow, usato dalla schermata clienti, dal vecchio modulo profilo Trainer non collegato. Non rimuovere ancora i file senza ricerca globale dei call-site e verifica dei ruoli.
+
+### CALL-TRAINING-001 — Training classico: schermata mappata, API di lettura collegate
+- Stato: **Call-site statico verificato; un'azione di navigazione da verificare**
+- La chiave `trainer_programs` nella `SCREEN_MAP` punta a `TrainingScreen`.
+- La schermata usa `useTrainingStats(user.id)` e `useTrainingPrograms()`, che chiamano `GET /training/stats/{userId}` e `GET /training/programs`. Entrambi i path sono esposti da `TrainingResource`; le risposte backend sono DTO/lista diretti, coerenti con il client che legge `response.data` per programmi e `response.data.data` per stats? **Correzione necessaria:** il codice `training.api.ts` per stats estrae `response.data.data`, mentre `TrainingResource` restituisce direttamente `trainingService.getUserStats(userId)`. Questo è un mismatch statico da verificare sul tipo concreto restituito dal service.
+- `TrainingScreen` contiene una navigazione a `VideoAnalysisHome`, ma è montata direttamente come tab screen, non dentro `TrainingNavigator`; la route `VideoAnalysisHome` appartiene al navigator annidato `TrainingNavigator`. Il collegamento non è dimostrato valido nel contesto attuale.
+- La schermata mostra programmi e statistiche; il pulsante di avvio programma non ha nel codice esaminato un'azione collegata a un flusso di esecuzione.
+- Nessuna verifica runtime eseguita.
+
+### CALL-AI-TRAINING-001 — AI Training: navigazione e flussi generator/dettaglio collegati, con mismatch
+- Stato: **Flusso UI staticamente raggiungibile; contratti parzialmente incompatibili**
+- Le chiavi `player_training`, `ai_training_tools` e `trainer_ai` nella `SCREEN_MAP` puntano ad `AiTrainingNavigator`, che registra generator e dettaglio programma. La schermata generator invoca `POST /ai/training-programs/generate`; il dettaglio invoca get e regenerate.
+- `AiTrainingResource` espone i path corrispondenti. Le risposte sono avvolte in `ApiResponse`: generate e get singolo estraggono `response.data.data`, coerentemente; la lista atleta invece restituisce `response.data` direttamente, mentre il backend restituisce `ApiResponse.success(programs)`. Il client rischia quindi di passare il wrapper come array.
+- Il client `regenerateTrainingProgram()` invia un body `TrainingGenerationRequest`, ma il metodo backend `regenerateTrainingProgram(programId)` non dichiara né legge un body: la richiesta FE contiene dati che il backend ignora.
+- Il hook `useGenerationStatus()` esiste ma non è stato trovato un call-site nelle due schermate esaminate; il polling dello stato non è quindi dimostrato come parte del flusso UI corrente.
+- `Training Programs` è in `UNSUPPORTED_FEATURES`, nonostante le chiavi AI Training siano mappate. Va chiarito il significato effettivo della lista unsupported e l'accesso per ruolo; non concludere che la feature sia disabilitata per ogni utente.
+- Nessun test runtime eseguito.
+
+### Decisioni e prossime verifiche
+- Le schermate Social e Teams e il profilo Trainer legacy non risultano collegate alla navigazione corrente; non eliminarle prima di una ricerca globale di import, deep link e route alternative.
+- Trainer Follow e AI Training sono invece percorsi concretamente collegati, ma occorre chiarire la contraddizione con `UNSUPPORTED_FEATURES` e verificare accessi/ruoli.
+- Badges è mappata ma il suo hook chiama path diversi da quelli esposti da `GamificationResource`.
+- Verificare i DTO restituiti da `TrainingService.getUserStats()` prima di concludere definitivamente il mismatch dell'envelope; il Resource restituisce il risultato del service direttamente.
+- Nessun codice applicativo è stato modificato in questa tranche.
