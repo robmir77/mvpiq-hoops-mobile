@@ -255,6 +255,7 @@ Questa fase non completa il refactoring: restano da verificare e documentare DTO
 ### API-TRAINER-001 — Doppia superficie trainer: una coerente, una parzialmente incompatibile
 - Stato: **Confermato — mismatch nella superficie `trainer.api.ts`; `trainerFollow.api.ts` in gran parte coerente**
 - `trainerFollow.api.ts` usa le route implementate da `TrainerResource`: follow/unfollow, follows/followers, check, stats, progress, details, feedback e conteggi. Il metodo POST follow invia la coppia trainer/player; il backend richiede entrambi gli identificativi. La corrispondenza è di path e payload a livello sorgente, non ancora testata a runtime.
+- Nota di disponibilità: `FEATURE_FLAGS.TRAINER_FOLLOW = false` e `UNSUPPORTED_FEATURES` include TrainerFollow. La corrispondenza tecnica delle route non significa che la feature sia abilitata nell'app.
 - `trainer.api.ts` invoca anche `GET/POST/PUT /trainer/{id}`, `POST /trainer`, `GET /trainer/{id}/programs`, `GET /trainer/{id}/reviews`, `POST /trainer/reviews`, `GET /trainer/search`, `POST /training/programs` e `POST /training/programs/{id}/enroll`. Queste operazioni non risultano esposte da `TrainerResource`/ `TrainingResource` esaminate. In particolare `TrainingResource` espone `GET /training/programs`, ma non POST o enroll.
 - Nota payload: l'altra funzione mobile `followTrainer()` invia solo `trainerId` a `POST /trainer/follow`, mentre il backend richiede sia `trainerId` sia `playerId`. Se invocata così, la richiesta non soddisfa il contratto del backend.
 
