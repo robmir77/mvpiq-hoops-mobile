@@ -492,3 +492,48 @@ Perimetro: collegamenti UI/hook/API mobile e confronto con le Resource backend p
 - Badges è mappata ma il suo hook chiama path diversi da quelli esposti da `GamificationResource`.
 - Verificare i DTO restituiti da `TrainingService.getUserStats()` prima di concludere definitivamente il mismatch dell'envelope; il Resource restituisce il risultato del service direttamente.
 - Nessun codice applicativo è stato modificato in questa tranche.
+
+
+## 12. Audit globale dei riferimenti e della navigazione — tranche 5
+
+Perimetro: branch `Validation-1.0`, HEAD esaminato `9d604b6965069f5d0b112e89160096caaf0543e3`. Verificati l'albero Git completo del repository mobile (1.449 file), i navigator principali, la mappa dinamica, le schermate/hook/API delle feature oggetto delle tranche precedenti, la configurazione di navigazione e l'albero backend (310 file), incluse tutte le classi sotto `com.mvpiq.resource`. Analisi statica: non sono stati eseguiti test runtime, non è stato interrogato il database remoto e non sono stati verificati eventuali servizi esterni non versionati nei repository.
+
+### CALL-GLOBAL-001 — Social e Teams: nessun collegamento UI nel grafo di navigazione verificato
+- Stato: **Non raggiungibili tramite la navigazione applicativa configurata nel codice esaminato**
+- `SocialFeedScreen` non è importata né registrata in `AppNavigator` o `DynamicTabNavigator`; `TeamsHomeScreen` ha lo stesso stato. Le chiavi non riconosciute nella `SCREEN_MAP` dinamica usano `ComingSoonScreen`, quindi la presenza di una sezione remota chiamata `social` o `teams` non attiverebbe queste schermate.
+- `TeamsHomeScreen` contiene navigazioni verso `TeamDetail`, `CreateTeam` e `SearchTeams`; nel grafo di navigator esaminato non sono state trovate le corrispondenti schermate/registrazioni. L'albero mobile non contiene schermate dedicate TeamDetail/CreateTeam/SearchTeams.
+- La configurazione `app.json` esaminata non dichiara una configurazione `linking`; `App.tsx` monta `NavigationContainer` senza passargli una configurazione di deep link. Non emerge quindi un entry point deep-link configurato nei file controllati.
+- Sul backend, l'albero completo del branch contiene 31 classi Resource (incluse quelle annidate); non risultano classi `SocialResource` o `TeamResource`, né route social/team in una Resource dedicata. Non è stato individuato un gateway/proxy applicativo nei file esaminati. Restano fuori dal perimetro eventuali proxy infrastrutturali esterni o servizi non presenti nel repository.
+- Decisione: Social e Teams possono essere classificate come **moduli legacy/non integrati nel percorso applicativo corrente**. La rimozione resta subordinata a una ricerca nei repository/servizi esterni effettivamente usati in produzione e alla decisione funzionale; questa verifica statica non dimostra l'assenza di consumer esterni.
+
+### CALL-GLOBAL-002 — Badges: schermata raggiungibile solo tramite chiave amministrativa, contratto API da riallineare
+- Stato: **Registrata in due navigator; visibilità dipendente dalle sezioni/permessi backend**
+- `BadgesScreen` è importata e registrata sia in `AppNavigator` sia nella `SCREEN_MAP` come `admin_gamification`. Non esiste una chiave generica `badges` nella mappa controllata.
+- La navigazione dinamica costruisce le tab dalle sezioni restituite da `GET /navigation/sections`, filtrate su `accessible`; la schermata è quindi effettivamente raggiungibile soltanto se il backend restituisce la chiave amministrativa e l'utente ha accesso. Il contenuto di produzione del database e i permessi reali non sono stati verificati.
+- Il hook `useBadges` chiama ancora i path mobile `/users/{userId}/badges` e `/users/{userId}/badges/progress`, non esposti da `GamificationResource`, che usa `/players/{playerId}/gamification/...`. Il mismatch registrato in `CALL-BADGES-001` resta aperto.
+
+### CALL-GLOBAL-003 — Trainer Follow distinto dal profilo Trainer legacy
+- Stato: **Trainer Clients collegato; TrainerProfile non collegato**
+- `trainer_clients` è presente nella `SCREEN_MAP` e porta a `TrainerClientsScreen`, che importa direttamente `trainerFollow.api.ts`. I relativi endpoint sono esposti da `TrainerResource`; la corrispondenza path principale era già stata registrata in `CALL-TRAINER-001`.
+- `TrainerProfileScreen` e `useTrainer` non sono importati dai navigator esaminati. La schermata non è inclusa nella `SCREEN_MAP`; le route profilo/reviews/search definite in `trainer.api.ts` non sono esposte da `TrainerResource`. Non confondere la loro possibile rimozione con il modulo `trainerFollow`, che è usato da Trainer Clients.
+- Decisione: preservare `trainerFollow` e il flusso Trainer Clients; classificare il profilo Trainer classico come modulo legacy non collegato, da rimuovere solo dopo la verifica di consumer esterni.
+
+### CALL-GLOBAL-004 — Training classico e AI Training sono due percorsi distinti
+- Stato: **AI Training mappato; Training classico mappato; TrainingNavigator non montato**
+- `DynamicTabNavigator` associa `trainer_programs` a `TrainingScreen`; associa `player_training`, `ai_training_tools` e `trainer_ai` ad `AiTrainingNavigator`. La loro disponibilità concreta dipende dalle sezioni accessibili restituite dal backend.
+- `TrainingNavigator` registra `VideoAnalysisHome`, `VideoRecorder`, `VideoProcessing` e `VideoResult`, ma non è importato/montato da `MainNavigator`, `AppNavigator` o `DynamicTabNavigator` nel percorso controllato. La schermata `TrainingScreen` è montata direttamente come tab e la sua navigazione a `VideoAnalysisHome` non può quindi fare affidamento sulle route annidate del `TrainingNavigator`.
+- Il flusso video usa invece la registrazione root: `video_analysis` → `VideoAnalysisHomeScreen`, oltre alle route root `VideoRecorder` e `VideoProcessing`. La route root `VideoResult` continua a non essere registrata, come già annotato in `CALL-VIDEO-001`.
+- Decisione: non considerare `TrainingNavigator` un percorso attivo solo perché il file registra schermate; prima di modificarlo, decidere se deve essere ripristinato oppure se la navigazione video root è l'unico percorso da mantenere.
+
+### CALL-GLOBAL-005 — FEATURE_FLAGS e UNSUPPORTED_FEATURES non governano la mappa dinamica
+- Stato: **Ruolo della configurazione chiarito per la navigazione esaminata**
+- `apiConfig.ts` definisce `FEATURE_FLAGS`, `isFeatureSupported()` e `useFeatureFlag()`; `supportedEndpoints.ts` definisce `UNSUPPORTED_FEATURES`. La `SCREEN_MAP` di `DynamicTabNavigator` non consulta questi flag: seleziona il componente in base alla chiave di sezione ricevuta dal backend e usa il placeholder soltanto per chiavi sconosciute.
+- Di conseguenza, l'inclusione di una feature in `UNSUPPORTED_FEATURES` o il valore `false` nel relativo flag non prova da solo che la sezione sia nascosta o irraggiungibile. Le contraddizioni per Trainer Follow, Badges, Video Analysis e Training Programs sono configurazioni/documentazione da riallineare; la visibilità reale dipende dalle sezioni e dai permessi restituiti dal backend.
+- Non è stata fatta una prova runtime per verificare quali sezioni siano effettivamente restituite per ciascun ruolo.
+
+### Esito complessivo e limiti
+- **Da preservare:** Workout live; Trainer Clients/Trainer Follow; AI Training e le schermate effettivamente mappate, previa risoluzione dei mismatch API già registrati.
+- **Legacy/non integrati nel percorso UI verificato:** Social Feed, Teams, TrainerProfile classico. La classificazione non autorizza da sola la cancellazione: resta necessario controllare consumer esterni, eventuali link non gestiti da React Navigation e servizi infrastrutturali.
+- **Mappati ma con problemi contrattuali o di configurazione:** Badges; Training classico; Video Analysis; AI Training.
+- **Non montato:** `TrainingNavigator`; la sua presenza nel repository non prova che il relativo stack sia operativo.
+- La ricerca statica non sostituisce test su build installata, navigazione per ruolo, database remoto, API gateway/deployment e telemetria di produzione. Non sono stati modificati file applicativi né rimossi endpoint o schermate.
