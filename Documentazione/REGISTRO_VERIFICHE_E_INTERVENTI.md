@@ -201,7 +201,7 @@ Ogni voce deve essere aggiornata con: stato, evidenza (file/metodo), impatto, de
 - Inventariati gli alberi Git dei due repository sul branch `Validation-1.0`; gli alberi consultati non risultavano troncati.
 - Mobile: creati `Documentazione/INDICE.md`, `PIANO_REFACTORING_DOCUMENTALE.md`, `PANORAMICA_MOBILE.md`, `ARCHITETTURA_WORKOUT_E_VISION.md`, `PRESTAZIONI_VISION.md`, `SPECIFICA_REAL_TIME_GAME_ANALYSIS.md` e `UI_E_CV_CONDIVISIONE.md`; creato README root.
 - Mobile: i vecchi `src/ARCHITECTURE.md`, `src/VISION_PERFORMANCE.md`, `ANALISI_UI.md`, `REAL_TIME_GAME_ANALYSIS.md` e `UI_DOCUMENTO_CV_CONDIVISIONE.md` sono ora rimandi ai documenti canonici. README locali di modelli e test sono mantenuti.
-- Backend: creati `Documentazione/INDICE.md`, `ARCHITETTURA_BACKEND.md`, `API_REST.md`, `DTO_E_CONTRATTI_WORKOUT.md`, `MODELLO_DATI_E_MIGRAZIONI.md`, `WEBSOCKET_WORKOUT.md`, `SICUREZZA_E_CONFIGURAZIONE.md` e `AI_E_COMPUTER_VISION.md`.
+- Backend: creati `Documentazione/INDICE.md`, `ARCHITETTURA_BACKEND.md`, `API_REST.md`, `DTO_E_CONTRATTI_WORKOUT.md`, `MODELLO_DATI_E_MIGRAZIONI.md`, `WEBSOCKET_WORKOUT.md`, `SICUREZZA_E_CONFIGURAZIONE.md`, `AI_E_COMPUTER_VISION.md` e `DEPLOYMENT_E_OPERATIVITA.md`.
 - Backend: README root riscritto come documento operativo breve; `ANALISI_BACKEND.md` marcato come storico/non canonico, non eliminato.
 - Il catalogo REST è stato ricostruito dalle annotazioni delle 31 Resource. Il DTO workout documenta i contratti principali e segnala, fra l'altro, la differenza fra `/frames/batch` e la route non presente `/shots/batch`, e fra i due tipi di matrice di calibrazione.
 - Il documento AI descrive l'analisi offline legacy e segnala le conversioni coordinate/unità che richiedono test prima di un eventuale porting nel workout.
