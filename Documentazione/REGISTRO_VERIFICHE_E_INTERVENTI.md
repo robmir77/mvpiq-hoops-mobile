@@ -375,3 +375,50 @@ Questa fase non completa il refactoring: restano da verificare e documentare DTO
 - Non sono stati verificati tutti i call-site UI/hook, i permessi, i DTO completi o i test contro un backend avviato.
 - La presenza di route statiche non dimostra che siano raggiungibili nel deployment.
 - Nessun codice applicativo è stato modificato.
+
+
+## 10. Audit call-site effettivi — tranche 3 (autenticazione, profilo, workout, video analysis)
+
+Perimetro: ricognizione statica del branch `Validation-1.0` nei navigator, schermate, hook, API client e Resource backend. Le conclusioni indicano collegamenti presenti nel codice, non provano il comportamento del deployment o una chiamata realmente riuscita a runtime.
+
+### CALL-AUTH-001 — Login e registrazione sono raggiungibili; refresh non integrato
+- Stato: **Flusso statico ricostruito; incoerenza storage da verificare a runtime**
+- `AppNavigator` mostra `AuthNavigator` quando `AuthContext.user` è nullo; `LoginScreen` e `RegisterScreen` invocano rispettivamente `login()` e `register()`, poi `saveAuth()` e aggiornano il contesto.
+- `login()` e `register()` scrivono la chiave AsyncStorage `token`; `saveAuth()/loadAuth()` usano invece `auth_token`. `apiClient` legge `token`, mentre `AuthProvider` ripristina l'utente da `auth_user` (non valida il token con una chiamata backend).
+- `logout()` rimuove `token` e `auth_user`, ma non `auth_token`; `clearAuth()` rimuove `auth_token` e `auth_user`, ma non è stato trovato un suo call-site nel flusso esaminato.
+- `refreshAccessToken()` è definita ma non risulta invocata dai flussi esaminati. Il backend `AuthResource` espone register/login/logout, non `POST /auth/refresh`; l'interceptor 401 elimina `token` e `auth_user`, senza tentare il refresh.
+- Impatto: gestione token non uniforme e refresh dichiarato ma non operativo nel percorso verificato. Non uniformare le chiavi prima di censire tutti i consumer di AsyncStorage e i flussi legacy.
+
+### CALL-PROFILE-001 — Profilo personale raggiungibile; API dichiarate non equivalgono a funzioni usate
+- Stato: **Call-site principale verificato staticamente**
+- `DynamicTabNavigator` mappa `profile` e `player_profile` su `ProfileScreen`; la schermata usa `useProfile(user.id)`, che invoca `getPlayerByUserId()`, e carica anche `GET /positions` tramite `getAllPositions()`.
+- Il pulsante modifica profilo naviga a `EditProfile`; il pulsante CV naviga a `EditCv`. Il hook `useUpdateProfile` usa `updateAthleteProfile()`.
+- Il client `profile.api.ts` contiene anche create/delete, filtri, ricerca, ranking e statistiche, ma la loro presenza nel file non dimostra che siano raggiunti dalla UI principale. In questa tranche non è stata completata la ricerca di tutti i consumer indiretti/secondari.
+- Il fallback `GET /users/me/{userId}` in `getPlayerByUserId()` è un ramo condizionale su errore 500; non è il percorso primario. Da confrontare con `UserResource` e con il contratto reale.
+- Backend `AtletaResource` espone GET per id/user, PUT per id, elenco atleti e upload immagine; non espone nel Resource esaminato POST creazione profilo, DELETE profilo o i filtri/ricerche dichiarati nel client.
+
+### CALL-WORKOUT-001 — Workout live collegato alla navigazione e al backend
+- Stato: **Flusso statico ricostruito; contratti runtime ancora da testare**
+- `DynamicTabNavigator` associa `player_workouts` a `WorkoutNavigator`; `WorkoutHomeScreen` carica le sessioni con `useWorkoutSessions()`, che invoca `GET /workouts/sessions?userId=...`.
+- Il percorso di nuova sessione è: `WorkoutHomeScreen` → `WorkoutSetupScreen` → `CalibrationScreen` → `POST /workouts/sessions` → `WorkoutSessionScreen`. La calibrazione può essere saltata, ma anche quel ramo crea la sessione prima di entrare nel workout.
+- Durante la sessione il codice carica sessione e calibrazione, salva calibrazione, invia telemetria frame tramite `frames/batch`, persiste gli eventi tiro tramite la coda persistente e usa end/pause/resume. Il WebSocket è collegato a `/workouts/live/{sessionId}`.
+- `workoutAsyncQueue.ts` importa `addShotEventsBatch`, ma nella sua implementazione il processamento del singolo elemento usa `addShotEvent()`; non è stato trovato un call-site di `addShotEventsBatch()` nella coda/runtime esaminata. Il path mobile `POST /shots/batch` resta quindi un client helper non dimostrato come usato nel flusso attivo.
+- Le route backend viste in `WorkoutResource` includono sessioni, shots singoli, calibrazione, active-session, frames, frames/batch e pose-analysis; non è presente la route `shots/batch` nella Resource esaminata.
+- Nota: il file `WorkoutSessionScreen` contiene anche chiamate dirette con `apiClient` per leggere la calibrazione; l'inventario non deve limitarsi alle funzioni esportate da `workouts.api.ts`.
+
+### CALL-VIDEO-001 — Video Analysis raggiungibile ma flusso FE incompleto
+- Stato: **Collegamento statico verificato; percorso end-to-end non coerente**
+- `DynamicTabNavigator` mappa `video_analysis` su `VideoAnalysisHomeScreen`; la schermata carica `GET /analysis/types` e porta a `VideoRecorder`, registrata nello stack root.
+- Nella schermata recorder il percorso camera è esplicitamente non migrato alla VisionCamera v5: le funzioni record/stop mostrano un avviso e non registrano. Il percorso effettivamente implementato è la selezione video dalla galleria e upload con `POST /videos/upload`.
+- `MediaResource` espone `POST /videos/upload` e restituisce `MediaAssetDTO`, che contiene `storageUrl`; il client legge `response.data.storageUrl`, quindi il campo atteso è presente nel DTO backend esaminato.
+- Dopo l'upload, `VideoProcessingScreen` invoca `POST /analysis/sessions` tramite `createAnalysisSession()`. Il backend `VideoAnalysisService.createSession()` avvia il processor interno; la route `POST /analysis/analyze` esiste ma non è invocata dal client FE esaminato. Non va quindi considerata parte del percorso FE corrente.
+- Problema di navigazione: `VideoProcessingScreen` esegue `navigation.replace("VideoResult", ...)`, ma `AppNavigator` non registra una schermata con nome `VideoResult`; inoltre `VideoAnalysisResultScreen` non è importata/registrata nello stack root. La schermata risultato usa anche il tipo `TrainingStackParamList`, non il tipo RootStack.
+- Il hook risultato chiama `GET /analysis/sessions/{id}/result`, ma il call-site di navigazione verso quella schermata non è valido nel navigator verificato. La route backend e il client helper esistono, ma il risultato non è dimostrato come raggiungibile end-to-end.
+- La chiamata `POST /analysis/analyze` è un helper FE definito ma non usato nel percorso verificato; la sua eventuale necessità va decisa insieme alla semantica del processing avviato da `createSession()`, senza duplicare l'elaborazione.
+- La feature è inoltre elencata in `UNSUPPORTED_FEATURES` dentro `supportedEndpoints.ts`, nonostante la sezione sia mappata nel navigatore: questo è un segnale di stato documentale/configurativo contraddittorio, non una prova che la tab sia sempre visibile (la visibilità dipende dalle sezioni accessibili restituite dal backend).
+
+### Decisioni e prossime verifiche
+- Non modificare ancora codice applicativo: le anomalie qui registrate richiedono prima una decisione sul comportamento atteso e una verifica runtime.
+- Priorità alta: chiarire la gestione delle chiavi token e il flusso 401; correggere/decidere la navigazione VideoResult e il ciclo di elaborazione video; completare la matrice di call-site del profilo.
+- Per workout, preservare il flusso live: la route `shots/batch` può essere classificata come helper non usato nel percorso esaminato, ma non cancellarla finché non è completata la ricerca globale dei riferimenti.
+- Nessun codice applicativo è stato modificato in questa tranche.
