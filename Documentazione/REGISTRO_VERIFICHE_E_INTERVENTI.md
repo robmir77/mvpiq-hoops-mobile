@@ -128,6 +128,21 @@
 - I frammenti di implementazione esaminati non bastano a dimostrare questa dipendenza nel percorso effettivo di `ShotDetectionService`.
 - Azione: seguire il metodo completo e i suoi chiamanti; mantenere l'affermazione solo se provata dal codice.
 
+
+### BE-LEGACY-001 — Eliminazione completa dell'analisi del tiro offline
+- Stato: **Intervento richiesto — da pianificare**
+- Decisione funzionale: l'analisi del tiro offline è obsoleta e deve essere eliminata integralmente dal backend. Non va mantenuta come percorso alternativo né semplicemente disattivata.
+- Superficie già individuata nel branch backend `Validation-1.0`:
+  - REST `VideoAnalysisResource` con base path `/api/analysis` e operazioni `/types`, `/sessions`, `/analyze`, `/sessions/{id}/result`.
+  - Flusso di elaborazione: `VideoAnalysisService`, `VideoAnalysisProcessor`, `VideoAnalysisAIService`, `VideoAnalysisFrameService`.
+  - Analisi offline del tiro: `service/ia/ShotAnalysisService`, che riceve una lista di frame/file e orchestra tracking palla, traiettoria, pose, rilevamento canestro, metriche e overlay.
+  - Modelli/DTO/repository individuati: `VideoAnalysisRequestDTO`, `ShotFrameAnalysisDTO`, `VideoAnalysisFrame`, `VideoAnalysisResult`, `VideoAnalysisSession`, `VideoAnalysisType` e relativi repository.
+- Ambito della rimozione: endpoint REST, servizi, pipeline di estrazione/elaborazione file, DTO, entity, repository, configurazioni, dipendenze, test, documentazione e codice non più utilizzato esclusivamente appartenente a questo flusso.
+- Vincolo: prima di cancellare classi condivise (ad esempio tracking, trajectory, pose, hoop detection, metrics, overlay o modelli AI), mappare tutti i riferimenti e distinguere ciò che è esclusivo dell'analisi offline da ciò che è usato dal workout/live. Eliminare solo componenti esclusivi o migrare/decouplare eventuali dipendenze condivise, senza interrompere il flusso workout in tempo reale.
+- Verifiche necessarie: cercare chiamanti e riferimenti nell'intero backend e nel mobile; identificare upload/storage e job asincroni associati; controllare test, schema DB/migrazioni e configurazioni; verificare che nessuna API mobile ancora attiva dipenda da `/api/analysis/*` o dagli endpoint collegati.
+- Criterio di completamento: nessun endpoint, job, servizio o dato residuo dedicato all'analisi offline del tiro; build e test backend superati; API workout/live e tracking in tempo reale invariati e verificati.
+- Nessuna cancellazione è stata eseguita in questa fase: questa voce registra l'intervento richiesto e il relativo perimetro di analisi.
+
 ## 5. Documentazione da riallineare
 
 1. Sostituire il catalogo API duplicato in `README.md` e `ANALISI_BACKEND.md` con una sola fonte canonica.
