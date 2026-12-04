@@ -5,7 +5,7 @@
 
 ## Baseline verificata
 
-- Mobile: `robmir77/mvpiq-hoops-mobile`, branch `Validation-1.0`, commit esaminato `6aa58d93`.
+- Mobile: `robmir77/mvpiq-hoops-mobile`, branch `Validation-1.0`, commit esaminato `112ce0109b029fababc76fefe41e58a927ecc5b2`.
 - Backend: `robmir77/mvpiq-hoops-backend`, branch `Validation-1.0`, commit esaminato `0e530c21`.
 - Le verifiche sono state condotte sui file versionati in GitHub. Non attestano eventuali modifiche locali non pushate, né sostituiscono test d'integrazione o runtime.
 
@@ -18,20 +18,20 @@
 
 ## 1. Contratti API mobile ↔ backend
 
-### API-WORKOUT-001 — Endpoint batch shot assente nel resource esaminato
+### API-WORKOUT-001 — Endpoint batch shot assente nel backend
 - Stato: **Confermato — Software/contratto**
 - Mobile: `src/features/workouts/api/workouts.api.ts` invia `POST /workouts/sessions/{sessionId}/shots/batch?userId=...` tramite `addShotEventsBatch()`.
-- Backend: `WorkoutResource.java` espone `POST /sessions/{sessionId}/shots`, ma nel resource esaminato non è presente `/shots/batch`.
-- Impatto: la chiamata batch mobile non ha un handler corrispondente in `WorkoutResource`; verificare se esista un'altra Resource prima di concludere che l'endpoint sia globalmente assente.
-- Prossimo controllo: ricerca globale backend per `shots/batch`; verificare se `addShotEventsBatch()` è effettivamente chiamata nell'app.
-- Non modificare prima di completare questi controlli.
+- Backend: inventario completo delle classi `Resource` nel branch `Validation-1.0`: `WorkoutResource.java` espone `POST /sessions/{sessionId}/shots`, ma nessuna `Resource` espone `POST /sessions/{sessionId}/shots/batch`.
+- Distinzione: il backend espone invece `POST /sessions/{sessionId}/frames/batch`; non è lo stesso endpoint e non deve essere confuso con il batch degli shot.
+- Impatto: il contratto mobile per il batch shot non ha un handler REST corrispondente nel backend esaminato.
+- Da completare: verificare i chiamanti effettivi di `addShotEventsBatch()` e testare la chiamata contro un backend avviato. Nessuna modifica applicativa autorizzata.
 
-### API-WORKOUT-002 — Endpoint career stats non coerente
-- Stato: **Confermato — Software/contratto**
+### API-WORKOUT-002 — Endpoint career stats: corrispondenza confermata
+- Stato: **Verificato — nessuna anomalia di path**
 - Mobile: `getCareerStatistics()` chiama `GET /workouts/player/analytics/career-stats?userId=...`.
-- Backend: `ShotAnalyticsResource.java` espone `GET /api/workouts/{sessionId}/analytics/career-stats`, con `sessionId` nel path.
-- Impatto: i due percorsi non coincidono. Occorre stabilire il contratto voluto e verificare eventuali ulteriori Resource.
-- Prossimo controllo: ricerca globale backend e mobile per `career-stats`; verificare chiamanti UI e test.
+- Backend: oltre all'endpoint distinto per sessione in `ShotAnalyticsResource.java` (`GET /api/workouts/{sessionId}/analytics/career-stats`), esiste `PlayerAnalyticsResource.java` con `GET /api/workouts/player/analytics/career-stats`.
+- `apiClient` usa come base `${API_BASE_URL}/api`; quindi il path mobile risolve sul path esposto da `PlayerAnalyticsResource`.
+- Esito: il precedente rilievo nasceva dal confronto con la Resource sbagliata. Non è una discrepanza di endpoint. Resta da verificare il contratto di query `userId`, autorizzazione e DTO/risposta, ma non il path.
 
 ### API-WORKOUT-003 — Endpoint sessione attiva documentato con path errato
 - Stato: **Confermato — Documentazione**
@@ -55,6 +55,30 @@
 - Backend `WorkoutSessionResponse` espone sia `status` sia `sessionStatus`, oltre ai parametri camera/modelli/calibrazione.
 - Backend `WorkoutService` crea la sessione in stato `ACTIVE`, consente pausa/ripresa e chiusura solo da `ACTIVE`.
 - Prossimo controllo: confrontare tutti i campi di `WorkoutSession` mobile con DTO e serializzazione backend; verificare gestione di `PAUSED`, `COMPLETED` e sessioni attive.
+
+
+### API-GENERAL-001 — Endpoint mobile senza Resource corrispondente individuata
+- Stato: **Da verificare — possibile disallineamento multiplo**
+- Nel confronto iniziale tra API mobile e inventario delle Resource backend, le API mobile in `badges.api.ts` chiamano `/users/{userId}/badges`, `/users/{userId}/badges/progress`, `/users/{userId}/badges/unlock` e `/badges`; non è stata individuata una Resource backend con questi path.
+- `social.api.ts` chiama numerosi path sotto `/social/*`; nell'inventario delle Resource backend esaminato non compare una `SocialResource` né una Resource equivalente.
+- `teams.api.ts` chiama path sotto `/teams/*`, `/users/{userId}/teams` e `/team-invitations/*`; nell'inventario non è stata individuata una Resource corrispondente.
+- Prima di classificare come incompatibilità effettiva, verificare eventuali endpoint implementati fuori dalle classi `Resource` standard, eventuale proxy/gateway e l'uso effettivo delle API nell'app.
+
+### API-GENERAL-002 — API trainer: doppia superficie e percorsi non uniformi
+- Stato: **Da verificare**
+- `trainerFollow.api.ts` usa path coerenti con `TrainerResource.java` (`/trainer/follow`, `/trainer/follows/*`, `/trainer/followers/*`, `/trainer/stats/*`, `/trainer/players/*`, `/trainer/feedback`).
+- `trainer.api.ts` chiama anche `/trainer/{userId}`, `/trainer/search`, `/trainer/reviews` e `/training/programs` con metodi POST non tutti individuati nelle Resource corrispondenti.
+- Verificare chiamanti e uso reale delle due API prima di decidere se siano obsolete, incomplete o contratti non implementati.
+
+### API-GENERAL-003 — Risorse profilo atleta e API legacy
+- Stato: **Da verificare**
+- `profile.api.ts` usa endpoint `/athlet/*` e `/athletes/*`; `AtletaResource.java` e `PlayerResource.java` espongono solo una parte delle operazioni osservate. Ad esempio, le chiamate mobile a `/athletes/country/*`, `/athletes/level/*`, `/athletes/position/*`, `/athletes/age-range`, `/athletes/public`, `/athletes/search`, `/athlet/{id}/stats` e `/athlet/{id}/rankings` non sono state abbinate a metodi REST nei resource esaminati.
+- Verificare se tali chiamate sono ancora raggiungibili nell'app e se esistono implementazioni alternative.
+
+### API-GENERAL-004 — Autenticazione: refresh non individuato nel Resource
+- Stato: **Da verificare**
+- `auth.ts` mobile invoca `POST /auth/refresh`; `AuthResource.java` espone register, login e logout, ma nell'annotazione REST esaminata non compare `/auth/refresh`.
+- Verificare eventuale gestione refresh tramite filtro/provider o altra Resource e il percorso effettivo di rinnovo token.
 
 ## 2. WebSocket workout
 
@@ -113,8 +137,9 @@
 
 ## 6. Prossimi controlli da completare
 
-- Ricerca globale backend per `shots/batch` e `career-stats`.
-- Ricerca globale dei chiamanti di `WorkoutLiveSocket.pushStats()`.
+- Verificare i chiamanti effettivi mobile di `addShotEventsBatch()` e testare il relativo endpoint mancante.
+- Completare il confronto dei payload/DTO per tutti gli endpoint mobile, inclusi quelli non-workout.
+- Verificare i chiamanti di `WorkoutLiveSocket.pushStats()`; la ricerca testuale nel repository non ha restituito risultati, ma il controllo dei call site va completato sui sorgenti pertinenti.
 - Verifica end-to-end di tutti i campi e gli enum tra `workouts.types.ts`, API mobile, DTO backend e modelli.
 - Inventario completo di tutte le API mobile con confronto automatico/manuale delle Resource backend.
 - Verifica dei test d'integrazione e, dove necessario, prova su backend avviato.
