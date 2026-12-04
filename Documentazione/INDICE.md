@@ -2,10 +2,12 @@
 
 Questa directory raccoglie la documentazione trasversale del repository. I sorgenti del branch `Validation-1.0` restano la fonte autorevole per il comportamento implementato.
 
-## Documenti
+## Documenti canonici
 
 | Documento | Ambito | Stato |
 |---|---|---|
+| [Architettura workout e vision](ARCHITETTURA_WORKOUT_E_VISION.md) | Flusso runtime, vision, tracking e shot detection | Verificato sui sorgenti del branch; test device separati |
+| [Prestazioni vision](PRESTAZIONI_VISION.md) | Metodo di misurazione di FPS, latenza e colli di bottiglia | Guida metodologica |
 | [Piano di refactoring documentale](PIANO_REFACTORING_DOCUMENTALE.md) | Inventario, criteri, decisioni e stato del refactoring mobile/backend | Attivo |
 | [Registro verifiche e interventi](REGISTRO_VERIFICHE_E_INTERVENTI.md) | Audit tecnici, discrepanze, decisioni aperte e verifiche da completare | Attivo |
 
