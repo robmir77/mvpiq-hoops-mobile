@@ -24,7 +24,8 @@
 - Backend: inventario completo delle classi `Resource` nel branch `Validation-1.0`: `WorkoutResource.java` espone `POST /sessions/{sessionId}/shots`, ma nessuna `Resource` espone `POST /sessions/{sessionId}/shots/batch`.
 - Distinzione: il backend espone invece `POST /sessions/{sessionId}/frames/batch`; non è lo stesso endpoint e non deve essere confuso con il batch degli shot.
 - Impatto: il contratto mobile per il batch shot non ha un handler REST corrispondente nel backend esaminato.
-- Da completare: verificare i chiamanti effettivi di `addShotEventsBatch()` e testare la chiamata contro un backend avviato. Nessuna modifica applicativa autorizzata.
+- Chiamanti: `workoutAsyncQueue.ts` importa `addShotEventsBatch`, ma nella porzione del file esaminata non compare una sua invocazione; la coda usa invece il percorso `addShotEvent` per gli shot. `useWorkoutSessions.ts`, `persistentOutbox.ts` e `WorkoutSessionRuntime.ts` non contengono riferimenti al metodo. La ricerca GitHub code non ha restituito risultati e non è considerata conclusiva perché l'indice può non riflettere il branch selezionato.
+- Da completare: verificare l'intero repository locale o un search affidabile sul branch per escludere altri call site e testare l'endpoint contro backend avviato. Nessuna modifica applicativa autorizzata.
 
 ### API-WORKOUT-002 — Endpoint career stats: corrispondenza confermata
 - Stato: **Verificato — nessuna anomalia di path**
@@ -137,7 +138,7 @@
 
 ## 6. Prossimi controlli da completare
 
-- Verificare i chiamanti effettivi mobile di `addShotEventsBatch()` e testare il relativo endpoint mancante.
+- Verificare con ricerca locale completa tutti i riferimenti a `addShotEventsBatch()`; il metodo è definito e importato in `workoutAsyncQueue.ts`, ma non è stata trovata un'invocazione nei file di coda/sessione controllati.
 - Completare il confronto dei payload/DTO per tutti gli endpoint mobile, inclusi quelli non-workout.
 - Verificare i chiamanti di `WorkoutLiveSocket.pushStats()`; la ricerca testuale nel repository non ha restituito risultati, ma il controllo dei call site va completato sui sorgenti pertinenti.
 - Verifica end-to-end di tutti i campi e gli enum tra `workouts.types.ts`, API mobile, DTO backend e modelli.
