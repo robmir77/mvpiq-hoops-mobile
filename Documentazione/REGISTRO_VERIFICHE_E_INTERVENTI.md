@@ -537,3 +537,67 @@ Perimetro: branch `Validation-1.0`, HEAD esaminato `9d604b6965069f5d0b112e891600
 - **Mappati ma con problemi contrattuali o di configurazione:** Badges; Training classico; Video Analysis; AI Training.
 - **Non montato:** `TrainingNavigator`; la sua presenza nel repository non prova che il relativo stack sia operativo.
 - La ricerca statica non sostituisce test su build installata, navigazione per ruolo, database remoto, API gateway/deployment e telemetria di produzione. Non sono stati modificati file applicativi né rimossi endpoint o schermate.
+
+
+## 13. Mappatura dipendenze pipeline analisi tiro offline FE/BE — Fase 0, prima tranche
+
+Perimetro: backend `robmir77/mvpiq-hoops-backend` branch `Validation-1.0`, commit esaminato `978dfa2e76d3c9c9a8e18a8d33f7c5b4eda9bfbd`; mobile `robmir77/mvpiq-hoops-mobile` branch `Validation-1.0`, commit esaminato `16220a66da243639d60031d87f7d1c3c8770f33d`. La mappa tecnica dettagliata è nel documento backend [MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md](https://github.com/robmir77/mvpiq-hoops-backend/blob/Validation-1.0/Documentazione/MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md).
+
+### DEP-OFFLINE-001 — Pipeline offline distinta dal workout live
+- Stato: **Distinzione verificata staticamente**
+- Il flusso offline parte da `VideoAnalysisResource` → `VideoAnalysisService` → `VideoAnalysisProcessor` → `VideoAnalysisFrameService` → `VideoAnalysisAIService` → `ShotAnalysisService`.
+- Il workout live usa invece `WorkoutResource`/`WorkoutService`, `ShotEvent`, `WorkoutFrameData`, `PoseAnalysis` e `ShotAnalyticsResource`/`ShotAnalyticsService`.
+- Decisione: preservare tutto il percorso workout live e le entità/route collegate. Non confondere `PoseAnalysis` con `PoseTrackingService` né `ShotAnalyticsService` con `ShotAnalysisService`.
+
+### DEP-OFFLINE-002 — Algoritmi legacy da recuperare, ma non pronti per il porting
+- Stato: **Sorgenti e call graph principale verificati; validazione matematica non eseguita**
+- `ShotAnalysisService` orchestra `BallTrackingService`, `PoseTrackingService`, `HoopDetectionService`, `VideoStabilizationService`, `TrajectoryService`, `ShotMetricsService` e `OverlayDrawerService`.
+- `TrajectoryService` contiene smoothing, filtro anti-salto/duplicati, stabilizzazione release-frame, estrazione arco, fit polinomiale quadratico e costruzione di traiettoria fisica.
+- `ShotMetricsService` contiene rilevamento inizio tiro/release, angoli, arco ideale, velocità, lunghezza, deviazione, difficoltà e valutazione make/miss/qualità.
+- `ShotContext` contiene trasformazioni normalizzato/pixel/world e scala basata sul diametro del ferro.
+- Evidenze critiche: `normToPixel`/`pixelToNorm` applicano una correzione aspect ratio che `normToWorld` non applica; velocità e lunghezza sono calcolate in coordinate normalizzate; le soglie `arcHeight < 80` e deviazione `> 40`/`< 15` non sono coerenti con metriche dichiarate normalizzate. Queste formule richiedono test numerici prima di essere portate.
+- Decisione: recuperare le formule come riferimento; non copiare il codice in FE e non sostituire `BallTrackingEngine` con `KalmanBallFilterDTO`.
+
+### DEP-OFFLINE-003 — Processor dichiarato async ma invocato sincronicamente
+- Stato: **Verificato nel codice**
+- `VideoAnalysisService.createSession()` chiama direttamente `VideoAnalysisProcessor.processSessionAsync()`. Il metodo ha `@Transactional`, ma nel codice esaminato non ha `@Asynchronous`, executor, job queue o dispatch asincrono.
+- Esiste anche il percorso duplicato `POST /analysis/analyze` → `VideoAnalysisService.analyzeVideo()`, non usato dal flusso UI mobile esaminato.
+- Decisione: annotare il comportamento reale; nessuna correzione applicativa in questa fase.
+
+### DEP-OFFLINE-004 — Persistenza risultato non allineata al JSON prodotto
+- Stato: **Mismatch statico verificato**
+- `ShotAnalysisService.buildJson()` produce `errors` e `suggestions`; `VideoAnalysisAIService.saveResult()` legge `positions` per `detectedErrors` e non valorizza `suggestions`. Il DTO risultato non espone inoltre le metriche dettagliate annidate nel JSON AI.
+- Decisione: considerare il risultato offline non affidabile come contratto FE senza una riconciliazione dedicata; non intervenire ora.
+
+### DEP-OFFLINE-005 — MediaAsset e storage generico sono condivisi
+- Stato: **Dipendenza condivisa verificata**
+- `PlayerCvService.addHighlight()` crea o recupera `MediaAsset` tramite `MediaAssetRepository`; un highlight può riferirsi a un mediaId esistente. `MediaService` crea MediaAsset per upload video. `com.mvpiq.service.SupabaseStorageService` è usato sia da `MediaService` sia da `PlayerResource` per immagini profilo.
+- Esistono due classi con lo stesso nome semplice `SupabaseStorageService`: `com.mvpiq.service.SupabaseStorageService` (storage generico condiviso) e `com.mvpiq.service.storage.SupabaseStorageService` (download/delete usato dal processing offline esaminato).
+- Decisione: preservare `MediaAsset`, repository, `MediaService`, `MediaResource` e storage generico. Non rimuovere upload o media per effetto collaterale della dismissione dell'analisi offline. Il processor offline elimina l'oggetto video da Supabase ma non la riga MediaAsset, lasciando possibile un URL non più valido.
+
+### DEP-OFFLINE-006 — Mobile: upload e processing collegati, route risultato non registrata
+- Stato: **Verificato staticamente**
+- `DynamicTabNavigator` mappa `video_analysis` a `VideoAnalysisHomeScreen`; `AppNavigator` registra `video_analysis`, `VideoRecorder` e `VideoProcessing`, ma non `VideoResult`.
+- `TrainingNavigator` registra `VideoResult`, ma non risulta montato nel grafo root verificato.
+- Il recorder implementa selezione video da galleria e upload `POST /videos/upload`; la registrazione camera mostra un warning che segnala la migrazione VisionCamera v5 non completata.
+- `VideoAnalysisProcessingScreen` crea la sessione e poi naviga con `replace("VideoResult")`: il target non è registrato nello stack root attivo.
+- `analyzeVideo()` FE invia anche `videoUrl` e `analysisType`, mentre il DTO backend dichiara solo `sessionId`; la funzione non è stata trovata nel flusso UI esaminato.
+- Decisione: il flusso offline è candidato alla disconnessione, ma upload/media generico va mantenuto.
+
+### DEP-OFFLINE-007 — Tabelle offline e dati remoti non verificati
+- Stato: **Blocco aperto**
+- Le entità `VideoAnalysisType`, `VideoAnalysisSession`, `VideoAnalysisFrame`, `VideoAnalysisResult` e i repository sono presenti. Nell'albero delle migration versionate non è stata trovata una migration che crei le quattro tabelle `video_analysis_*`; Hibernate è configurato con `database.generation=validate` e `import.sql` è vuoto/commentato.
+- Le migration workout per `workout_frame_data` e `pose_analysis` sono distinte e vanno preservate.
+- Non è stato interrogato il database remoto: schema effettivo, FK, righe storiche, policy e storage non sono noti.
+- Decisione: nessun DROP, delete o migrazione distruttiva finché non è disponibile un inventario del database remoto, backup e strategia reversibile.
+
+### DEP-OFFLINE-008 — Classi e asset con call-site ancora da chiudere
+- Stato: **Non classificati per rimozione**
+- `ShotDetectionService` è un servizio DJL distinto; non è emerso un collegamento nel flusso offline ricostruito né nel percorso WorkoutResource esaminato, ma la ricerca globale dei call-site non è conclusa.
+- `ShotFrameAnalysisDTO`, `ParabolaDTO`, alcuni modelli ONNX e dipendenze Maven richiedono una scansione globale completa. `yolov5s.onnx` e `model.onnx` sono caricati esplicitamente dai servizi tracking/pose offline; altri asset presenti non hanno ancora un caller diretto dimostrato.
+- Decisione: nessuna rimozione fino al completamento della ricerca globale.
+
+### Limiti e prossime verifiche
+- L'audit è statico. Il code search GitHub non ha restituito risultati utili per una ricerca globale affidabile; perciò la mappa dei call-site è quella ricostruita dai file e dalle injection esplicite esaminate, non una certificazione dell'assenza di riferimenti in tutto il codice.
+- Da completare: scansione locale globale di entrambi i repository, riferimenti indiretti/configurazioni/test/script, consumer esterni, schema e dati DB remoti, storage bucket e smoke test runtime.
+- Nessun codice applicativo, endpoint, asset, migration o dato è stato modificato o cancellato in questa tranche.
