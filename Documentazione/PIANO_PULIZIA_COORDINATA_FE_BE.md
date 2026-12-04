@@ -1,0 +1,168 @@
+# Piano di pulizia coordinata FE/BE — MVPiQ Hoops
+
+**Branch di lavoro:** `Validation-1.0` in entrambi i repository  
+**Documento canonico condiviso:** repository mobile, `Documentazione/PIANO_PULIZIA_COORDINATA_FE_BE.md`  
+**Stato:** piano operativo preparatorio; nessuna modifica applicativa autorizzata o eseguita  
+**Baseline Git verificata:** mobile `bb587c2348a772c08ede8c8fb9f6025bcc8c13ec`; backend `382acdc1c46f1ca38ace8930bb8fcdc11d11a51c`.
+
+## 1. Obiettivo e vincoli
+
+Ridurre il codice legacy e riallineare frontend e backend senza compromettere il workout live, senza perdere algoritmi riutilizzabili e senza rimuovere API o dati prima di averne verificato tutti i consumer.
+
+Vincoli non negoziabili:
+- Il workout live FE resta il percorso di riferimento e non deve subire regressioni.
+- L'analisi del tiro offline nel backend è stata dichiarata obsoleta: la sua rimozione è l'obiettivo, ma deve essere preceduta dal recupero e dalla valutazione degli algoritmi utili.
+- L'analisi del tiro attuale è nel frontend. Non ricostruire nel backend una seconda pipeline di analisi.
+- Il filtro tracking FE attuale va preservato. Il vecchio `KalmanBallFilterDTO` backend, con guadagno fisso, non va portato nel FE come sostituto.
+- Nessuna modifica applicativa, cancellazione di file, endpoint, tabelle o dati finché la relativa fase non è stata verificata e autorizzata.
+- Non rimuovere componenti condivisi sulla sola base del nome o della cartella: ogni dipendenza deve avere una mappa di chiamanti.
+- Tutte le modifiche Git di questo lavoro devono restare su `Validation-1.0`.
+
+## 2. Classificazione iniziale dei moduli
+
+| Area | Stato rilevato | Trattamento pianificato | Vincolo |
+|---|---|---|---|
+| Workout live FE e API workout BE | Percorso principale collegato | **Preservare**; intervenire solo per bug/contratti verificati | Nessun refactoring opportunistico durante la pulizia |
+| `BallTrackingEngine` FE | Tracking live attuale, con predizione e guadagno adattivo | **Preservare** e usare come baseline | Non sostituire con il vecchio DTO BE |
+| `BallTrajectoryAnalyzer` FE | Analisi temporale e candidati release/apice | **Preservare**; valutare integrazione con metriche geometriche/fisiche | Non confonderlo con un fit parabolico |
+| Algoritmi BE di parabola e metriche | Presenti nella pipeline offline; correttezza fisica/coordinate non certificata | **Recuperare, validare e selezionare** prima di un eventuale porting | Nessuna formula va copiata senza test numerici |
+| `KalmanBallFilterDTO` e tracking offline BE | Filtro semplificato associato al tracking su frame | **Non portare** nel workout; valutare rimozione con la pipeline offline | Prima verificare che non abbia consumer esterni |
+| Pipeline `VideoAnalysis*` BE | Analisi offline legacy | **Dismettere** dopo recupero algoritmi e mappa dipendenze | Resource, servizi, DTO, entità, repository, job, storage e test |
+| Feature mobile `videoAnalysis` | Tab e flusso upload/sessione presenti; percorso camera e risultato presentano limiti | **Decisione coordinata**: rimuovere o ridefinire il flusso insieme agli endpoint offline | Non eliminare automaticamente upload/media condivisi |
+| `MediaResource` e media asset | Upload video usato dal flusso legacy; possibili altri consumer | **Verificare e separare** il media generico dall'analisi offline | Mantenere se usato da CV, highlights o altre feature |
+| Social Feed e Teams | Schermate non collegate alla navigazione verificata; Resource corrispondenti non trovate | **Candidati alla rimozione** dopo ricerca consumer esterni e verifica servizi | Nessuna cancellazione basata solo sull'audit statico |
+| Trainer Profile classico | Non collegato; distinto da Trainer Follow | **Candidato alla rimozione** | Preservare `trainerFollow` e Trainer Clients |
+| Trainer Follow / Trainer Clients | Collegato a schermata e Resource | **Preservare** | Non confondere con `trainer.api.ts` legacy |
+| Badges | Schermata amministrativa registrata; path FE non corrispondenti a GamificationResource | **Decisione funzionale e riallineamento contratto** | Verificare ruolo, sezioni e consumer prima di rimuovere |
+| Training classico / AI Training | Schermate mappate, con mismatch e azioni incomplete | **Preservare in prima istanza; correggere contratti e navigazione** | Non rimuovere sulla base del solo flag unsupported |
+| `TrainingNavigator` | Definito ma non montato nel grafo verificato | **Decidere se ripristinare o eliminare** dopo inventario route | Non basare navigazione attiva su uno stack non montato |
+| `FEATURE_FLAGS` / `UNSUPPORTED_FEATURES` | Non governano direttamente la `SCREEN_MAP` dinamica | **Riallineare configurazione e documentazione** dopo decisione feature | Prima definire semantica unica e consumer dei flag |
+
+## 3. Sequenza operativa e criteri di uscita
+
+### Fase 0 — Congelamento della baseline e inventario puntuale
+
+1. Confermare HEAD di entrambi i repository su `Validation-1.0`.
+2. Inventariare file e package coinvolti, inclusi test, configurazioni, asset e documentazione.
+3. Per ogni simbolo candidato alla rimozione, ricercare import, riferimenti, reflection, stringhe di route, navigation, job schedulati, CDI injection, configurazioni, query SQL e chiamanti indiretti.
+4. Registrare per ogni elemento: repository/percorso, chiamanti, dipendenze in ingresso/uscita, stato UI, endpoint, persistenza, test e decisione.
+5. Individuare i consumer esterni noti (app distribuite, servizi, script, dashboard, integrazioni) prima di rimuovere API pubbliche.
+
+**Uscita richiesta:** matrice file→dipendenze→decisione completa e revisione delle eccezioni. Nessuna modifica software.
+
+### Fase 1 — Recupero algoritmi utili dal backend
+
+Analizzare in isolamento:
+- `TrajectoryService`: estrazione arco, identificazione apice/discesa, fit polinomiale di secondo grado, costruzione arco fisico e arco ideale;
+- `ShotMetricsService`: angoli, altezza arco, errore di fit, velocità, lunghezza traiettoria, difficoltà e deviazione dall'arco ideale;
+- `ShotAnalysisService` e `ShotContext`: orchestrazione, coordinate normalizzate/pixel/world, scala ricavata dal ferro, distanza e trasformazioni;
+- eventuali smoothing, stabilizzazione release-frame e filtri anti-salto.
+
+Per ogni algoritmo produrre una scheda con:
+1. formula esatta e sorgente;
+2. input, output, unità e sistema di coordinate;
+3. assunzioni e costanti;
+4. casi limite e gestione dati insufficienti;
+5. dipendenze backend;
+6. confronto con dati/frame di riferimento;
+7. test numerici indipendenti e tolleranze;
+8. decisione: portare, riscrivere, scartare o mantenere solo come riferimento.
+
+**Punto critico:** le conversioni di `ShotContext` (scala da diametro ferro, aspect ratio, coordinate normalizzate e world) non sono ancora certificate. Prima di portare formule, ricostruire dimensionalmente le equazioni e verificarle con casi sintetici noti.
+
+**Uscita richiesta:** specifica algoritmica validata, con formule e test di riferimento. Non è ancora autorizzato cancellare il codice sorgente backend.
+
+### Fase 2 — Progettazione e integrazione FE nel workout
+
+1. Confrontare le metriche candidate con `BallTrajectoryAnalyzer`, `ShotDetectionEngine` e il tracking esistente.
+2. Separare la logica di calcolo pura dalla logica di sessione/UI.
+3. Progettare input basati su osservazioni FE reali e timestamp; evitare dipendenze dai frame/file o dai DTO backend legacy.
+4. Definire come associare release, arco ascendente, apice, discesa e ferro senza bloccare il loop camera.
+5. Implementare solo gli algoritmi selezionati, in moduli FE isolati e testabili.
+6. Aggiungere unit test con traiettorie sintetiche, coordinate note, rumore, frame mancanti, FPS variabile e outlier.
+7. Integrare nel workout dietro un percorso controllato, preservando il tracking attuale e misurando latenza/FPS.
+8. Eseguire regressione su device: camera, overlay, tracking palla/player, rilevamento tiro, persistenza e ripresa sessione.
+
+**Uscita richiesta:** algoritmi FE testati e integrati, nessuna regressione rispetto alla baseline workout. La rimozione BE non inizia prima di questa uscita, se gli algoritmi sono stati selezionati per il porting.
+
+### Fase 3 — Dismissione coordinata della feature offline
+
+#### Frontend
+- Mappare l'intera feature `src/features/videoAnalysis`: schermate, hook, API, upload, tipi, navigation e test.
+- Stabilire se la feature video upload/analisi viene rimossa integralmente oppure se resta un prodotto separato senza analisi tiro backend.
+- Rimuovere o disconnettere solo i consumer delle route offline dopo la decisione.
+- Verificare `video_analysis`, `VideoRecorder`, `VideoProcessing`, `VideoResult` in tutti i navigator e deep link.
+- Non rimuovere `MediaResource`, upload generico, `MediaAsset` o storage condiviso finché non è dimostrato che nessun'altra feature li usa.
+
+#### Backend
+- Mappare e poi dismettere `VideoAnalysisResource` e i servizi esclusivi del processing offline.
+- Mappare `VideoAnalysisFrame`, `VideoAnalysisResult`, `VideoAnalysisSession`, relativi DTO, enum, repository e relazioni.
+- Mappare `ShotAnalysisService`, `TrajectoryService`, `ShotMetricsService`, `BallTrackingService`, `PoseTrackingService`, `VideoAnalysisAIService` e dipendenze una per una.
+- Verificare modelli ONNX, file in `models/`, FFmpeg, job asincroni, executor, scheduler, configurazioni e dipendenze Maven.
+- Separare codice esclusivo da utility/servizi condivisi. Non rimuovere componenti usati dal workout, media, CV o altri domini.
+- Verificare migrazioni e dati persistiti. Nessun DROP o cancellazione dati nella prima modifica: prima definire strategia di compatibilità, backup, retention e migrazione reversibile.
+- Rimuovere le route offline solo dopo che i consumer FE sono stati disconnessi e che non esistono client esterni da supportare.
+
+**Uscita richiesta:** FE e BE non dipendono più dal contratto offline; media generico e workout restano integri; dati e migrazioni hanno una strategia esplicita.
+
+### Fase 4 — Pulizia dei moduli non integrati e riallineamento contratti
+
+Procedere separatamente dal refactoring vision:
+- Social e Teams: chiudere verifica consumer esterni; poi rimuovere in modo coordinato schermate, hook, API, tipi e codice backend eventuale (se trovato in infrastrutture esterne, gestire separatamente).
+- Trainer Profile classico: verificare consumer esterni; preservare Trainer Follow/Trainer Clients.
+- Badges: decidere se mantenere la schermata amministrativa; in caso positivo riallineare endpoint, ID player/user, envelope e autorizzazioni.
+- Training classico e AI Training: verificare DTO/envelope, richiesta regenerate, lista programmi, stats e azioni UI.
+- TrainingNavigator: decidere se ripristinarlo o rimuoverlo e correggere i riferimenti a VideoAnalysisHome/VideoResult.
+- FEATURE_FLAGS/UNSUPPORTED_FEATURES: definire un solo significato operativo e allineare la navigazione dinamica; i flag non devono restare una fonte ambigua.
+- Endpoint workout `shots/batch`: eliminare solo dopo ricerca globale conclusiva e conferma che nessun consumer esterno lo usi; il percorso live corrente basato su eventi singoli e `frames/batch` va preservato.
+
+**Uscita richiesta:** ogni feature è classificata come attiva, disabilitata intenzionalmente o rimossa; nessuna route dichiarata supportata senza handler/contratto coerente.
+
+### Fase 5 — Verifica finale e documentazione
+
+- Unit test FE e BE pertinenti; test d'integrazione API; smoke test su backend avviato.
+- Test device per il workout e la nuova analisi parabola/metriche.
+- Verifica che il backend non contenga più pipeline offline o route dismesse, salvo eventuali compatibilità documentate.
+- Ricerca globale finale di simboli, route e file rimossi.
+- Controllo migration, schema, storage, asset, configurazioni e dipendenze.
+- Aggiornare documenti canonici, API REST, architettura vision, README locali e registro con commit e prove.
+- Ogni fase deve avere commit separato e reversibile; non accorpare porting algoritmi, rimozione offline e pulizia feature non correlate in un unico commit.
+
+## 4. Ordine consigliato dei commit
+
+1. `audit: complete legacy dependency matrix` — solo inventario/documentazione.
+2. `vision: validate legacy trajectory and shot metrics` — test e specifica algoritmica, senza rimozione BE.
+3. `vision: port selected trajectory metrics to workout` — FE isolato, testato e misurato.
+4. `video-analysis: detach legacy mobile flow` — solo dopo decisione sul prodotto video.
+5. `backend: remove offline shot analysis pipeline` — Resource/servizi/DTO esclusivi, dopo verifica consumer.
+6. `cleanup: remove confirmed orphaned mobile modules` — Social/Teams/Trainer Profile ecc., in commit distinti.
+7. `api: reconcile feature contracts and flags` — per dominio, senza modifiche globali indiscriminate.
+8. `docs: finalize coordinated cleanup record` — stato finale e verifiche.
+
+L'ordine effettivo può cambiare solo se la mappa dipendenze dimostra un prerequisito diverso.
+
+## 5. Criteri di accettazione
+
+La pulizia è conclusa solo quando:
+- workout live mantiene tracking, overlay, shot detection, queue/outbox e sincronizzazione;
+- gli algoritmi FE scelti sono coperti da test numerici e regressione su device;
+- nessun client mobile ancora attivo invoca le route offline rimosse;
+- nessun servizio, migration, asset o job legacy viene cancellato senza averne verificato dipendenze e dati;
+- i moduli mantenuti hanno route, payload, envelope e permessi coerenti;
+- ogni modulo rimosso non ha riferimenti residui nei due repository e consumer esterni noti sono stati gestiti;
+- documentazione e registro descrivono il codice effettivo e riportano commit/test.
+
+## 6. Stato di esecuzione
+
+| Fase | Stato |
+|---|---|
+| Audit API e call-site statico | Completato nelle tranche registrate nel registro |
+| Piano coordinato FE/BE | **Definito; in attesa di esecuzione fase 0** |
+| Mappa completa dipendenze della pipeline offline | Da completare |
+| Validazione formule e coordinate parabola/metriche | Da completare |
+| Porting algoritmi FE selezionati | Non iniziato |
+| Dismissione FE/BE offline | Non iniziata |
+| Pulizia moduli non integrati | Non iniziata |
+| Test finali runtime/device | Da eseguire |
+
+**Nota di autorizzazione:** questo documento pianifica il lavoro. Non autorizza automaticamente modifiche al codice, cancellazioni di file o endpoint, modifiche DB o migrazioni distruttive.
