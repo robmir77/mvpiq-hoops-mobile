@@ -46,7 +46,7 @@ export default function NotificationsScreen() {
     const handleNotificationPress = (notification: Notification) => {
         handleMarkAsRead(notification.id)
         if (notification.type === NotificationType.FRIEND_REQUEST || notification.type === NotificationType.FRIEND_REQUEST_ACCEPTED) {
-            navigation.navigate('player_friends')
+            navigation.navigate('Main', { screen: 'player_friends' })
             return
         }
         if (notification.type === NotificationType.EVENT_INVITATION
