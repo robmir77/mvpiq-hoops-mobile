@@ -6,7 +6,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
 import { globalStyles } from '@/shared/theme/globalStyles'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
-import { deleteMedia, fetchMyMedia, MediaAsset, uploadMediaVideo } from '../api/media.api'
+import { deleteMedia, fetchMyMedia, fetchPublicMedia, MediaAsset, uploadMediaVideo } from '../api/media.api'
 
 export default function MediaScreen() {
     const userId = useContext(AuthContext)?.user?.id ?? ''
@@ -16,6 +16,8 @@ export default function MediaScreen() {
     const [description, setDescription] = useState('')
     const [visibility, setVisibility] = useState<'PRIVATE' | 'PUBLIC' | 'FRIENDS'>('PRIVATE')
     const mediaQuery = useQuery({ queryKey: ['my-media', userId], queryFn: () => fetchMyMedia(userId), enabled: !!userId })
+    const publicQuery = useQuery({ queryKey: ['public-media'], queryFn: fetchPublicMedia, enabled: activeTab === 'COMMUNITY' })
+    const visibleItems = activeTab === 'MINE' ? (mediaQuery.data || []) : (publicQuery.data || [])
     const uploadMutation = useMutation({
         mutationFn: (asset: { uri: string; fileName?: string | null; mimeType?: string | null }) =>
             uploadMediaVideo(userId, asset, title.trim() || asset.fileName || 'Video allenamento', description.trim(), visibility),
@@ -55,7 +57,7 @@ export default function MediaScreen() {
                 <Text style={styles.itemMeta}>{item.visibility || 'PRIVATE'} · {item.createdAt ? new Date(item.createdAt).toLocaleDateString('it-IT') : 'Caricato'}</Text>
                 <View style={styles.actions}>
                     <TouchableOpacity onPress={() => Linking.openURL(item.storageUrl)}><Text style={styles.action}>Apri video</Text></TouchableOpacity>
-                    <TouchableOpacity onPress={() => confirmDelete(item)} disabled={deleteMutation.isPending}><Text style={[styles.action, { color: '#ef4444' }]}>Elimina</Text></TouchableOpacity>
+                    {activeTab === 'MINE' ? <TouchableOpacity onPress={() => confirmDelete(item)} disabled={deleteMutation.isPending}><Text style={[styles.action, { color: '#ef4444' }]}>Elimina</Text></TouchableOpacity> : <Text style={styles.itemMeta}>{item.ownerDisplayName || 'Giocatore'}</Text>}
                 </View>
             </View>
         </View>
@@ -65,16 +67,20 @@ export default function MediaScreen() {
         <View style={globalStyles.container}>
             <CustomAlert {...alert} />
             <FlatList
-                data={mediaQuery.data || []}
+                data={visibleItems}
                 keyExtractor={item => item.id}
                 renderItem={renderItem}
                 contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
-                refreshControl={<RefreshControl refreshing={mediaQuery.isRefetching} onRefresh={() => mediaQuery.refetch()} tintColor={colors.primary} />}
+                refreshControl={<RefreshControl refreshing={activeTab === 'MINE' ? mediaQuery.isRefetching : publicQuery.isRefetching} onRefresh={() => activeTab === 'MINE' ? mediaQuery.refetch() : publicQuery.refetch()} tintColor={colors.primary} />}
                 ListHeaderComponent={
                     <View>
                         <Text style={styles.heading}>Media</Text>
-                        <Text style={styles.subtitle}>Raccogli i video delle tue sessioni e condividi i progressi.</Text>
-                        <View style={styles.uploadPanel}>
+                        <Text style={styles.subtitle}>Raccogli i video delle tue sessioni e scopri i contenuti condivisi dagli altri atleti.</Text>
+                        <View style={styles.tabs}>
+                            <TouchableOpacity onPress={() => setActiveTab('MINE')} style={[styles.tab, activeTab === 'MINE' && styles.tabActive]}><Text style={[styles.tabText, activeTab === 'MINE' && styles.tabTextActive]}>I miei contenuti</Text></TouchableOpacity>
+                            <TouchableOpacity onPress={() => setActiveTab('COMMUNITY')} style={[styles.tab, activeTab === 'COMMUNITY' && styles.tabActive]}><Text style={[styles.tabText, activeTab === 'COMMUNITY' && styles.tabTextActive]}>Community</Text></TouchableOpacity>
+                        </View>
+                        {activeTab === 'MINE' && <View style={styles.uploadPanel}>
                             <Text style={styles.panelTitle}>Carica un video</Text>
                             <TextInput style={styles.input} placeholder="Titolo del video" placeholderTextColor={colors.textSecondary} value={title} onChangeText={setTitle} />
                             <TextInput style={[styles.input, { minHeight: 70 }]} placeholder="Descrizione (facoltativa)" placeholderTextColor={colors.textSecondary} value={description} onChangeText={setDescription} multiline />
@@ -89,12 +95,12 @@ export default function MediaScreen() {
                                 {uploadMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.uploadButtonText}>＋ Seleziona e carica video</Text>}
                             </TouchableOpacity>
                             <Text style={styles.limit}>Solo video · massimo 60 secondi e 10 MB per caricamento.</Text>
-                        </View>
-                        <Text style={styles.sectionTitle}>I miei contenuti</Text>
-                        {mediaQuery.isLoading && <ActivityIndicator color={colors.primary} />}
+                        </View>}
+                        <Text style={styles.sectionTitle}>{activeTab === 'MINE' ? 'I miei contenuti' : 'Video pubblici della community'}</Text>
+                        {(activeTab === 'MINE' ? mediaQuery.isLoading : publicQuery.isLoading) && <ActivityIndicator color={colors.primary} />}
                     </View>
                 }
-                ListEmptyComponent={!mediaQuery.isLoading ? <Text style={styles.empty}>Non hai ancora caricato video.</Text> : null}
+                ListEmptyComponent={!(activeTab === 'MINE' ? mediaQuery.isLoading : publicQuery.isLoading) ? <Text style={styles.empty}>{activeTab === 'MINE' ? 'Non hai ancora caricato video.' : 'Non ci sono ancora video pubblici.'}</Text> : null}
             />
         </View>
     )
@@ -103,6 +109,11 @@ export default function MediaScreen() {
 const styles = StyleSheet.create({
     heading: { color: colors.textPrimary, fontSize: 25, fontWeight: '800', marginBottom: 4 },
     subtitle: { color: colors.textSecondary, fontSize: 13, marginBottom: 16 },
+    tabs: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+    tab: { flex: 1, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 9, padding: 10, alignItems: 'center' },
+    tabActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    tabText: { color: colors.textSecondary, fontSize: 12, fontWeight: '700' },
+    tabTextActive: { color: '#fff' },
     uploadPanel: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 14, padding: 14, marginBottom: 20 },
     panelTitle: { color: colors.textPrimary, fontSize: 16, fontWeight: '700', marginBottom: 10 },
     input: { backgroundColor: colors.background, borderColor: colors.cardBorder, borderWidth: 1, borderRadius: 9, padding: 11, color: colors.textPrimary, marginBottom: 9 },

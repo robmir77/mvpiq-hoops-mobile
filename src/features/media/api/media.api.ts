@@ -3,6 +3,7 @@ import apiClient from '@/shared/api/apiClient'
 export type MediaAsset = {
     id: string
     ownerId: string
+    ownerDisplayName?: string
     title?: string
     description?: string
     mediaType: string
@@ -19,6 +20,11 @@ export type MediaAsset = {
 
 export async function fetchMyMedia(userId: string): Promise<MediaAsset[]> {
     const response = await apiClient.get<MediaAsset[]>(`/videos/${userId}?requesterId=${userId}`)
+    return response.data
+}
+
+export async function fetchPublicMedia(): Promise<MediaAsset[]> {
+    const response = await apiClient.get<MediaAsset[]>('/media/public')
     return response.data
 }
 
