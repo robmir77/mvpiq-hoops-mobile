@@ -1,7 +1,7 @@
 # Amici — Social Graph Mobile
 
 **Branch:** `Validation-1.0`  
-**Stato:** schermata e integrazioni implementate; CI TypeScript/Jest per l'ultima modifica in corso. Test su dispositivo non ancora eseguito.
+**Stato:** schermata e integrazioni implementate; CI TypeScript e Jest superata (run 55). Test su dispositivo non ancora eseguito.
 
 ## Schermata Amici
 
@@ -38,7 +38,7 @@ Le operazioni aggiornano le query di amici, richieste, suggerimenti e blocchi.
 
 - Backend CI run 66: superata.
 - Mobile CI run 53: TypeScript e Jest superati per la versione con chat diretta.
-- Run 54/55: aggiornamenti successivi per instradamento notifiche e feedback ricerca in corso.
+- Mobile CI run 55: TypeScript e Jest superati anche dopo gli aggiornamenti di navigazione notifiche e ricerca.
 - La migration e i permessi menu sono stati applicati e verificati su Neon production.
 - Nessuna build Android né prova su Samsung S21 Ultra ancora eseguita.
 
