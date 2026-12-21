@@ -275,16 +275,16 @@ export const getZoneStatistics = async (
         ['THREE_POINT', r.data?.threePoint],
         ['CORNER', r.data?.corner],
     ] as const
-    return zones
-        .filter((entry): entry is readonly [string, { attempts: number; made: number; percentage: number }] =>
-            !!entry[1] && entry[1].attempts > 0)
-        .map(([zone, value]) => ({
+    return zones.flatMap(([zone, value]) => {
+        if (!value || value.attempts <= 0) return []
+        return [{
             zone,
             attempts: value.attempts,
             made: value.made,
             missed: value.attempts - value.made,
             percentage: value.percentage,
-        }))
+        }]
+    })
 }
 
 const normalizeAnalyticsShots = (shots: Array<{
