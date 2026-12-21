@@ -157,7 +157,7 @@ Il FE non è ancora un prodotto con tutte le sezioni attive complete. I moduli p
 - Storico con dettaglio tentativi, canestri e percentuali per tiri da 2 e da 3.
 
 ### Test e verifica
-- Aggiunti test per l'helper `calculateManualShotStats` (sessione vuota e percentuali distinte).
+- Aggiunti test per l'helper `calculateManualShotStats` (sessione vuota e percentuali distinte) e per il payload di update tabellone (solo campi ammessi dal DTO backend).
 - Aggiornato workflow GitHub Actions: esegue `npx tsc --noEmit` e Jest.
-- Commit FE `14125e8cf92c7e5beff4e4634f2422677b5510fc`: TypeScript strict check e suite Jest superati, run `50895383110`.
+- Commit FE `3ff9f394b2b08650428f6b676a7cfb661b378679`: TypeScript strict check e suite Jest superati, run `50896061563`.
 - Build Android e test su Samsung non ancora eseguiti; i contratti REST non sono ancora collaudati end-to-end con backend live e database aggiornato.
