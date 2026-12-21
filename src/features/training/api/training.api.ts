@@ -30,10 +30,11 @@ export const getTrainingStats = async (
     athleteId: string
 ): Promise<TrainingStats> => {
     try {
-        const response = await apiClient.get<{ data: TrainingStats }>(
+        // TrainingResource returns the DTO directly (not an ApiResponse envelope).
+        const response = await apiClient.get<TrainingStats>(
             `/training/stats/${athleteId}`
         )
-        return response.data.data
+        return response.data
     } catch (error: any) {
         console.error(
             'Errore caricamento statistiche training:',
