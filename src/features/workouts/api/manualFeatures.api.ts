@@ -26,8 +26,19 @@ export const finishManualWorkout = async (sessionId:string,userId:string) => {
 export const listGameMatches = async (userId:string):Promise<GameMatch[]> => (await apiClient.get<GameMatch[]>(`/game-matches?userId=${userId}`)).data
 export const createGameMatch = async (userId:string,homeTeam:string,awayTeam:string,periodSeconds:number):Promise<GameMatch> =>
  (await apiClient.post<GameMatch>(`/game-matches?userId=${userId}`,{homeTeam,awayTeam,periodSeconds})).data
-export const updateGameMatch = async (userId:string,m:GameMatch):Promise<GameMatch> =>
- (await apiClient.put<GameMatch>(`/game-matches/${m.id}?userId=${userId}`,m)).data
+export const updateGameMatch = async (userId:string,m:GameMatch):Promise<GameMatch> => {
+ const payload = {
+  homeTeam:m.homeTeam, awayTeam:m.awayTeam,
+  homeScore:m.homeScore, awayScore:m.awayScore,
+  period:m.period, periodSeconds:m.periodSeconds,
+  remainingSeconds:m.remainingSeconds, status:m.status,
+  homeFoulsQ1:m.homeFoulsQ1, homeFoulsQ2:m.homeFoulsQ2,
+  homeFoulsQ3:m.homeFoulsQ3, homeFoulsQ4:m.homeFoulsQ4,
+  awayFoulsQ1:m.awayFoulsQ1, awayFoulsQ2:m.awayFoulsQ2,
+  awayFoulsQ3:m.awayFoulsQ3, awayFoulsQ4:m.awayFoulsQ4,
+ }
+ return (await apiClient.put<GameMatch>(`/game-matches/${m.id}?userId=${userId}`,payload)).data
+}
 export const startGameClock = async (userId:string,id:string):Promise<GameMatch> =>
  (await apiClient.post<GameMatch>(`/game-matches/${id}/clock/start?userId=${userId}`)).data
 export const stopGameClock = async (userId:string,id:string):Promise<GameMatch> =>
