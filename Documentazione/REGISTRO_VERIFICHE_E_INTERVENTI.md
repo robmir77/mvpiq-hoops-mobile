@@ -678,3 +678,13 @@ La Fase 0 resta **aperta**: Neon è stato verificato in sola lettura, ma Supabas
 - Il progetto Supabase MVPIQ è INACTIVE; bucket, oggetti e policy non sono stati ispezionati e non è stata eseguita alcuna riattivazione.
 - Decisione: nessuna cancellazione o migrazione dei dati finché non è chiarita la discrepanza degli stati, non sono verificati i path reali in Supabase e non è predisposto backup/rollback.
 - Evidenza completa: [mappatura dipendenze e audit Neon](https://github.com/robmir77/mvpiq-hoops-backend/blob/Validation-1.0/Documentazione/MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md), sezione 13.
+
+
+### F0-04 — Aggiornamento deployment Render — 21 dicembre 2026
+
+- L'utente conferma che il backend MVPiQ Hoops è attualmente in esecuzione su Render e fornisce l'URL pubblico https://mvpiq-hoops-backend-1.onrender.com/.
+- Il deployment Render viene quindi aggiunto al perimetro dei consumer esterni e delle dipendenze operative da verificare; non è corretto classificare il backend come esclusivamente locale.
+- Il tentativo di apertura URL via web non ha restituito una pagina accessibile; una richiesta HTTP dal runtime non è riuscita per errore DNS del runtime. Non è una prova di indisponibilità del servizio e non consente di verificare health, commit/branch, route, variabili d'ambiente o DB collegato.
+- Da verificare nella dashboard Render: servizio e commit/branch effettivamente deployati, eventuali worker/cron, custom domains e log di accesso. Nei log occorre cercare l'uso di /api/analysis/* e /api/videos/*; quest'ultimo namespace include anche MediaResource condiviso e non può essere dismesso in blocco.
+- Verificare anche il base URL nelle build mobile distribuite e negli eventuali client esterni. Non copiare segreti o valori sensibili delle variabili d'ambiente nel registro.
+- Stato: **F0-04 parziale**. Deployment identificato sulla base della conferma dell'utente, ma dettagli e consumer effettivi non ancora verificati. Nessuna richiesta applicativa o modifica al servizio è stata eseguita.
