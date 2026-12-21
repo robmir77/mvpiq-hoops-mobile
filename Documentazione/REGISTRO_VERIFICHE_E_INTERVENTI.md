@@ -690,3 +690,13 @@ La Fase 0 resta **aperta**: Neon è stato verificato in sola lettura, ma Supabas
 - Restano da verificare: salute runtime e log di accesso, uso di `/api/analysis/*), distinzione delle route condivise `/api/videos/*), worker/cron, DB effettivamente collegato e base URL nelle build mobile distribuite/negli altri client.
 - Non copiare segreti o valori sensibili delle variabili d'ambiente nel registro.
 - Stato: **F0-04 parziale**. Branch e commit del deployment verificati tramite dashboard e SHA; consumer esterni e dipendenze operative runtime ancora da verificare. Nessuna modifica applicativa, DB o variabili d'ambiente è stata eseguita.
+
+
+### F0-01 — Inventario ricorsivo dell'albero Git — prima tranche
+
+- Branch verificato: `Validation-1.0`; head consultato: `04525b5338aa4e38f072d2e34b69cfec8710eeae`.
+- L'albero Git ricorsivo restituisce 1.450 file tracciati (risposta non troncata).
+- Rilievo: 1.136 percorsi risultano sotto `local/AppData/Local`, prevalentemente cache Metro e dati temporanei dell'emulatore Android. Sono candidati a igiene repository, ma non vengono rimossi in questa fase: occorre controllare origine, eventuali script/benchmark e regole `.gitignore`.
+- Sono inoltre presenti `google-services.json` e vari asset/modelli: non sono classificati come obsoleti dal solo nome. La configurazione Firebase va trattata con attenzione e non copiata nei report.
+- Questa è una ricognizione dell'albero dei nomi Git, non una scansione completa del contenuto dei 1.450 file né una ricerca locale di tutti i riferimenti. F0-01 resta **parziale**.
+- Nessun file applicativo o asset è stato modificato o eliminato.
