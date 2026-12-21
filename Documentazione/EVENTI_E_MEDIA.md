@@ -1,7 +1,7 @@
 # Eventi e Media — Mobile
 
 **Branch:** `Validation-1.0`  
-**Stato:** implementazione frontend completata a livello sorgente; workflow CI dell'ultimo commit in corso. Build Android e test su dispositivo non ancora eseguiti.
+**Stato:** implementazione frontend completata a livello sorgente; workflow GitHub Actions run 48 completato con successo (TypeScript e Jest). Build Android e test su dispositivo non ancora eseguiti.
 
 ## Eventi
 
