@@ -193,3 +193,11 @@ Il deployment Render va considerato ambiente operativo del branch `Validation-1.
 Sul branch `Validation-1.0` l'albero Git ricorsivo non troncato contiene 1.450 file. Di questi, 1.136 sono sotto `local/AppData/Local`, inclusi cache Metro e dati temporanei dell'emulatore Android. Questi percorsi sono candidati a pulizia del repository, ma non vanno cancellati prima di verificare `.gitignore`, script, benchmark e uso locale. La presenza di `google-services.json` non è di per sé un'indicazione di obsolescenza e richiede trattamento prudente.
 
 La ricognizione ha enumerato i percorsi, non letto/scansionato il contenuto di ogni file: F0-01 resta parziale. Nessuna modifica applicativa o cancellazione è stata eseguita.
+
+### BACKLOG — Verifica e gestione della chiave JWT privata
+
+- Elemento: `src/main/resources/privateKey.pem`.
+- Decisione dell'utente: **non cancellare né spostare il file in questa fase**; mantenerlo dov'è e inserirlo nel backlog.
+- Motivazione tecnica già rilevata: `application.properties` contiene il riferimento `smallrye.jwt.sign.key.location=privateKey.pem`; una rimozione isolata potrebbe interrompere la firma JWT.
+- Attività futura: verificare se la chiave è reale/attiva o solo di test, quali ambienti la utilizzano, se è stata esposta nella cronologia Git e se la configurazione Render usa lo stesso materiale. Definire poi un piano controllato di rotazione/revoca e migrazione verso secret/env, con test di login e verifica dei token prima di qualsiasi rimozione.
+- Stato: **BACKLOG — DEFERRED**. Nessuna modifica al file, alla configurazione JWT o ai segreti è stata eseguita.
