@@ -2,6 +2,7 @@ import apiClient from '@/shared/api/apiClient'
 import { getAllAthletes, getAthleteById, getAthleteByUserId } from '../api/profile.api'
 
 jest.mock('@/shared/api/apiClient')
+jest.mock('expo-file-system/legacy', () => ({}))
 
 const mockApi = apiClient as jest.Mocked<typeof apiClient>
 
