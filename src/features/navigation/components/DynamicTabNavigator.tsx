@@ -1,7 +1,7 @@
 // src/features/navigation/components/DynamicTabNavigator.tsx
 
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { Text, View, Platform, TouchableOpacity, ScrollView } from 'react-native'
+import { Text, View, TouchableOpacity, ScrollView } from 'react-native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { useNavigation, useNavigationState, useFocusEffect } from '@react-navigation/native'
 import * as LucideIcons from 'lucide-react-native'
@@ -9,6 +9,7 @@ import * as LucideIcons from 'lucide-react-native'
 import { useNavigationSections } from '@/features/navigation/hooks/useNavigationSections'
 import { NavigationSection } from '@/features/auth/types/auth.types'
 import { colors } from '@/shared/theme/colors'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 // ─── Schermate ───────────────────────────────────────────────
 import HomeScreen from '@/features/home/screens/HomeScreen'
@@ -200,6 +201,7 @@ const HOME_SECTION: NavigationSection = {
 }
 
 export const DynamicTabNavigator: React.FC = () => {
+    const insets = useSafeAreaInsets()
     const { accessibleSections, isLoading } = useNavigationSections()
     const navigation = useNavigation()
     const navigationState = useNavigationState(state => state)
@@ -252,9 +254,10 @@ export const DynamicTabNavigator: React.FC = () => {
                         backgroundColor: colors.background,
                         borderTopColor: colors.cardBorder,
                         borderTopWidth: 1,
-                        paddingBottom: Platform.OS === 'android' ? 35 : 5,
-                        paddingTop: 5,
-                        height: Platform.OS === 'android' ? 95 : 65,
+                        // Lo spazio inferiore segue l'inset reale del sistema (gesture o 3 tasti).
+                        paddingBottom: Math.max(insets.bottom, 9),
+                        paddingTop: 9,
+                        height: 66 + insets.bottom,
                     },
                     tabBarLabelStyle: {
                         fontSize: 10,

@@ -762,3 +762,15 @@ La Fase 0 resta **aperta**: Neon è stato verificato in sola lettura, ma Supabas
 
 
 - CI mobile sul commit `c4a9a188cc43d99bf96b93ae89bfcbe119d03751`: `Mobile Tests` conclusa con successo — 20 suite, 292 test passati. Il mock Expo mancante nel test profilo è stato aggiunto.
+
+
+## 21 dicembre 2026 — Allineamento safe area Android con Tender Intelligence
+
+- Repository di riferimento: `robmir77/tender-frontend-mobile`, branch `main`; stack Expo 58 / React Native 0.88.
+- Il pattern effettivo Tender usa `SafeAreaProvider` root e `useSafeAreaInsets()` per dimensionare la tab bar. Non è stata trovata una gestione esplicita del colore/contrasto della navigation bar Android.
+- MVPiQ, branch `Validation-1.0`, usava un `SafeAreaView` root con padding Android fisso 20 dp e una tab bar con altezza 95/padding inferiore 35 fissi.
+- Intervento: provider safe-area a livello root; rimossi padding e wrapper root fissi; tab bar resa inset-aware con altezza 66 + inset inferiore e padding inferiore adattivo.
+- File: `src/app/App.tsx`, `src/features/navigation/components/DynamicTabNavigator.tsx`.
+- Nessuna modifica a route, schermate o codice nativo generato. Nessuna dipendenza aggiunta.
+- Stato: **modifica sorgente da validare**. Typecheck, test, build Android e prove su Samsung Android 15 (3 tasti e gesture) non ancora eseguiti.
+- Dettagli e limiti: [Gestione safe area e barra Android](GESTIONE_SAFE_AREA_ANDROID.md).
