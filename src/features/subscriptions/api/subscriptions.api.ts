@@ -154,11 +154,10 @@ export const getVideoUploadLimits = async (userId: string): Promise<Subscription
         return {
             videoUploadLimit: 0,
             videoUploadUsed: 0,
-                    }
+        }
     }
 }
 
-/**
 /**
  * GET Can create official content
  */
