@@ -3,6 +3,7 @@ import {View,Text,TouchableOpacity,StyleSheet,Alert,ActivityIndicator,ScrollView
 import {AuthContext} from '@/features/auth/context/AuthContext'
 import {createManualWorkout,addManualShot,finishManualWorkout} from '../api/manualFeatures.api'
 import {getPlayerWorkoutSessions} from '../api/workouts.api'
+import {calculateManualShotStats} from '../utils/manualWorkoutStats'
 import {WorkoutSession} from '../types/workouts.types'
 
 export default function ManualWorkoutScreen({navigation}:any){
@@ -12,17 +13,17 @@ export default function ManualWorkoutScreen({navigation}:any){
  const [busy,setBusy]=useState(false)
  const [shots,setShots]=useState<{value:2|3;made:boolean}[]>([])
  useEffect(()=>{if(!user?.id)return;createManualWorkout(user.id).then(setSession).catch(e=>Alert.alert('Errore',e?.message||'Avvio non riuscito'));getPlayerWorkoutSessions(user.id).then(setHistory).catch(()=>{})},[user?.id])
- const stats=useMemo(()=>[2,3].map(value=>{const a=shots.filter(s=>s.value===value);const made=a.filter(s=>s.made).length;return {value,attempts:a.length,made,pct:a.length?made/a.length*100:0}}),[shots])
+ const stats=useMemo(()=>calculateManualShotStats(shots.map(s=>({shotValue:s.value,shotResult:s.made?'MADE' as const:'MISS' as const}))),[shots])
  const add=async(value:2|3,made:boolean)=>{if(!session||!user?.id||busy)return;setBusy(true);try{await addManualShot(session.id,user.id,value,made);setShots(old=>[...old,{value,made}])}catch(e:any){Alert.alert('Errore',e?.message||'Impossibile registrare il tiro')}finally{setBusy(false)}}
  const finish=async()=>{if(!session||!user?.id)return;try{setBusy(true);await finishManualWorkout(session.id,user.id);Alert.alert('Allenamento salvato','La sessione è stata registrata.',[{text:'OK',onPress:()=>navigation.goBack()}])}catch(e:any){Alert.alert('Errore',e?.message||'Chiusura non riuscita')}finally{setBusy(false)}}
- const totalMade=shots.filter(s=>s.made).length
+ const totalMade=stats.totalMade
  return <ScrollView style={s.root} contentContainerStyle={{padding:18}}>
   <Text style={s.title}>Workout Manuale</Text><Text style={s.sub}>Registra ogni tiro senza videocamera.</Text>
   {!session?<ActivityIndicator color="#ff8c00"/>:<>
-   <View style={s.total}><Text style={s.label}>Tiri registrati</Text><Text style={s.big}>{shots.length}</Text><Text style={s.sub}>{totalMade} canestri · {shots.length?Math.round(totalMade/shots.length*100):0}% complessivo</Text></View>
-   {stats.map(st=><View key={st.value} style={s.card}>
-    <Text style={s.cardTitle}>Tiri da {st.value}</Text><Text style={s.big}>{st.made}/{st.attempts}</Text><Text style={s.sub}>{st.pct.toFixed(1)}% realizzazione</Text>
-    <View style={s.row}><TouchableOpacity disabled={busy} style={[s.action,{backgroundColor:'#16a34a'}]} onPress={()=>add(st.value as 2|3,true)}><Text style={s.actionText}>CANESTRO +{st.value}</Text></TouchableOpacity><TouchableOpacity disabled={busy} style={[s.action,{backgroundColor:'#b91c1c'}]} onPress={()=>add(st.value as 2|3,false)}><Text style={s.actionText}>MANCATO</Text></TouchableOpacity></View>
+   <View style={s.total}><Text style={s.label}>Tiri registrati</Text><Text style={s.big}>{stats.totalAttempts}</Text><Text style={s.sub}>{totalMade} canestri · {stats.totalPercentage.toFixed(1)}% complessivo</Text></View>
+   {stats.byValue.map(st=><View key={st.shotValue} style={s.card}>
+    <Text style={s.cardTitle}>Tiri da {st.shotValue}</Text><Text style={s.big}>{st.made}/{st.attempts}</Text><Text style={s.sub}>{st.percentage.toFixed(1)}% realizzazione</Text>
+    <View style={s.row}><TouchableOpacity disabled={busy} style={[s.action,{backgroundColor:'#16a34a'}]} onPress={()=>add(st.shotValue,true)}><Text style={s.actionText}>CANESTRO +{st.shotValue}</Text></TouchableOpacity><TouchableOpacity disabled={busy} style={[s.action,{backgroundColor:'#b91c1c'}]} onPress={()=>add(st.shotValue,false)}><Text style={s.actionText}>MANCATO</Text></TouchableOpacity></View>
    </View>)}
    <TouchableOpacity style={s.finish} disabled={busy} onPress={finish}><Text style={s.actionText}>TERMINA E SALVA</Text></TouchableOpacity>
   </>}

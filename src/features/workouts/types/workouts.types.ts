@@ -1,6 +1,7 @@
 export type CameraMode = 'LATERAL' | 'FRONTAL' | 'ANGLE_45'
 export type CourtType = 'HALF_COURT' | 'FULL_COURT'
 export type SessionStatus = 'ACTIVE' | 'PAUSED' | 'COMPLETED'
+export type WorkoutSessionType = 'CAMERA' | 'MANUAL'
 export type ShotResult = 'MADE' | 'MISS' | 'BLOCKED' | 'AIRBALL' | 'UNCERTAIN'
 export type CourtZone = 'PAINT' | 'MID_RANGE' | 'THREE_POINT' | 'CORNER'
 
@@ -12,8 +13,9 @@ export interface WorkoutSession {
     id: string
     userId?: string
     playerId?: string
-    cameraMode: CameraMode
-    courtType: CourtType
+    sessionType?: WorkoutSessionType
+    cameraMode?: CameraMode | null
+    courtType?: CourtType | null
     status: SessionStatus
     startTime: string
     endTime?: string
@@ -53,8 +55,9 @@ export const getMissedShots = (s: WorkoutSession): number =>
     s.missedShots ?? ((s.totalShots ?? 0) - (s.madeShots ?? 0))
 
 export interface CreateWorkoutSessionPayload {
-    cameraMode: CameraMode
-    courtType: CourtType
+    sessionType?: WorkoutSessionType
+    cameraMode?: CameraMode | null
+    courtType?: CourtType | null
     calibrationData?: string
     // Vision configuration for session
     fps?: number
@@ -103,6 +106,7 @@ export interface ShotEvent {
     sessionId: string
     timestampMs: number
     shotResult: ShotResult
+    shotValue?: 2 | 3 | null
     courtX: number | null
     courtY: number | null
     distanceFromHoop: number | null
@@ -124,6 +128,7 @@ export interface AddShotEventPayload {
     shotId?: string  // UUID idempotente generato client-side
     timestampMs: number
     shotResult: ShotResult
+    shotValue?: 2 | 3
     courtX: number | null
     courtY: number | null
     distanceFromHoop: number | null
