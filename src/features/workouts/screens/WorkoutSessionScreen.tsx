@@ -640,7 +640,6 @@ export default function WorkoutSessionScreen({ navigation, route }: any) {
         resetShotTracking,
         fpsMetrics: pipelineFpsMetrics,
         sharedValues: pipelineSharedValues,
-        format,
     } = useWorkoutVisionPipeline(
         { ...visionConfig, cameraPosition },
         handleBallDetection,
@@ -1367,7 +1366,6 @@ export default function WorkoutSessionScreen({ navigation, route }: any) {
                             ref={cameraRef}
                             style={StyleSheet.absoluteFill}
                             device={device}
-                            format={format}
                             isActive={sessionLoaded && isActive && !isPaused}
                             onStarted={() => setCameraStarted(true)}
                             onStopped={() => setCameraStarted(false)}

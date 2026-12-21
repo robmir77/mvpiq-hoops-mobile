@@ -11,11 +11,10 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
 import {
     getSubscriptionPlan,
-    getVideoAnalysisLimits,
     upgradeToPremium,
 } from '@/features/subscriptions/api/subscriptions.api'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
-import { ShieldCheck, Zap, Check, Star, Video, Award } from 'lucide-react-native'
+import { ShieldCheck, Zap, Check, Star, Award } from 'lucide-react-native'
 
 export default function SubscriptionsScreen() {
     const auth = useContext(AuthContext)
@@ -24,7 +23,6 @@ export default function SubscriptionsScreen() {
 
     const [loading, setLoading] = useState(true)
     const [currentPlan, setCurrentPlan] = useState<string>('FREE')
-    const [limits, setLimits] = useState<any>(null)
     const [upgrading, setUpgrading] = useState(false)
 
     useEffect(() => {
@@ -38,8 +36,6 @@ export default function SubscriptionsScreen() {
             const planData = await getSubscriptionPlan(user.id)
             setCurrentPlan(planData.plan || 'FREE')
 
-            const limitData = await getVideoAnalysisLimits(user.id)
-            setLimits(limitData)
         } catch (error) {
             console.error('Errore caricamento subscription:', error)
         } finally {
@@ -90,16 +86,6 @@ export default function SubscriptionsScreen() {
                                 )}
                             </View>
 
-                            {limits && (
-                                <View style={styles.limitsContainer}>
-                                    <View style={styles.limitRow}>
-                                        <Video size={16} color="#9CA3AF" />
-                                        <Text style={styles.limitText}>
-                                            Analisi Video usate: {limits.videoAnalysisUsed || 0} / {limits.videoAnalysisLimit || 'Illimitate'}
-                                        </Text>
-                                    </View>
-                                </View>
-                            )}
                         </View>
 
                         {/* Upgrade Banner */}

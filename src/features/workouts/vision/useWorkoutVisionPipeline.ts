@@ -13,7 +13,6 @@ import type { VisionPipelineConfig } from './WorkoutVisionPipeline.types'
 export interface UseWorkoutVisionPipelineResult {
   // Camera
   device: any
-  format: any
   hasPermission: boolean
   isActive: boolean
   requestPermission: () => Promise<boolean>
@@ -49,7 +48,6 @@ export const useWorkoutVisionPipeline = (
 ): UseWorkoutVisionPipelineResult => {
   const {
     device,
-    format,
     hasPermission,
     isActive,
     requestPermission,

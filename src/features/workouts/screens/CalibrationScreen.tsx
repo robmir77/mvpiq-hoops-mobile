@@ -776,9 +776,7 @@ export default function CalibrationScreen({ navigation, route }: any) {
         try {
             const currentModel = YOLO_MODELS.find(m => m.id === selectedYoloModelId)
             const minRes = currentModel?.defaultCameraResolution || CAMERA_CONFIG.MIN_RESOLUTION
-            const raw = device.formats?.length
-                ? device.formats.map((format: any) => ({ width: format.videoWidth, height: format.videoHeight }))
-                : (device.getSupportedResolutions('video') || [])
+            const raw = device.getSupportedResolutions('video') || []
             const unique = new Map<string, { width: number; height: number }>()
             for (const resolution of raw) {
                 const { width, height } = resolution
@@ -804,12 +802,7 @@ export default function CalibrationScreen({ navigation, route }: any) {
     const availableFps = React.useMemo(() => {
         if (!device) return []
         try {
-            const formats = (device.formats || []).filter((format: any) =>
-                !selectedResolution ||
-                (format.videoWidth === selectedResolution.width && format.videoHeight === selectedResolution.height)
-            )
-            const ranges = formats.flatMap((format: any) => format.frameRateRanges || [])
-            const supportedRanges = ranges.length ? ranges : (device.supportedFPSRanges || [])
+            const supportedRanges = device.supportedFPSRanges || []
             const candidates = [15, 20, 24, 30]
             const result = new Set<number>()
             for (const range of supportedRanges) {
@@ -823,18 +816,6 @@ export default function CalibrationScreen({ navigation, route }: any) {
             return []
         }
     }, [device, selectedResolution])
-
-    const selectedFormat = React.useMemo(() => {
-        if (!device || !selectedResolution) return undefined
-        const matching = (device.formats || []).filter((format: any) =>
-            format.videoWidth === selectedResolution.width && format.videoHeight === selectedResolution.height
-        )
-        return matching.find((format: any) => !selectedFps || (format.frameRateRanges || []).some((range: any) => {
-            const min = range.minFrameRate ?? range.min ?? 0
-            const max = range.maxFrameRate ?? range.max ?? 0
-            return selectedFps >= min && selectedFps <= max
-        })) ?? matching[0]
-    }, [device, selectedResolution, selectedFps])
 
     const constraints = React.useMemo(
         () => selectedFps !== null ? [{ fps: selectedFps }] : [],
@@ -1490,7 +1471,6 @@ export default function CalibrationScreen({ navigation, route }: any) {
                     ref={cameraRef}
                     style={StyleSheet.absoluteFill}
                     device={device}
-                    format={selectedFormat}
                     isActive={isActive}
                     resizeMode="cover"
                     constraints={constraints}
