@@ -43,7 +43,7 @@ export default function EventCreateScreen({ route, navigation }: any) {
     const [entryFee, setEntryFee] = useState('')
     const [prizeDescription, setPrizeDescription] = useState('')
     const [allowWaitlist, setAllowWaitlist] = useState(true)
-    const [visibility, setVisibility         = useState<EventVisibility>('PUBLIC')
+    const [visibility, setVisibility]         = useState<EventVisibility>('PUBLIC')
     const [locationId, setLocationId]         = useState<string | undefined>()
     const [newLocationName, setNewLocationName] = useState('')
     const [newLocationAddress, setNewLocationAddress] = useState('')
