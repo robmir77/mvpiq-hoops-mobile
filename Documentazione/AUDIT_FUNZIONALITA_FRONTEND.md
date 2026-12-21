@@ -129,3 +129,11 @@ La ricognizione statica individua ulteriori route/schermate registrate o moduli 
 ## 7. Stato sintetico
 
 Il FE non è ancora un prodotto con tutte le sezioni attive complete. I moduli principali del player e del workout hanno percorsi concreti; diversi moduli amministrativi e professionali sono solo parziali o segnaposto. I contratti API principali individuati in questa passata sono stati riallineati, ma l'esito finale dipende dai test mobile e dagli smoke test end-to-end.
+
+
+## Nuove funzionalità manuali — 21 dicembre 2026
+
+- Tabellone partita: schermata raggiungibile da Allenamenti, creazione/storico, punteggi manuali, falli per quarto, cambio periodo e cronometro start/stop.
+- Workout manuale: sessione `MANUAL`, tiri da 2/3, percentuali per tipologia e complessive, annullamento ultimo tiro e storico.
+- Helper di calcolo percentuali e test unitari aggiunti.
+- Stato: implementazione iniziale presente su `Validation-1.0`; typecheck, Jest completo, build e device test ancora da eseguire. Il dettaglio storico delle percentuali per valore tiro e la correzione diretta di ogni campo del tabellone restano da completare/validare.
