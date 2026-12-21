@@ -1,7 +1,7 @@
 # Tabellone partita e workout manuale
 
 **Branch:** `Validation-1.0`  
-**Stato:** prima implementazione FE presente; suite Jest precedente superata. Le ultime modifiche (ripresa sessione manuale, storico dettagliato e correzione diretta tabellone) sono in verifica CI. Typecheck, build Android e collaudo device non ancora confermati.
+**Stato:** implementazione FE presente; TypeScript strict check e suite Jest superati nella pipeline GitHub Actions sul commit `14125e8cf92c7e5beff4e4634f2422677b5510fc` (run 50895383110). Build Android e collaudo device non ancora eseguiti.
 
 ## Tabellone partita
 - Nuova schermata nello stack Allenamenti.
@@ -9,7 +9,7 @@
 - Quattro periodi, punteggi manuali +2/+3 e correzione decrementale.
 - Modifica diretta di nomi squadra, punteggi e tempo residuo; il tempo è modificabile quando il cronometro è fermo.
 - Falli per squadra e per periodo.
-- Cronometro start/stop e countdown locale sincronizzato con le API.
+- Cronometro start/stop e countdown locale basato su `clockStartedAt`, così recupera il tempo effettivamente trascorso anche dopo sospensione dell'app.
 - Storico partite e riapertura di una partita; lo storico si aggiorna dopo le modifiche.
 
 ## Workout manuale
@@ -28,9 +28,8 @@
 - Schema Neon aggiornato sul branch `production` del progetto `WillPlayIQ`.
 
 ## Verifiche e limiti
-- GitHub Actions mobile: suite Jest precedente conclusa con successo (run 50889606618).
-- Le pipeline sulle modifiche FE più recenti sono in corso; verificare il commit più recente prima di considerare superata la CI.
-- Typecheck e build Android non sono stati eseguiti/confermati.
-- Nessuna prova sul Samsung eseguita.
+- GitHub Actions mobile: TypeScript strict check e Jest superati (run 50895383110).
+- La pipeline include ora `npx tsc --noEmit` oltre alla suite Jest.
+- Nessuna build Android o prova sul Samsung eseguita.
 - Da verificare nel collaudo: sincronizzazione timer sotto rete lenta, comportamento con app sospesa/offline, ripresa sessione e aggiornamento concorrente dei punteggi.
 - Nessun deploy mobile o build Android avviati.
