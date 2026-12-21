@@ -247,7 +247,7 @@ export const DynamicTabNavigator: React.FC = () => {
         <Tab.Navigator
             initialRouteName="home"
             screenOptions={({ route }) => {
-                const section = visibleTabs.find(s => s.id === route.name)
+                const section = allTabs.find(s => s.id === route.name)
                 return {
                     headerShown: false,
                     unmountOnBlur: false,
@@ -286,6 +286,18 @@ export const DynamicTabNavigator: React.FC = () => {
                     key={section.id}
                     name={section.id}
                     component={SCREEN_MAP[section.id] ?? ComingSoonScreen}
+                />
+            ))}
+
+            {/* Le sezioni oltre le prime quattro restano route del Tab Navigator,
+                ma senza un pulsante dedicato: così sono raggiungibili da "Altro"
+                e mantengono visibile la barra inferiore durante la navigazione. */}
+            {hiddenTabs.map((section) => (
+                <Tab.Screen
+                    key={section.id}
+                    name={section.id}
+                    component={SCREEN_MAP[section.id] ?? ComingSoonScreen}
+                    options={{ tabBarButton: () => null }}
                 />
             ))}
 
