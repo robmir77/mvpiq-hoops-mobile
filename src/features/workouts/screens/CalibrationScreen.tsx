@@ -806,8 +806,8 @@ export default function CalibrationScreen({ navigation, route }: any) {
             const candidates = [15, 20, 24, 30]
             const result = new Set<number>()
             for (const range of supportedRanges) {
-                const min = range.minFrameRate ?? range.min ?? 0
-                const max = range.maxFrameRate ?? range.max ?? 0
+                const min = range.min ?? 0
+                const max = range.max ?? 0
                 for (const fps of candidates) if (fps >= min && fps <= max) result.add(fps)
             }
             return [...result].sort((a, b) => a - b)
