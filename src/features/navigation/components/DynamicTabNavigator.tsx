@@ -132,11 +132,10 @@ const LucideIcon: React.FC<LucideIconProps> = ({ name, size = 22, color = '#888'
 // ─── Tab "Altro" ──────────────────────────────────────────────
 interface MoreTabProps {
     sections: NavigationSection[]
-    onSectionPress: (section: NavigationSection) => void
     previousTab: string
 }
 
-const MoreTabScreen: React.FC<MoreTabProps> = ({ sections, onSectionPress, previousTab }) => {
+const MoreTabScreen: React.FC<MoreTabProps> = ({ sections, previousTab }) => {
     const navigation = useNavigation()
     const focusCountRef = useRef(0)
 
@@ -169,7 +168,7 @@ const MoreTabScreen: React.FC<MoreTabProps> = ({ sections, onSectionPress, previ
                             borderWidth: 1,
                             borderColor: colors.cardBorder,
                         }}
-                        onPress={() => onSectionPress(section)}
+                        onPress={() => navigation.navigate(section.id as never)}
                         activeOpacity={0.7}
                     >
                         <View style={{ width: 36, alignItems: 'center', marginRight: 14 }}>
@@ -239,11 +238,6 @@ export const DynamicTabNavigator: React.FC = () => {
 
     const visibleTabs = allTabs.slice(0, MAX_VISIBLE_TABS)
     const hiddenTabs  = allTabs.slice(MAX_VISIBLE_TABS)
-
-    const handleSectionPress = (section: NavigationSection) => {
-        // Naviga nel TabNavigator per tutte le schermate tab
-        navigation.navigate(section.id as never)
-    }
 
     return (
         <Tab.Navigator
@@ -324,7 +318,6 @@ export const DynamicTabNavigator: React.FC = () => {
                     {() => (
                         <MoreTabScreen
                             sections={hiddenTabs}
-                            onSectionPress={handleSectionPress}
                             previousTab={previousTab}
                         />
                     )}
