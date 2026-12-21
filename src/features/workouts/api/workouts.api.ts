@@ -7,7 +7,7 @@ import {
     WorkoutSession, CreateWorkoutSessionPayload,
     ShotEvent, AddShotEventPayload,
     CalibrationData, ShotChartResponse,
-    ZoneStatistics, CareerStats,
+    ZoneStatistics, CareerStats, AnalyticsShot,
     FrameDataPayload, PoseAnalysisPayload,
 } from '../types/workouts.types'
 
@@ -261,25 +261,60 @@ export const getSessionStatistics = async (
 export const getZoneStatistics = async (
     sessionId: string, userId: string
 ): Promise<ZoneStatistics[]> => {
-    const r = await apiClient.get<ZoneStatistics[]>(
-        `/workouts/${sessionId}/analytics/zones?userId=${userId}`)
-    return r.data
+    // Backend returns an object keyed by paint/midRange/threePoint/corner,
+    // while the screen consumes a normalized list.
+    const r = await apiClient.get<{
+        paint?: { attempts: number; made: number; percentage: number }
+        midRange?: { attempts: number; made: number; percentage: number }
+        threePoint?: { attempts: number; made: number; percentage: number }
+        corner?: { attempts: number; made: number; percentage: number }
+    }>(`/workouts/${sessionId}/analytics/zones?userId=${userId}`)
+    const zones = [
+        ['PAINT', r.data?.paint],
+        ['MID_RANGE', r.data?.midRange],
+        ['THREE_POINT', r.data?.threePoint],
+        ['CORNER', r.data?.corner],
+    ] as const
+    return zones
+        .filter((entry): entry is readonly [string, { attempts: number; made: number; percentage: number }] =>
+            !!entry[1] && entry[1].attempts > 0)
+        .map(([zone, value]) => ({
+            zone,
+            attempts: value.attempts,
+            made: value.made,
+            missed: value.attempts - value.made,
+            percentage: value.percentage,
+        }))
 }
+
+const normalizeAnalyticsShots = (shots: Array<{
+    x?: number | null
+    y?: number | null
+    made?: boolean | null
+    distance?: number | null
+    zone?: string | null
+}>): AnalyticsShot[] => shots.map(shot => ({
+    courtX: shot.x ?? null,
+    courtY: shot.y ?? null,
+    shotResult: shot.made ? 'MADE' : 'MISS',
+    distanceFromHoop: shot.distance ?? null,
+    zone: shot.zone ?? undefined,
+}))
 
 export const getHotZoneShots = async (
     sessionId: string, userId: string, limit = 10
-): Promise<ShotEvent[]> => {
-    const r = await apiClient.get<ShotEvent[]>(
+): Promise<AnalyticsShot[]> => {
+    const r = await apiClient.get<Array<{ x?: number | null; y?: number | null; made?: boolean | null; distance?: number | null; zone?: string | null }>>(
         `/workouts/${sessionId}/analytics/hot-zones?userId=${userId}&limit=${limit}`)
-    return r.data
+    return normalizeAnalyticsShots(r.data)
 }
 
 export const getColdZoneShots = async (
     sessionId: string, userId: string, limit = 10
-): Promise<ShotEvent[]> => {
-    const r = await apiClient.get<ShotEvent[]>(
+): Promise<AnalyticsShot[]> => {
+    const r = await apiClient.get<Array<{ x?: number | null; y?: number | null; made?: boolean | null; distance?: number | null; zone?: string | null }>>(
         `/workouts/${sessionId}/analytics/cold-zones?userId=${userId}&limit=${limit}`)
-    return r.data
+    return normalizeAnalyticsShots(r.data)
 }
 
 export const getCareerStatistics = async (userId: string): Promise<CareerStats> => {

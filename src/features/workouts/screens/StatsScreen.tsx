@@ -97,7 +97,7 @@ export default function StatsScreen({ navigation, route }: any) {
                     <View key={i} style={[styles.zoneRow, i === zoneStats.length - 1 && styles.zoneRowLast]}>
                         <View style={styles.zoneLeft}>
                             <Text style={styles.zoneName}>{formatZoneName(zone.zone)}</Text>
-                            <Text style={styles.zoneAttempts}>{zone.attempts} tiri · {zone.averageDistance?.toFixed(1)}m</Text>
+                            <Text style={styles.zoneAttempts}>{zone.attempts} tiri · {zone.averageDistance != null ? `${zone.averageDistance.toFixed(1)}m` : '—'}</Text>
                         </View>
                         <View style={styles.zoneRight}>
                             <Text style={[

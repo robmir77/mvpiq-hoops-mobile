@@ -327,7 +327,7 @@ export interface ShotChartResponse {
 
 export interface ZoneStatistics {
     zone: string; attempts: number; made: number; missed: number
-    percentage: number; averageDistance: number
+    percentage: number; averageDistance?: number
 }
 
 export interface CareerStats {
@@ -338,4 +338,14 @@ export interface CareerStats {
     overallPercentage: number
     bestSessionPercentage: number
     favoriteZone: string
+}
+
+
+/** Normalized item returned by the hot/cold analytics endpoints. */
+export interface AnalyticsShot {
+    courtX: number | null
+    courtY: number | null
+    shotResult: ShotResult
+    distanceFromHoop: number | null
+    zone?: string
 }

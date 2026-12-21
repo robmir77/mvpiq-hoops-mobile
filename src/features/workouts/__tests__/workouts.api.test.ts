@@ -14,6 +14,9 @@ import {
   getActiveWorkoutSession,
   getSessionShots,
   addShotEvent,
+  getZoneStatistics,
+  getHotZoneShots,
+  getColdZoneShots,
   saveCourtCalibration,
   saveFrameData,
   savePoseAnalysis,
@@ -446,6 +449,55 @@ describe('workouts.api', () => {
           })
         )
       })
+    })
+  })
+
+  describe('Analytics contract normalization', () => {
+    it('normalizes backend zone object into the list consumed by StatsScreen', async () => {
+      mockApi.get.mockResolvedValue({
+        data: {
+          paint: { attempts: 4, made: 2, percentage: 50 },
+          midRange: { attempts: 0, made: 0, percentage: 0 },
+          threePoint: { attempts: 3, made: 1, percentage: 33.33 },
+          corner: { attempts: 1, made: 1, percentage: 100 },
+        },
+      })
+
+      const result = await getZoneStatistics('session-123', 'user-123')
+
+      expect(result).toEqual([
+        { zone: 'PAINT', attempts: 4, made: 2, missed: 2, percentage: 50 },
+        { zone: 'THREE_POINT', attempts: 3, made: 1, missed: 2, percentage: 33.33 },
+        { zone: 'CORNER', attempts: 1, made: 1, missed: 0, percentage: 100 },
+      ])
+      expect(mockApi.get).toHaveBeenCalledWith('/workouts/session-123/analytics/zones?userId=user-123')
+    })
+
+    it('maps backend hot-zone ShotPoint fields to the StatsScreen shot contract', async () => {
+      mockApi.get.mockResolvedValue({
+        data: [{ x: 5.2, y: 7.1, made: true, distance: 6.4, zone: 'MID_RANGE' }],
+      })
+
+      const result = await getHotZoneShots('session-123', 'user-123', 5)
+
+      expect(result).toEqual([{
+        courtX: 5.2, courtY: 7.1, shotResult: 'MADE',
+        distanceFromHoop: 6.4, zone: 'MID_RANGE',
+      }])
+      expect(mockApi.get).toHaveBeenCalledWith(
+        '/workouts/session-123/analytics/hot-zones?userId=user-123&limit=5'
+      )
+    })
+
+    it('maps backend cold-zone shots to MISS results', async () => {
+      mockApi.get.mockResolvedValue({
+        data: [{ x: 3.2, y: 4.1, made: false, distance: 4.8, zone: 'MID_RANGE' }],
+      })
+
+      const result = await getColdZoneShots('session-123', 'user-123')
+
+      expect(result[0].shotResult).toBe('MISS')
+      expect(result[0].distanceFromHoop).toBe(4.8)
     })
   })
 
