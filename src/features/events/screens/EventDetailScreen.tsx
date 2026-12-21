@@ -11,7 +11,6 @@ import { useEvent, useJoinEvent, useLeaveEvent, useDeleteEvent, useUpdateRsvp } 
 import { RsvpStatus, EventParticipant } from '../types/events.types'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 import { inviteUserToEvent } from '../api/events.api'
-import apiClient from '@/shared/api/apiClient'
 import { getFriends } from '@/features/friends/api/friends.api'
 
 const RSVP_LABELS: Record<RsvpStatus, string> = {

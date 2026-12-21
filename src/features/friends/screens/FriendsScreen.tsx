@@ -3,7 +3,7 @@ import {
     ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet,
     Text, TextInput, TouchableOpacity, View,
 } from 'react-native'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
 import {
