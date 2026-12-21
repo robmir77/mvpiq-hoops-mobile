@@ -8,7 +8,19 @@ export default function ScoreboardScreen(){
  const {user}=useContext(AuthContext) as any
  const [home,setHome]=useState('Casa');const [away,setAway]=useState('Ospiti');const [match,setMatch]=useState<GameMatch|null>(null);const [history,setHistory]=useState<GameMatch[]>([]);const [seconds,setSeconds]=useState(600)
  useEffect(()=>{if(user?.id)listGameMatches(user.id).then(setHistory).catch(()=>{})},[user?.id])
- useEffect(()=>{if(!match?.clockRunning)return;const t=setInterval(()=>setMatch(m=>m?({...m,remainingSeconds:Math.max(0,m.remainingSeconds-1),clockRunning:m.remainingSeconds>1}):m),1000);return()=>clearInterval(t)},[match?.clockRunning])
+ useEffect(()=>{
+  if(!match?.clockRunning||!match.clockStartedAt)return
+  const startRemaining=match.remainingSeconds
+  const started=Date.parse(match.clockStartedAt)
+  const tick=()=>{
+   const elapsed=Math.floor((Date.now()-started)/1000)
+   const remaining=Math.max(0,startRemaining-elapsed)
+   setMatch(m=>m?({...m,remainingSeconds:remaining,clockRunning:remaining>0}):m)
+  }
+  tick()
+  const t=setInterval(tick,250)
+  return()=>clearInterval(t)
+ },[match?.clockRunning,match?.clockStartedAt])
  const save=async(m:GameMatch)=>{if(!user?.id)return;try{const saved=await updateGameMatch(user.id,m);setMatch(saved);setHistory(h=>h.map(item=>item.id===saved.id?saved:item))}catch(e:any){Alert.alert('Errore salvataggio',e?.message||'Impossibile aggiornare il tabellone')}}
  const create=async()=>{try{const m=await createGameMatch(user.id,home,away,seconds);setMatch(m);setHistory(h=>[m,...h])}catch(e:any){Alert.alert('Errore',e?.message||'Creazione partita non riuscita')}}
  const score=(team:'home'|'away',points:number)=>{if(!match)return;const m={...match,homeScore:Math.max(0,match.homeScore+(team==='home'?points:0)),awayScore:Math.max(0,match.awayScore+(team==='away'?points:0))};setMatch(m);save(m)}
