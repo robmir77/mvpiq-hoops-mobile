@@ -102,6 +102,15 @@ export const useFirebaseNotifications = () => {
             case 'GOAL_ACHIEVED':
                 navigation.navigate('player_goals')
                 break
+            case 'EVENT_INVITATION':
+            case 'EVENT_WAITLIST_PROMOTED':
+            case 'EVENT_CANCELLED':
+                if (data.eventId) {
+                    navigation.navigate('player_events', { screen: 'EventDetail', params: { id: data.eventId } })
+                } else {
+                    navigation.navigate('player_events')
+                }
+                break
             case 'PROFILE_UPDATED':
                 navigation.navigate('profile')
                 break

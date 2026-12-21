@@ -43,6 +43,14 @@ export default function NotificationsScreen() {
         markAsReadMutation.mutate(notificationId)
     }
 
+    const handleNotificationPress = (notification: Notification) => {
+        handleMarkAsRead(notification.id)
+        if ([NotificationType.EVENT_INVITATION, NotificationType.EVENT_WAITLIST_PROMOTED, NotificationType.EVENT_CANCELLED].includes(notification.type)) {
+            const eventId = notification.data?.eventId
+            if (eventId) navigation.navigate('player_events', { screen: 'EventDetail', params: { id: eventId } })
+        }
+    }
+
     const handleMarkAllAsRead = () => {
         showWarning(
             'Conferma',
@@ -125,7 +133,7 @@ export default function NotificationsScreen() {
             <TouchableOpacity
                 key={notification.id}
                 style={[styles.notificationCard, isUnread && styles.unreadCard]}
-                onPress={() => handleMarkAsRead(notification.id)}
+                onPress={() => handleNotificationPress(notification)}
             >
                 <View style={styles.notificationHeader}>
                     <View style={styles.notificationIconContainer}>
