@@ -165,7 +165,7 @@ La pulizia è conclusa solo quando:
 | Pulizia moduli non integrati | Non iniziata |
 | Test finali runtime/device | Da eseguire |
 
-**Nota di autorizzazione:** questo documento pianifica il lavoro. Non autorizza automaticamente modifiche al codice, cancellazioni di file o endpoint, modifiche DB o migrazioni distruttive. La Fase 0 è in corso: la mappa statica e l'esito delle quattro verifiche sono documentati in [MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md](https://github.com/robmir77/mvpiq-hoops-backend/blob/Validation-1.0/Documentazione/MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md) e nel [registro verifiche](REGISTRO_VERIFICHE_E_INTERVENTI.md). Restano aperte la scansione locale globale, l'ispezione read-only di Neon/Supabase e la verifica dei consumer esterni/deploy.
+**Nota di autorizzazione:** questo documento pianifica il lavoro. Non autorizza automaticamente modifiche al codice, cancellazioni di file o endpoint, modifiche DB o migrazioni distruttive. La Fase 0 è in corso: la mappa statica e l'esito delle quattro verifiche sono documentati in [MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md](https://github.com/robmir77/mvpiq-hoops-backend/blob/Validation-1.0/Documentazione/MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md) e nel [registro verifiche](REGISTRO_VERIFICHE_E_INTERVENTI.md). Restano aperte la scansione locale globale, l'ispezione di Supabase Storage (previa autorizzazione esplicita, perché il progetto è INACTIVE) e la verifica dei consumer esterni/runtime. L'ispezione Neon è stata completata in sola lettura e documentata.
 
 
 ### Aggiornamento F0-03 — 21 dicembre 2026
