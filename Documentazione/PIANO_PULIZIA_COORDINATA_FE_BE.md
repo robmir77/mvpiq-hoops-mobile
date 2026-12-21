@@ -186,3 +186,10 @@ L'utente ha modificato la sorgente di build del servizio Render `mvpiq-hoops-bac
 Questa evidenza conferma che Render ha eseguito il deployment del commit indicato dopo il cambio branch. Non certifica da sola la salute runtime di tutte le route, il collegamento effettivo al database, l'uso delle API o l'assenza di consumer esterni. F0-04 resta quindi parziale: restano da verificare log runtime/accesso, route `/api/analysis/*`, distinzione delle route media condivise `/api/videos/*`, eventuali worker/cron, binding DB e base URL delle build mobile distribuite/degli altri client. Nessun environment secret va copiato nella documentazione.
 
 Il deployment Render va considerato ambiente operativo del branch `Validation-1.0`; non sono state modificate variabili d'ambiente, database, codice applicativo o configurazioni ulteriori.
+
+
+### F0-01 — Prima ricognizione ricorsiva Git del repository mobile
+
+Sul branch `Validation-1.0` l'albero Git ricorsivo non troncato contiene 1.450 file. Di questi, 1.136 sono sotto `local/AppData/Local`, inclusi cache Metro e dati temporanei dell'emulatore Android. Questi percorsi sono candidati a pulizia del repository, ma non vanno cancellati prima di verificare `.gitignore`, script, benchmark e uso locale. La presenza di `google-services.json` non è di per sé un'indicazione di obsolescenza e richiede trattamento prudente.
+
+La ricognizione ha enumerato i percorsi, non letto/scansionato il contenuto di ogni file: F0-01 resta parziale. Nessuna modifica applicativa o cancellazione è stata eseguita.
