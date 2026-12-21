@@ -32,3 +32,7 @@ export const startGameClock = async (userId:string,id:string):Promise<GameMatch>
  (await apiClient.post<GameMatch>(`/game-matches/${id}/clock/start?userId=${userId}`)).data
 export const stopGameClock = async (userId:string,id:string):Promise<GameMatch> =>
  (await apiClient.post<GameMatch>(`/game-matches/${id}/clock/stop?userId=${userId}`)).data
+
+export const deleteManualShot = async (sessionId:string,userId:string,shotId:string):Promise<void> => {
+ await apiClient.delete(`/workouts/sessions/${sessionId}/shots/${shotId}?userId=${userId}`)
+}

@@ -1,7 +1,7 @@
 import React,{useContext,useEffect,useMemo,useState} from 'react'
 import {View,Text,TouchableOpacity,StyleSheet,Alert,ActivityIndicator,ScrollView} from 'react-native'
 import {AuthContext} from '@/features/auth/context/AuthContext'
-import {createManualWorkout,addManualShot,finishManualWorkout} from '../api/manualFeatures.api'
+import {createManualWorkout,addManualShot,deleteManualShot,finishManualWorkout} from '../api/manualFeatures.api'
 import {getPlayerWorkoutSessions} from '../api/workouts.api'
 import {calculateManualShotStats} from '../utils/manualWorkoutStats'
 import {WorkoutSession} from '../types/workouts.types'
@@ -11,10 +11,11 @@ export default function ManualWorkoutScreen({navigation}:any){
  const [session,setSession]=useState<WorkoutSession|null>(null)
  const [history,setHistory]=useState<WorkoutSession[]>([])
  const [busy,setBusy]=useState(false)
- const [shots,setShots]=useState<{value:2|3;made:boolean}[]>([])
+ const [shots,setShots]=useState<{id:string;value:2|3;made:boolean}[]>([])
  useEffect(()=>{if(!user?.id)return;createManualWorkout(user.id).then(setSession).catch(e=>Alert.alert('Errore',e?.message||'Avvio non riuscito'));getPlayerWorkoutSessions(user.id).then(setHistory).catch(()=>{})},[user?.id])
  const stats=useMemo(()=>calculateManualShotStats(shots.map(s=>({shotValue:s.value,shotResult:s.made?'MADE' as const:'MISS' as const}))),[shots])
- const add=async(value:2|3,made:boolean)=>{if(!session||!user?.id||busy)return;setBusy(true);try{await addManualShot(session.id,user.id,value,made);setShots(old=>[...old,{value,made}])}catch(e:any){Alert.alert('Errore',e?.message||'Impossibile registrare il tiro')}finally{setBusy(false)}}
+ const add=async(value:2|3,made:boolean)=>{if(!session||!user?.id||busy)return;setBusy(true);try{const saved:any=await addManualShot(session.id,user.id,value,made);setShots(old=>[...old,{id:saved.id,value,made}])}catch(e:any){Alert.alert('Errore',e?.message||'Impossibile registrare il tiro')}finally{setBusy(false)}}
+ const undo=async()=>{if(!session||!user?.id||shots.length===0||busy)return;const last=shots[shots.length-1];setBusy(true);try{await deleteManualShot(session.id,user.id,last.id);setShots(old=>old.slice(0,-1))}catch(e:any){Alert.alert('Errore',e?.message||'Impossibile annullare il tiro')}finally{setBusy(false)}}
  const finish=async()=>{if(!session||!user?.id)return;try{setBusy(true);await finishManualWorkout(session.id,user.id);Alert.alert('Allenamento salvato','La sessione è stata registrata.',[{text:'OK',onPress:()=>navigation.goBack()}])}catch(e:any){Alert.alert('Errore',e?.message||'Chiusura non riuscita')}finally{setBusy(false)}}
  const totalMade=stats.totalMade
  return <ScrollView style={s.root} contentContainerStyle={{padding:18}}>
@@ -25,6 +26,7 @@ export default function ManualWorkoutScreen({navigation}:any){
     <Text style={s.cardTitle}>Tiri da {st.shotValue}</Text><Text style={s.big}>{st.made}/{st.attempts}</Text><Text style={s.sub}>{st.percentage.toFixed(1)}% realizzazione</Text>
     <View style={s.row}><TouchableOpacity disabled={busy} style={[s.action,{backgroundColor:'#16a34a'}]} onPress={()=>add(st.shotValue,true)}><Text style={s.actionText}>CANESTRO +{st.shotValue}</Text></TouchableOpacity><TouchableOpacity disabled={busy} style={[s.action,{backgroundColor:'#b91c1c'}]} onPress={()=>add(st.shotValue,false)}><Text style={s.actionText}>MANCATO</Text></TouchableOpacity></View>
    </View>)}
+   <TouchableOpacity style={[s.finish,{backgroundColor:'#475569'}]} disabled={busy||shots.length===0} onPress={undo}><Text style={s.actionText}>ANNULLA ULTIMO TIRO</Text></TouchableOpacity>
    <TouchableOpacity style={s.finish} disabled={busy} onPress={finish}><Text style={s.actionText}>TERMINA E SALVA</Text></TouchableOpacity>
   </>}
   <Text style={[s.cardTitle,{marginTop:24}]}>Sessioni precedenti</Text>
