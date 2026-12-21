@@ -177,15 +177,6 @@ export default function WorkoutHomeScreen({ navigation }: any) {
                 <Text style={styles.newBtnText}>+ Nuovo Allenamento</Text>
             </TouchableOpacity>
 
-            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
-                <TouchableOpacity style={[styles.newBtn, { flex: 1, backgroundColor: '#2563eb' }]} onPress={() => navigation.navigate('ManualWorkout')}>
-                    <Text style={styles.newBtnText}>Workout Manuale</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.newBtn, { flex: 1, backgroundColor: '#16a34a' }]} onPress={() => navigation.navigate('Scoreboard')}>
-                    <Text style={styles.newBtnText}>Tabellone</Text>
-                </TouchableOpacity>
-            </View>
-
             {/* Filtri */}
             <View style={styles.filters}>
                 {(['ALL', 'ACTIVE', 'COMPLETED'] as FilterType[]).map(f => (
