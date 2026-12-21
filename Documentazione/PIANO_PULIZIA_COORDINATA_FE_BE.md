@@ -158,11 +158,11 @@ La pulizia è conclusa solo quando:
 |---|---|
 | Audit API e call-site statico | Completato nelle tranche registrate nel registro |
 | Piano coordinato FE/BE | **Fase 0 avviata; audit statico backend e prima mappa FE/BE documentati** |
-| Mappa dipendenze pipeline offline | Prima mappa statica documentata; scansione globale locale, consumer esterni e verifica DB/runtime ancora da completare |
+| Mappa dipendenze pipeline offline | Mappa statica approfondita documentata; F0-01 parziale, F0-02 mappatura principale verificata, F0-03 bloccata su accesso DB/storage, F0-04 parziale su consumer esterni |
 | Validazione formule e coordinate parabola/metriche | Da completare |
 | Porting algoritmi FE selezionati | Non iniziato |
 | Dismissione FE/BE offline | Non iniziata |
 | Pulizia moduli non integrati | Non iniziata |
 | Test finali runtime/device | Da eseguire |
 
-**Nota di autorizzazione:** questo documento pianifica il lavoro. Non autorizza automaticamente modifiche al codice, cancellazioni di file o endpoint, modifiche DB o migrazioni distruttive. La Fase 0 è in corso: la mappa statica iniziale è documentata in [MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md](https://github.com/robmir77/mvpiq-hoops-backend/blob/Validation-1.0/Documentazione/MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md); restano aperte le verifiche globali, i consumer esterni e i dati remoti.
+**Nota di autorizzazione:** questo documento pianifica il lavoro. Non autorizza automaticamente modifiche al codice, cancellazioni di file o endpoint, modifiche DB o migrazioni distruttive. La Fase 0 è in corso: la mappa statica e l'esito delle quattro verifiche sono documentati in [MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md](https://github.com/robmir77/mvpiq-hoops-backend/blob/Validation-1.0/Documentazione/MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md) e nel [registro verifiche](REGISTRO_VERIFICHE_E_INTERVENTI.md). Restano aperte la scansione locale globale, l'ispezione read-only di Neon/Supabase e la verifica dei consumer esterni/deploy.
