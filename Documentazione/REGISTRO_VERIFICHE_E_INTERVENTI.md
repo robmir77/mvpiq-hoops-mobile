@@ -756,3 +756,6 @@ La Fase 0 resta **aperta**: Neon è stato verificato in sola lettura, ma Supabas
 - Push notifications: destinazioni aggiornate ai route names registrati.
 - Rimossa la feature FE `videoAnalysis` legacy; preservati workout live e media condivisi.
 - Test mobile aggiunti, non ancora eseguiti localmente; CI mobile appena introdotta.
+
+
+- Profilo atleta: verificato il percorso GET/PUT profilo, upload immagine, posizioni e CV; corretti gli helper atleta che assumevano un envelope non restituito dal backend; aggiunti test.

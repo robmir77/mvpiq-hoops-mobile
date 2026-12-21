@@ -29,6 +29,15 @@ Lo snapshot contiene inoltre sezioni inattive o senza permesso per ruoli applica
 
 ## 3. Funzionalità e correzioni eseguite
 
+### Profilo atleta e CV
+
+- Il percorso effettivamente montato usa `getPlayerByUserId` → `GET /athlet/user/{userId}`; corrisponde a `AtletaResource` e restituisce un DTO diretto.
+- Modifica profilo usa `PUT /athlet/{id}`; upload immagine usa `POST /athlet/{id}/profile-image`; entrambi corrispondono alle route BE.
+- Posizioni usa `GET /positions`, presente in `PositionMetadataResource`.
+- CV usa `/players/{playerId}/cv` e `PlayerCvResource`, con DTO diretti.
+- Corretti anche i vecchi helper `getAllAthletes`, `getAthleteById` e `getAthleteByUserId`, che si aspettavano un envelope `data` non restituito da `AtletaResource`; aggiunti test unitari.
+- Restano nel modulo helper legacy per create/delete/ricerca/filtri/statistiche profilo per cui non è stato trovato un endpoint corrispondente in `PlayerResource`/ `AtletaResource`. Non risultano nel percorso UI principale verificato; non vanno esposti finché non viene definito il relativo contratto.
+
 ### Workout live e statistiche
 
 - `WorkoutNavigator` è il punto di ingresso del workout.
