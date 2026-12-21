@@ -22,7 +22,9 @@
 - Storico delle sessioni manuali con dettaglio dei tentativi, canestri e percentuali per tiri da 2 e da 3.
 
 ## Menu atleta
-- Il menu dinamico espone anche le voci `manual_workout` (Workout Manuale) e `game_scoreboard` (Tabellone), collegate direttamente alle rispettive schermate.
+- Il menu dinamico espone `manual_workout` (Workout Manuale) e `game_scoreboard` (Tabellone) come due voci autonome, ciascuna collegata direttamente alla propria schermata.
+- Entrambe compaiono nella barra inferiore o nella sezione "Altro" in base all'ordinamento e al limite delle schede visibili; anche quando aperte dal menu "Altro" mantengono la barra inferiore.
+- La pagina Allenamenti non presenta pulsanti duplicati per queste due funzioni: l'accesso avviene dalle rispettive voci del menu principale.
 - Le voci sono abilitate nel database di produzione per `PLAYER` e `ADMIN`; le altre sezioni mantengono i permessi specifici dei rispettivi ruoli.
 
 ## Contratti
