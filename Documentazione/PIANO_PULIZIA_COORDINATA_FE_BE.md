@@ -201,3 +201,40 @@ La ricognizione ha enumerato i percorsi, non letto/scansionato il contenuto di o
 - Motivazione tecnica già rilevata: `application.properties` contiene il riferimento `smallrye.jwt.sign.key.location=privateKey.pem`; una rimozione isolata potrebbe interrompere la firma JWT.
 - Attività futura: verificare se la chiave è reale/attiva o solo di test, quali ambienti la utilizzano, se è stata esposta nella cronologia Git e se la configurazione Render usa lo stesso materiale. Definire poi un piano controllato di rotazione/revoca e migrazione verso secret/env, con test di login e verifica dei token prima di qualsiasi rimozione.
 - Stato: **BACKLOG — DEFERRED**. Nessuna modifica al file, alla configurazione JWT o ai segreti è stata eseguita.
+
+
+
+
+### Aggiornamento audit — migrazione workout e call-site mobile (21 dicembre 2026)
+
+**Migrazione locale workout**
+- Il file locale non tracciato `src/main/resources/db/migration/V20261111__add_camera_position_to_workout_sessions.sql` aggiunge `camera_position VARCHAR(10)` nullable, `camera_device_id VARCHAR(255)` nullable e il CHECK `chk_workout_sessions_camera_position` che ammette NULL, `back` o `front`.
+- Verifica read-only sul database Neon WillPlayIQ / branch `production` / database `neondb`: entrambe le colonne esistono con i tipi/lunghezze e nullabilità previste; il CHECK è presente con i valori previsti.
+- La migrazione non va rieseguita: lo schema risulta già presente. Non è stato determinato quale processo l'abbia applicata né se Render punti allo stesso database.
+- Il file locale risulta ancora non tracciato da Git. Decisione: preservarlo come migrazione workout; prima di aggiungerlo al branch, verificare stato Git completo, convenzione/versionamento migration e provenienza/applicazione. Nessuna modifica DB o al file eseguita.
+
+**Mobile — inventario statico dei consumer video**
+- `AppNavigator` importa e registra `VideoAnalysisHomeScreen`, `VideoAnalysisRecorderScreen` e `VideoAnalysisProcessingScreen`; `DynamicTabNavigator` mappa `video_analysis` su `VideoAnalysisHomeScreen`.
+- `SubscriptionsScreen` usa `getVideoAnalysisLimits`; `useFirebaseNotifications` contiene una destinazione `VideoAnalysis`.
+- `VideoAnalysisProcessingScreen` esegue `navigation.replace("VideoResult")`, ma la route root `VideoResult` non risulta registrata; `TrainingNavigator` registra il risultato ma non risulta montato nel grafo root verificato.
+- La feature non è quindi isolata: prima di rimuoverla occorre disconnettere navigation, tab dinamica, subscriptions, notifiche, API, upload e tipi, distinguendo l'upload/media generico condiviso. La schermata risultato resta con il mismatch di navigazione già documentato.
+- Il recorder segnala che la registrazione camera non è stata migrata alla VisionCamera v5; non assimilare a questo flusso l'hook workout `useVideoRecording.ts`, che è distinto e non chiama le API offline.
+
+**Mobile — inventario Trainer**
+- `ScoutingScreen` importa `searchTrainers`, `TrainerProfile` e `TrainerSpecialization` da `trainer.api.ts`.
+- `useTrainer` e `TrainerProfileScreen` usano le operazioni CRUD del profilo; lo screen non è stato dimostrato raggiungibile nel grafo navigation esaminato.
+- Decisione: non rimuovere `trainer.api.ts` né i tipi condivisi finché non viene separata la ricerca trainer usata dallo scouting dalle API CRUD del profilo. La schermata/hook profilo restano candidati distinti, da verificare su navigation e consumer esterni.
+
+**Mobile — igiene repository**
+- `git ls-files "local/AppData/Local"` restituisce file tracciati in `local/AppData/Local/Temp`, inclusi dati crash Android Emulator e cache Metro.
+- Il `.gitignore` esaminato non contiene una regola per `local/`; contiene già regole per `.expo/`, Metro e file chiave/certificati.
+- Non cancellare ancora la directory: occorre distinguere i file temporanei da eventuali dati locali intenzionalmente versionati, controllare script e riferimenti, poi pianificare una modifica separata di `.gitignore` e rimozione dei soli artefatti confermati.
+
+**Backend — dipendenze indirette della pipeline offline**
+- La ricerca statica individua dipendenze da `VideoAnalysisSessionRepository` in `AchievementService` (conteggio/hasVideoAnalysis) e `RankingCalculationService` (ricerca sessioni utente).
+- `SubscriptionResource`/`SubscriptionService` espongono limiti video; `NotificationService` contiene un metodo di notifica completamento analisi, ma la ricerca effettuata non ha individuato un call-site.
+- Queste dipendenze devono essere disaccoppiate o rimosse con decisione funzionale prima di eliminare entità/repository. Nessuna modifica applicativa è stata eseguita.
+
+**Limiti della verifica**
+- Risultati basati su output PowerShell fornito dall'utente, ricerca statica e query read-only Neon. Non sono stati eseguiti test runtime, prove di navigazione, verifica log Render o verifica consumer esterni.
+- La Fase 0 resta aperta; non sono state eseguite cancellazioni, modifiche a codice applicativo, modifiche DDL/DML o riattivazioni Supabase.
