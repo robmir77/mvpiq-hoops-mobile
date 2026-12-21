@@ -25,24 +25,39 @@ export default function StatsScreen({ navigation, route }: any) {
     const [isLoading, setIsLoading] = useState(true)
     const { alert, showError } = useCustomAlert()
 
-    useEffect(() => { loadAllStats() }, [sessionId])
+    useEffect(() => { loadAllStats() }, [sessionId, user?.id])
 
     const loadAllStats = async () => {
-        if (!user?.id || !sessionId) return
+        if (!user?.id) {
+            setIsLoading(false)
+            return
+        }
+
         setIsLoading(true)
         try {
-            const [session, zones, hot, cold, career] = await Promise.all([
-                getSessionStatistics(sessionId, user.id),
-                getZoneStatistics(sessionId, user.id),
-                getHotZoneShots(sessionId, user.id, 5),
-                getColdZoneShots(sessionId, user.id, 5),
-                getCareerStatistics(user.id),
-            ])
-            setSessionStats(session)
-            setZoneStats(zones)
-            setHotZoneShots(hot)
-            setColdZoneShots(cold)
+            // Le statistiche carriera sono indipendenti dalla singola sessione:
+            // la schermata può quindi essere aperta anche dal menu principale.
+            const career = await getCareerStatistics(user.id)
             setCareerStats(career)
+
+            if (sessionId) {
+                const results = await Promise.allSettled([
+                    getSessionStatistics(sessionId, user.id),
+                    getZoneStatistics(sessionId, user.id),
+                    getHotZoneShots(sessionId, user.id, 5),
+                    getColdZoneShots(sessionId, user.id, 5),
+                ])
+
+                if (results[0].status === 'fulfilled') setSessionStats(results[0].value)
+                if (results[1].status === 'fulfilled') setZoneStats(results[1].value)
+                if (results[2].status === 'fulfilled') setHotZoneShots(results[2].value)
+                if (results[3].status === 'fulfilled') setColdZoneShots(results[3].value)
+
+                const failed = results.find(result => result.status === 'rejected')
+                if (failed?.status === 'rejected') {
+                    showError('Statistiche sessione', 'Non è stato possibile caricare tutti i dati di questo allenamento.')
+                }
+            }
         } catch (e: any) {
             showError('Errore', e.message || 'Impossibile caricare le statistiche')
         } finally {
@@ -51,7 +66,11 @@ export default function StatsScreen({ navigation, route }: any) {
     }
 
     const handleBack = () => {
-        navigation.navigate('WorkoutHome')
+        if (navigation.canGoBack()) {
+            navigation.goBack()
+        } else {
+            navigation.navigate('player_workouts')
+        }
     }
 
     // Render helpers
@@ -178,12 +197,14 @@ export default function StatsScreen({ navigation, route }: any) {
                     <Text style={styles.headerBtnText}>←</Text>
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Statistiche</Text>
-                <TouchableOpacity
-                    style={styles.chartBtn}
-                    onPress={() => navigation.navigate('ShotChart', { sessionId })}
-                >
-                    <Text style={styles.chartBtnText}>📊</Text>
-                </TouchableOpacity>
+                {sessionId ? (
+                    <TouchableOpacity
+                        style={styles.chartBtn}
+                        onPress={() => navigation.navigate('ShotChart', { sessionId })}
+                    >
+                        <Text style={styles.chartBtnText}>📊</Text>
+                    </TouchableOpacity>
+                ) : <View style={styles.chartBtn} />}
             </View>
 
             <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 32 }}>
@@ -197,6 +218,15 @@ export default function StatsScreen({ navigation, route }: any) {
                         {renderZoneStats()}
                         {renderHotCold()}
                         {renderCareerStats()}
+
+                        {!sessionStats && !careerStats && (
+                            <View style={styles.card}>
+                                <Text style={styles.cardTitle}>Statistiche non ancora disponibili</Text>
+                                <Text style={styles.emptyText}>
+                                    Completa un allenamento per iniziare a raccogliere le tue statistiche.
+                                </Text>
+                            </View>
+                        )}
 
                         {/* Torna alla home */}
                         <TouchableOpacity style={styles.homeBtn} onPress={handleBack}>
@@ -308,4 +338,5 @@ const styles = StyleSheet.create({
         marginBottom: 8,
     },
     homeBtnText: { color: '#888', fontWeight: '600', fontSize: 14 },
+    emptyText: { color: '#888', fontSize: 13, lineHeight: 20 },
 })
