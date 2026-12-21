@@ -21,6 +21,10 @@
 - Se è attiva una sessione CAMERA, la schermata avvisa e non crea una seconda sessione.
 - Storico delle sessioni manuali con dettaglio dei tentativi, canestri e percentuali per tiri da 2 e da 3.
 
+## Menu atleta
+- Il menu dinamico espone anche le voci `manual_workout` (Workout Manuale) e `game_scoreboard` (Tabellone), collegate direttamente alle rispettive schermate.
+- Le voci sono abilitate nel database di produzione per `PLAYER` e `ADMIN`; le altre sezioni mantengono i permessi specifici dei rispettivi ruoli.
+
 ## Contratti
 - FE: `src/features/workouts/api/manualFeatures.api.ts`; schermate `ManualWorkoutScreen` e `ScoreboardScreen`.
 - BE: `/api/game-matches`; sessioni workout esistenti estese con `session_type` e `shot_value`.
@@ -31,6 +35,7 @@
 ## Verifiche e limiti
 - GitHub Actions mobile: TypeScript strict check e Jest superati (run 50896061563).
 - La pipeline include ora `npx tsc --noEmit` oltre alla suite Jest.
+- Modifica menu: commit `e017dcdc79f33e09594906f39235e7af9b87b356`; pipeline mobile TypeScript + Jest superata (run 50906129607).
 - Nessuna build Android o prova sul Samsung eseguita.
 - Da verificare nel collaudo: sincronizzazione timer sotto rete lenta, comportamento con app sospesa/offline, ripresa sessione e aggiornamento concorrente dei punteggi.
 - Nessun deploy mobile o build Android avviati.
