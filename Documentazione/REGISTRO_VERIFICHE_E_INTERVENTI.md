@@ -653,3 +653,25 @@ Riferimenti:
 | F0-04 Consumer esterni | Parziale — web/infra repository vuoti, deploy e client non verificati |
 
 La Fase 0 resta **aperta**. Non sono stati modificati codice applicativo, API, database, asset o storage.
+
+
+### F0-03 — Database remoto, FK, dati e storage
+
+- Stato: **Neon verificato in sola lettura; Supabase Storage ancora bloccato**
+- Il progetto Neon WillPlayIQ, branch production, database neondb, contiene le tabelle video_analysis_types (5 righe), video_analysis_sessions (31), video_analysis_frames (1.345), video_analysis_results (26) e analysis_job (0). Sono state verificate colonne, indici, vincoli, FK e trigger nel perimetro esaminato.
+- Tutte le 31 sessioni risultano UPLOADED, senza processed_at, errori o retry, pur avendo 26 risultati collegati a 26 sessioni e 1.345 frame distribuiti su tutte le sessioni. È una discrepanza da spiegare prima di qualsiasi pulizia.
+- media_assets contiene 23 record (3 exercise_demo, 4 highlight, 16 user_upload); tutti hanno storage_provider=SUPABASE, storage_bucket e storage_path NULL. La tabella è referenziata da esercizi, messaggi, feed ufficiale e CV highlights: va preservata.
+- Il progetto Supabase robmir77's Project MVPIQ (gnjwgcronnnzxokmuqlw) risulta INACTIVE. Non è stato riattivato; bucket, oggetti, policy e retention restano non verificati.
+- L'ispezione Neon ha risvegliato il branch che risultava archiviato; il compute è ora ready e può generare consumo. Nessuna query DDL/DML o modifica ai dati è stata eseguita.
+- Decisione: nessun DROP, DELETE, UPDATE, alter, migrazione o cancellazione storage. Per completare F0-03 serve autorizzazione esplicita a riattivare Supabase e poi verifica dei bucket/oggetti; inoltre serve un piano backup/rollback.
+
+
+### DEP-OFFLINE-009 — Dati offline presenti nel database remoto
+
+- Stato: **Verificato — blocco alla rimozione**
+- Neon WillPlayIQ / branch production contiene 31 sessioni, 1.345 frame e 26 risultati nella pipeline video_analysis_*; esiste inoltre analysis_job, attualmente senza righe.
+- Le 31 sessioni sono tutte UPLOADED, senza processed_at, error_message o retry, nonostante 26 risultati siano collegati a 26 sessioni distinte. I dati non possono essere considerati vuoti o scartabili.
+- media_assets contiene 23 record ed è referenziata da esercizi, messaggi, feed ufficiale e CV highlights. Non rimuovere la tabella o gli oggetti storage come parte della pulizia offline.
+- Il progetto Supabase MVPIQ è INACTIVE; bucket, oggetti e policy non sono stati ispezionati e non è stata eseguita alcuna riattivazione.
+- Decisione: nessuna cancellazione o migrazione dei dati finché non è chiarita la discrepanza degli stati, non sono verificati i path reali in Supabase e non è predisposto backup/rollback.
+- Evidenza completa: [mappatura dipendenze e audit Neon](https://github.com/robmir77/mvpiq-hoops-backend/blob/Validation-1.0/Documentazione/MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md), sezione 13.
