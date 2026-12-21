@@ -1,7 +1,7 @@
 # Tabellone partita e workout manuale
 
 **Branch:** `Validation-1.0`  
-**Stato:** implementazione FE presente; TypeScript strict check e suite Jest superati nella pipeline GitHub Actions sul commit `14125e8cf92c7e5beff4e4634f2422677b5510fc` (run 50895383110). Build Android e collaudo device non ancora eseguiti.
+**Stato:** implementazione FE presente; TypeScript strict check e suite Jest superati nella pipeline GitHub Actions sul commit `3ff9f394b2b08650428f6b676a7cfb661b378679` (run 50896061563). Build Android e collaudo device non ancora eseguiti.
 
 ## Tabellone partita
 - Nuova schermata nello stack Allenamenti.
@@ -25,10 +25,11 @@
 - FE: `src/features/workouts/api/manualFeatures.api.ts`; schermate `ManualWorkoutScreen` e `ScoreboardScreen`.
 - BE: `/api/game-matches`; sessioni workout esistenti estese con `session_type` e `shot_value`.
 - Helper puro `calculateManualShotStats` con test per percentuali e sessione vuota.
+- Test API per verificare che l'aggiornamento tabellone invii soltanto i campi previsti dal DTO backend, senza ID e stato cronometro server-owned.
 - Schema Neon aggiornato sul branch `production` del progetto `WillPlayIQ`.
 
 ## Verifiche e limiti
-- GitHub Actions mobile: TypeScript strict check e Jest superati (run 50895383110).
+- GitHub Actions mobile: TypeScript strict check e Jest superati (run 50896061563).
 - La pipeline include ora `npx tsc --noEmit` oltre alla suite Jest.
 - Nessuna build Android o prova sul Samsung eseguita.
 - Da verificare nel collaudo: sincronizzazione timer sotto rete lenta, comportamento con app sospesa/offline, ripresa sessione e aggiornamento concorrente dei punteggi.
