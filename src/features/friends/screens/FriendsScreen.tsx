@@ -59,7 +59,7 @@ export default function FriendsScreen() {
     const suggestions = useQuery({
         queryKey: ['friendSuggestions', userId, search.trim()],
         queryFn: () => discoverFriends(userId, search),
-        enabled: !!userId && tab === 'discover',
+        enabled: !!userId && tab === 'discover' && (!search.trim() || search.trim().length >= 2),
     })
     const blocked = useQuery({ queryKey: ['friendsBlocked', userId], queryFn: () => getBlockedUsers(userId), enabled: !!userId && tab === 'blocked' })
 
@@ -248,7 +248,8 @@ export default function FriendsScreen() {
                         {!incoming.data?.length && !outgoing.data?.length && <EmptyState text={emptyText} />}
                     </>
                 ) : tab === 'discover' ? (
-                    suggestions.data?.length ? suggestions.data.map(renderSuggestion) : <EmptyState text={emptyText} />
+                    search.trim().length === 1 ? <EmptyState text="Inserisci almeno 2 caratteri per cercare." />
+                    : suggestions.data?.length ? suggestions.data.map(renderSuggestion) : <EmptyState text={emptyText} />
                 ) : (
                     blocked.data?.length ? blocked.data.map(renderBlocked) : <EmptyState text={emptyText} />
                 )}
