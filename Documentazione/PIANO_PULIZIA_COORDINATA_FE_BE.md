@@ -177,3 +177,8 @@ La tabella media_assets contiene 23 record ed è collegata anche a esercizi, mes
 Il progetto Supabase MVPIQ è stato individuato ma risulta INACTIVE; non è stato riattivato. Bucket, oggetti e policy non sono verificati. Per completare F0-03 occorre autorizzazione esplicita alla riattivazione del progetto, che può comportare consumo/costi. L'ispezione Neon ha risvegliato il branch precedentemente archiviato e il compute può generare consumo.
 
 **Stato Fase 0:** F0-03 è parzialmente completata (Neon sì, Supabase Storage no). F0-01 e F0-04 restano parziali. Nessuna modifica applicativa, DDL/DML, cancellazione o migrazione è stata eseguita.
+
+
+### Aggiornamento F0-04 — backend deployato su Render
+
+L'utente conferma che il backend MVPiQ Hoops è attualmente in esecuzione su Render e indica https://mvpiq-hoops-backend-1.onrender.com/. Il deployment entra nel perimetro di audit. L'URL non è stato verificabile dal runtime web/HTTP di questa sessione (errore di accessibilità/DNS del runtime, non prova di servizio down). F0-04 resta parziale finché non vengono verificati in Render il commit/branch deployato, le route e i log di utilizzo, gli eventuali worker/cron e il collegamento al database; vanno inoltre controllati i base URL nelle build mobile distribuite e negli altri client. Prima di dismettere /api/analysis/* verificare l'uso dai log; /api/videos/* contiene anche funzionalità media condivise da preservare.
