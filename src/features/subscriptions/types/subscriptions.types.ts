@@ -12,9 +12,7 @@ export interface Subscription {
 
 export interface SubscriptionLimits {
     videoUploadLimit: number
-    videoAnalysisLimit: number
     videoUploadUsed: number
-    videoAnalysisUsed: number
 }
 
 export interface SubscriptionFeature {

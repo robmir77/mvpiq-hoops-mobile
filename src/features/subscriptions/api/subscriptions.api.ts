@@ -153,10 +153,8 @@ export const getVideoUploadLimits = async (userId: string): Promise<Subscription
         )
         return {
             videoUploadLimit: 0,
-            videoAnalysisLimit: 0,
             videoUploadUsed: 0,
-            videoAnalysisUsed: 0
-        }
+                    }
     }
 }
 
