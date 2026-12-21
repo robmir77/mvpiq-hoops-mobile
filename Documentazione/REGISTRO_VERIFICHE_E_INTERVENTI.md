@@ -700,3 +700,11 @@ La Fase 0 resta **aperta**: Neon è stato verificato in sola lettura, ma Supabas
 - Sono inoltre presenti `google-services.json` e vari asset/modelli: non sono classificati come obsoleti dal solo nome. La configurazione Firebase va trattata con attenzione e non copiata nei report.
 - Questa è una ricognizione dell'albero dei nomi Git, non una scansione completa del contenuto dei 1.450 file né una ricerca locale di tutti i riferimenti. F0-01 resta **parziale**.
 - Nessun file applicativo o asset è stato modificato o eliminato.
+
+### BACKLOG — Verifica e gestione della chiave JWT privata
+
+- Elemento: `src/main/resources/privateKey.pem`.
+- Decisione dell'utente: **non cancellare né spostare il file in questa fase**; mantenerlo dov'è e inserirlo nel backlog.
+- Motivazione tecnica già rilevata: `application.properties` contiene il riferimento `smallrye.jwt.sign.key.location=privateKey.pem`; una rimozione isolata potrebbe interrompere la firma JWT.
+- Attività futura: verificare se la chiave è reale/attiva o solo di test, quali ambienti la utilizzano, se è stata esposta nella cronologia Git e se la configurazione Render usa lo stesso materiale. Definire poi un piano controllato di rotazione/revoca e migrazione verso secret/env, con test di login e verifica dei token prima di qualsiasi rimozione.
+- Stato: **BACKLOG — DEFERRED**. Nessuna modifica al file, alla configurazione JWT o ai segreti è stata eseguita.
