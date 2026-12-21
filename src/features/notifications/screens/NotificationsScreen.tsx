@@ -48,8 +48,12 @@ export default function NotificationsScreen() {
         if (notification.type === NotificationType.EVENT_INVITATION
             || notification.type === NotificationType.EVENT_WAITLIST_PROMOTED
             || notification.type === NotificationType.EVENT_CANCELLED) {
-            const eventId = notification.data?.eventId
-            if (eventId) navigation.navigate('player_events', { screen: 'EventDetail', params: { id: eventId } })
+            if (notification.type === NotificationType.EVENT_CANCELLED) {
+                navigation.navigate('player_events')
+            } else {
+                const eventId = notification.data?.eventId
+                if (eventId) navigation.navigate('player_events', { screen: 'EventDetail', params: { id: eventId } })
+            }
         }
     }
 
@@ -85,6 +89,12 @@ export default function NotificationsScreen() {
                 return '🎥'
             case NotificationType.SYSTEM_ANNOUNCEMENT:
                 return '📢'
+            case NotificationType.EVENT_INVITATION:
+                return '🏀'
+            case NotificationType.EVENT_WAITLIST_PROMOTED:
+                return '⏳'
+            case NotificationType.EVENT_CANCELLED:
+                return '❌'
             default:
                 return '📬'
         }
