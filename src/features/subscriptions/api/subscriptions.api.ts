@@ -152,8 +152,9 @@ export const getVideoUploadLimits = async (userId: string): Promise<Subscription
             error?.response?.data || error.message
         )
         return {
-            videoUploadLimit: 0,
-            videoUploadUsed: 0,
+            maxVideosPerMonth: 0,
+            maxFileSizeMB: 0,
+            maxTotalMinutesPerMonth: 0,
         }
     }
 }
