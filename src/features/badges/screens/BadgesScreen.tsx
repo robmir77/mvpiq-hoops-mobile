@@ -13,7 +13,7 @@ import { BadgeCard } from '../components/BadgeCard'
 import { UserBadge } from '../types/badges.types'
 
 export default function BadgesScreen() {
-  const { badges, progress, loading, totalPoints, unlockedCount, refetch: loadBadges } = useBadges()
+  const { badges, loading, totalPoints, unlockedCount, refetch: loadBadges } = useBadges()
   const [filter, setFilter] = useState<'all' | 'unlocked' | 'locked'>('all')
   const [refreshing, setRefreshing] = useState(false)
 
