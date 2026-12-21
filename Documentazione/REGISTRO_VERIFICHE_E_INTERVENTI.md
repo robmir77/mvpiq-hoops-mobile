@@ -774,3 +774,14 @@ La Fase 0 resta **aperta**: Neon è stato verificato in sola lettura, ma Supabas
 - Nessuna modifica a route, schermate o codice nativo generato. Nessuna dipendenza aggiunta.
 - Stato: **modifica sorgente da validare**. Typecheck, test, build Android e prove su Samsung Android 15 (3 tasti e gesture) non ancora eseguiti.
 - Dettagli e limiti: [Gestione safe area e barra Android](GESTIONE_SAFE_AREA_ANDROID.md).
+
+
+## 21 dicembre 2026 — feedback tiro manuale e riallineamento VisionCamera v5
+
+- Workout: i pulsanti manuali continuano a inviare esplicitamente `MADE` per **Canestro** e `MISS` per **Mancato**. Dopo il completamento della registrazione tramite Runtime, la schermata riafferma il risultato selezionato per il feedback visivo, evitando che un callback concorrente del tracking automatico lasci visualizzato l'esito opposto.
+- Non è stata modificata la classificazione automatica dei tiri né la semantica dei risultati salvati dal Runtime.
+- Subscription screen: eliminato il riferimento residuo a `getVideoAnalysisLimits` e il contatore della vecchia analisi video offline, non più disponibile.
+- Camera API: allineati i call-site workout alla VisionCamera 5.2.3. Rimossa la Formats API non più presente in v5 (`device.formats` e prop `format`); le risoluzioni sono lette da `getSupportedResolutions('video')`, gli intervalli FPS da `supportedFPSRanges` e il vincolo FPS resta espresso tramite `constraints`.
+- File FE: `WorkoutSessionScreen.tsx`, `WorkoutControls.tsx` (nessuna modifica ai pulsanti), `WorkoutSessionRuntime.ts` (nessuna modifica alla logica di persistenza), `ShotFeedback.tsx` (nessuna modifica alla mappatura), `CalibrationScreen.tsx`, `useCameraPipeline.ts`, `useWorkoutVisionPipeline.ts`, `SubscriptionsScreen.tsx`.
+- Commit sorgente: `d054196` (feedback manuale); `9cee452` (pulizia residui e migrazione camera).
+- Stato verifiche al momento dell'aggiornamento: controllo Jest GitHub Actions sul commit `9cee452` avviato ma ancora in coda; typecheck locale e build/device test non ancora eseguiti. Non considerare la correzione validata sul dispositivo fino al collaudo.
