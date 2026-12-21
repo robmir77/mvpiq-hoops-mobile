@@ -45,6 +45,10 @@ export default function NotificationsScreen() {
 
     const handleNotificationPress = (notification: Notification) => {
         handleMarkAsRead(notification.id)
+        if (notification.type === NotificationType.FRIEND_REQUEST || notification.type === NotificationType.FRIEND_REQUEST_ACCEPTED) {
+            navigation.navigate('player_friends')
+            return
+        }
         if (notification.type === NotificationType.EVENT_INVITATION
             || notification.type === NotificationType.EVENT_WAITLIST_PROMOTED
             || notification.type === NotificationType.EVENT_CANCELLED) {
@@ -95,6 +99,10 @@ export default function NotificationsScreen() {
                 return '⏳'
             case NotificationType.EVENT_CANCELLED:
                 return '❌'
+            case NotificationType.FRIEND_REQUEST:
+                return '👋'
+            case NotificationType.FRIEND_REQUEST_ACCEPTED:
+                return '🤝'
             default:
                 return '📬'
         }

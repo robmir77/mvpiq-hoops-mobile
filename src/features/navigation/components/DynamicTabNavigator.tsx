@@ -26,6 +26,7 @@ import MessagingHomeScreen from '@/features/messaging/screens/MessagingHomeScree
 import RankingScreen from '@/features/ranking/screens/RankingScreen'
 import EventsNavigator from '@/features/events/navigation/EventsNavigator'
 import MediaScreen from '@/features/media/screens/MediaScreen'
+import FriendsScreen from '@/features/friends/screens/FriendsScreen'
 
 import ScoutingScreen from '@/features/scouting/screens/ScoutingScreen'
 import StatsScreen from '@/features/workouts/screens/StatsScreen'
@@ -92,6 +93,7 @@ const SCREEN_MAP: Record<string, React.ComponentType<any>> = {
     settings:             SettingsScreen,
     live_shot_tracking:   LiveShotTrackingScreen,
     player_events:        EventsNavigator,
+    player_friends:       FriendsScreen,
 }
 
 
