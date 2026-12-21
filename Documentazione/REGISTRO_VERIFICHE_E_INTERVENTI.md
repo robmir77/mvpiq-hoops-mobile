@@ -496,7 +496,7 @@ Perimetro: collegamenti UI/hook/API mobile e confronto con le Resource backend p
 
 ## 12. Audit globale dei riferimenti e della navigazione — tranche 5
 
-Perimetro: branch `Validation-1.0`, HEAD esaminato `9d604b6965069f5d0b112e89160096caaf0543e3`. Verificati l'albero Git completo del repository mobile (1.449 file), i navigator principali, la mappa dinamica, le schermate/hook/API delle feature oggetto delle tranche precedenti, la configurazione di navigazione e l'albero backend (310 file), incluse tutte le classi sotto `com.mvpiq.resource`. Analisi statica: non sono stati eseguiti test runtime, non è stato interrogato il database remoto e non sono stati verificati eventuali servizi esterni non versionati nei repository.
+Perimetro: branch `Validation-1.0`, HEAD esaminato `9d604b6965069f5d0b112e89160096caaf0543e3`. Verificati l'albero Git completo del repository mobile (1.449 file), i navigator principali, la mappa dinamica, le schermate/hook/API delle feature oggetto delle tranche precedenti, la configurazione di navigazione e l'albero backend (310 file), incluse tutte le classi sotto `com.mvpiq.resource`. Analisi statica: non sono stati eseguiti test runtime; alla data di quella tranche il database remoto non era ancora stato interrogato. I servizi esterni non versionati nei repository restano non verificati.
 
 ### CALL-GLOBAL-001 — Social e Teams: nessun collegamento UI nel grafo di navigazione verificato
 - Stato: **Non raggiungibili tramite la navigazione applicativa configurata nel codice esaminato**
@@ -584,12 +584,13 @@ Perimetro: backend `robmir77/mvpiq-hoops-backend` branch `Validation-1.0`, commi
 - `analyzeVideo()` FE invia anche `videoUrl` e `analysisType`, mentre il DTO backend dichiara solo `sessionId`; la funzione non è stata trovata nel flusso UI esaminato.
 - Decisione: il flusso offline è candidato alla disconnessione, ma upload/media generico va mantenuto.
 
-### DEP-OFFLINE-007 — Tabelle offline e dati remoti non verificati
-- Stato: **Blocco aperto**
-- Le entità `VideoAnalysisType`, `VideoAnalysisSession`, `VideoAnalysisFrame`, `VideoAnalysisResult` e i repository sono presenti. Nell'albero delle migration versionate non è stata trovata una migration che crei le quattro tabelle `video_analysis_*`; Hibernate è configurato con `database.generation=validate` e `import.sql` è vuoto/commentato.
+### DEP-OFFLINE-007 — Tabelle offline e dati remoti
+- Stato: **Database Neon verificato; dati presenti — blocco alla rimozione**
+- Le entità e le tabelle `video_analysis_*` esistono nel database Neon WillPlayIQ / production: 31 sessioni, 1.345 frame, 26 risultati e 5 tipi. Esiste anche `analysis_job` (0 righe).
+- Tutte le sessioni sono UPLOADED e senza processed_at, error_message o retry, pur avendo 26 risultati associati a 26 sessioni distinte. La discrepanza richiede approfondimento.
 - Le migration workout per `workout_frame_data` e `pose_analysis` sono distinte e vanno preservate.
-- Non è stato interrogato il database remoto: schema effettivo, FK, righe storiche, policy e storage non sono noti.
-- Decisione: nessun DROP, delete o migrazione distruttiva finché non è disponibile un inventario del database remoto, backup e strategia reversibile.
+- Supabase Storage resta non verificato: il progetto MVPIQ risulta INACTIVE e non è stato riattivato.
+- Decisione: nessun DROP, delete o migrazione distruttiva; i dati offline non sono vuoti e non sono scartabili.
 
 ### DEP-OFFLINE-008 — Classi e asset con call-site ancora da chiudere
 - Stato: **Non classificati per rimozione**
@@ -629,11 +630,13 @@ Riferimenti:
 
 ### F0-03 — Database remoto, FK, dati e storage
 
-- Stato: **Bloccata in attesa di connessione read-only**
-- Le quattro entità/tabelle `video_analysis_*` sono dichiarate nel codice, ma non è stata trovata una migration versionata che le crei; Hibernate è configurato `validate`. Questo non dimostra che le tabelle non esistano: potrebbero essere state create manualmente o da uno strumento esterno.
-- Non è stato eseguito alcun accesso al database Neon né al bucket Supabase: tabelle, righe, FK, indici, trigger, policy, bucket, oggetti e retention restano ignoti.
-- È stato proposto il collegamento a Neon e Supabase per consentire l'ispezione read-only. Nessuna connessione è al momento disponibile agli strumenti della sessione.
-- Decisione: nessun DROP, delete, alter o migrazione finché non sono verificati schema e dati, e non è predisposto backup/rollback.
+- Stato: **Neon verificato in sola lettura; Supabase Storage ancora bloccato**
+- Il progetto Neon WillPlayIQ, branch production, database neondb, contiene le tabelle video_analysis_types (5 righe), video_analysis_sessions (31), video_analysis_frames (1.345), video_analysis_results (26) e analysis_job (0). Sono state verificate colonne, indici, vincoli, FK e trigger nel perimetro esaminato.
+- Tutte le 31 sessioni risultano UPLOADED, senza processed_at, errori o retry, pur avendo 26 risultati collegati a 26 sessioni e 1.345 frame distribuiti su tutte le sessioni. È una discrepanza da spiegare prima di qualsiasi pulizia.
+- media_assets contiene 23 record (3 exercise_demo, 4 highlight, 16 user_upload); tutti hanno storage_provider=SUPABASE, storage_bucket e storage_path NULL. La tabella è referenziata da esercizi, messaggi, feed ufficiale e CV highlights: va preservata.
+- Il progetto Supabase robmir77's Project MVPIQ (gnjwgcronnnzxokmuqlw) risulta INACTIVE. Non è stato riattivato; bucket, oggetti, policy e retention restano non verificati.
+- L'ispezione Neon ha risvegliato il branch che risultava archiviato; il compute è ora ready e può generare consumo. Nessuna query DDL/DML o modifica ai dati è stata eseguita.
+- Decisione: nessun DROP, DELETE, UPDATE, alter, migrazione o cancellazione storage. Per completare F0-03 serve autorizzazione esplicita a riattivare Supabase e poi verifica dei bucket/oggetti; inoltre serve un piano backup/rollback.
 
 ### F0-04 — Consumer esterni e deployment
 
@@ -649,10 +652,10 @@ Riferimenti:
 |---|---|
 | F0-01 Riferimenti globali | Parziale — serve scansione locale |
 | F0-02 MediaAsset/storage | Mappatura principale verificata — residua scansione globale/esterna |
-| F0-03 Database e bucket | Bloccata — serve connessione Neon/Supabase read-only |
+| F0-03 Database e bucket | Neon verificato; Supabase Storage bloccato perché progetto MVPIQ INACTIVE |
 | F0-04 Consumer esterni | Parziale — web/infra repository vuoti, deploy e client non verificati |
 
-La Fase 0 resta **aperta**. Non sono stati modificati codice applicativo, API, database, asset o storage.
+La Fase 0 resta **aperta**: Neon è stato verificato in sola lettura, ma Supabase Storage richiede riattivazione autorizzata; F0-01 e F0-04 restano parziali. Non sono stati modificati codice applicativo, API, schema, dati, asset o storage.
 
 
 ### F0-03 — Database remoto, FK, dati e storage
