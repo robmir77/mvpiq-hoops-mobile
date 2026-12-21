@@ -105,11 +105,6 @@ export const useFirebaseNotifications = () => {
             case 'PROFILE_UPDATED':
                 navigation.navigate('Profile')
                 break
-            case 'VIDEO_ANALYSIS_COMPLETED':
-                navigation.navigate('Training', {
-                    screen: 'VideoAnalysis'
-                })
-                break
             default:
                 // Naviga alla schermata Notifiche di default
                 navigation.navigate('Notifications')

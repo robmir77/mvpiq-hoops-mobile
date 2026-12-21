@@ -161,28 +161,6 @@ export const getVideoUploadLimits = async (userId: string): Promise<Subscription
 }
 
 /**
- * GET Video analysis limits
- */
-export const getVideoAnalysisLimits = async (userId: string): Promise<SubscriptionLimits> => {
-    try {
-        const response = await apiClient.get<SubscriptionLimits>(
-            `/users/${userId}/subscription/video-analysis-limits`
-        )
-        return unwrapApiResponse(response.data)
-    } catch (error: any) {
-        console.error(
-            'Errore caricamento limiti analisi video:',
-            error?.response?.data || error.message
-        )
-        return {
-            videoUploadLimit: 0,
-            videoAnalysisLimit: 0,
-            videoUploadUsed: 0,
-            videoAnalysisUsed: 0
-        }
-    }
-}
-
 /**
  * GET Can create official content
  */
