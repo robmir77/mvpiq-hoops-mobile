@@ -253,7 +253,7 @@ export const DynamicTabNavigator: React.FC = () => {
                 return {
                     headerShown: false,
                     unmountOnBlur: false,
-                    lazy: false,
+                    lazy: true,
                     tabBarActiveTintColor: colors.primary,
                     tabBarInactiveTintColor: '#555',
                     tabBarStyle: {
@@ -299,7 +299,7 @@ export const DynamicTabNavigator: React.FC = () => {
                     key={section.id}
                     name={section.id}
                     component={SCREEN_MAP[section.id] ?? ComingSoonScreen}
-                    options={{ tabBarButton: () => null }}
+                    options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }}
                 />
             ))}
 
