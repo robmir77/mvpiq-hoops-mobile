@@ -91,23 +91,23 @@ export const useFirebaseNotifications = () => {
 
         switch (type) {
             case 'TRAINING_PROGRAM_GENERATED':
-                navigation.navigate('Training', {
+                navigation.navigate('ai_training_tools', {
                     screen: 'AiTrainingProgram',
                     params: { programId: data.programId }
                 })
                 break
             case 'TRAINING_REMINDER':
-                navigation.navigate('Training')
+                navigation.navigate('player_workouts')
                 break
             case 'GOAL_ACHIEVED':
-                navigation.navigate('Goals')
+                navigation.navigate('player_goals')
                 break
             case 'PROFILE_UPDATED':
-                navigation.navigate('Profile')
+                navigation.navigate('profile')
                 break
             default:
                 // Naviga alla schermata Notifiche di default
-                navigation.navigate('Notifications')
+                navigation.navigate('notifications')
         }
     }
 
