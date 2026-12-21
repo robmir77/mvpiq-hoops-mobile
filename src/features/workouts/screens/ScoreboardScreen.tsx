@@ -14,7 +14,7 @@ export default function ScoreboardScreen(){
  const score=(team:'home'|'away',points:number)=>{if(!match)return;const m={...match,homeScore:Math.max(0,match.homeScore+(team==='home'?points:0)),awayScore:Math.max(0,match.awayScore+(team==='away'?points:0))};setMatch(m);save(m)}
  const foul=(team:'home'|'away',delta:number)=>{if(!match)return;const key=(team==='home'?'homeFoulsQ':'awayFoulsQ')+match.period as keyof GameMatch;const m={...match,[key]:Math.max(0,Number(match[key]||0)+delta)};setMatch(m);save(m)}
  const clock=async()=>{if(!match)return;try{const m=match.clockRunning?await stopGameClock(user.id,match.id):await startGameClock(user.id,match.id);setMatch(m)}catch(e:any){Alert.alert('Timer',e?.message||'Operazione non riuscita')}}
- const period=async(p:number)=>{if(!match)return;const m={...match,period:p,remainingSeconds:match.periodSeconds,clockRunning:false};setMatch(m);save(m)}
+ const period=async(p:number)=>{if(!match)return;try{const stopped=match.clockRunning?await stopGameClock(user.id,match.id):match;const m={...stopped,period:p,remainingSeconds:stopped.periodSeconds,clockRunning:false};setMatch(m);await save(m)}catch(e:any){Alert.alert('Periodo',e?.message||'Impossibile cambiare periodo')}}
  const fmt=(v:number)=>`${Math.floor(v/60).toString().padStart(2,'0')}:${(v%60).toString().padStart(2,'0')}`
  return <ScrollView style={s.root} contentContainerStyle={{padding:16}}>
   <Text style={s.title}>Tabellone partita</Text>
