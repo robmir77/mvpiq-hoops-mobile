@@ -708,3 +708,39 @@ La Fase 0 resta **aperta**: Neon è stato verificato in sola lettura, ma Supabas
 - Motivazione tecnica già rilevata: `application.properties` contiene il riferimento `smallrye.jwt.sign.key.location=privateKey.pem`; una rimozione isolata potrebbe interrompere la firma JWT.
 - Attività futura: verificare se la chiave è reale/attiva o solo di test, quali ambienti la utilizzano, se è stata esposta nella cronologia Git e se la configurazione Render usa lo stesso materiale. Definire poi un piano controllato di rotazione/revoca e migrazione verso secret/env, con test di login e verifica dei token prima di qualsiasi rimozione.
 - Stato: **BACKLOG — DEFERRED**. Nessuna modifica al file, alla configurazione JWT o ai segreti è stata eseguita.
+
+
+
+
+### 16. Aggiornamento — migrazione workout, call-site video e Trainer (21 dicembre 2026)
+
+**BE — migrazione locale camera workout**
+- File locale non tracciato: `src/main/resources/db/migration/V20261111__add_camera_position_to_workout_sessions.sql`.
+- Contenuto: aggiunge `camera_position VARCHAR(10)` nullable, `camera_device_id VARCHAR(255)` nullable e CHECK `chk_workout_sessions_camera_position` (NULL, `back`, `front`).
+- Query read-only su Neon WillPlayIQ / branch `production` / database `neondb`: colonne e CHECK risultano già presenti con definizioni corrispondenti.
+- Esito: non rieseguire la migration; preservarla perché riguarda il workout. Il file non è ancora tracciato da Git. Non è stata stabilita la provenienza dell'applicazione né verificato che il DB Render sia lo stesso. Nessuna modifica DB/file eseguita.
+
+**FE — feature videoAnalysis**
+- `AppNavigator` registra home, recorder e processing; `DynamicTabNavigator` associa `video_analysis` alla home.
+- `SubscriptionsScreen` usa `getVideoAnalysisLimits`; `useFirebaseNotifications` contiene una destinazione `VideoAnalysis`.
+- Processing naviga a `VideoResult`, route non registrata nello stack root; `TrainingNavigator` la registra ma non risulta montato nel grafo root verificato.
+- Il flusso FE legacy è ancora collegato e non può essere eliminato senza rimuovere/disconnettere i consumer di navigazione, tab dinamica, subscription, notifiche e API. Upload/media generico va trattato separatamente.
+- `VideoAnalysisRecorderScreen` mostra warning di migrazione camera VisionCamera v5 non completata. L'hook workout `useVideoRecording.ts` è distinto e non chiama le API `/analysis/*` o `/videos/upload`.
+
+**FE — Trainer/Scouting**
+- `ScoutingScreen` importa da `trainer.api.ts` `searchTrainers` e i tipi `TrainerProfile`/`TrainerSpecialization`.
+- `useTrainer` e `TrainerProfileScreen` usano le API CRUD del profilo; la raggiungibilità della schermata non è dimostrata dalla ricerca eseguita.
+- Non eliminare l'intero `trainer.api.ts` o i tipi condivisi: prima separare ricerca usata dallo scouting e CRUD del profilo. Verificare navigation e consumer esterni prima di rimuovere screen/hook.
+
+**FE — file temporanei tracciati**
+- `git ls-files` mostra percorsi tracciati in `local/AppData/Local/Temp`, inclusi cache Metro e file crash Android Emulator.
+- Il `.gitignore` non contiene regole per `local/`. La directory è candidata a pulizia repository, ma nessun file va rimosso finché non sono distinti artefatti temporanei, dati intenzionali, script e riferimenti. Nessuna modifica a `.gitignore` eseguita.
+
+**BE — call-site indiretti**
+- `AchievementService` usa `VideoAnalysisSessionRepository.countByUserId` per dati/achievement video.
+- `RankingCalculationService` usa `VideoAnalysisSessionRepository.findByUserId`.
+- `SubscriptionResource`/`SubscriptionService` contengono limiti video.
+- `NotificationService` contiene `sendVideoAnalysisCompletedNotification`; la ricerca fornita non ha trovato un call-site.
+- Prima della rimozione del repository/entità occorre decidere e disaccoppiare achievement, ranking, quote e notifiche. Nessun codice applicativo modificato.
+
+**Stato:** audit statico incrementato; Fase 0 non chiusa. Evidenze da output PowerShell dell'utente e query Neon read-only. Nessun test runtime, nessuna cancellazione, nessuna modifica DDL/DML, nessuna riattivazione Supabase.
