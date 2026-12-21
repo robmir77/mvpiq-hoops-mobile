@@ -49,3 +49,6 @@ La prima fase di migrazione documentale è completata. La pulizia coordinata FE/
 
 
 - [Eventi e Media](EVENTI_E_MEDIA.md) — flussi mobile per eventi, inviti, lista d'attesa, notifiche, chat e raccolta video.
+
+
+- [Amici e Social Graph](AMICI_SOCIAL_GRAPH.md) — schermata amici, richieste, scoperta, blocchi, chat diretta, notifiche e inviti agli eventi.
