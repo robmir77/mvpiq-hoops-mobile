@@ -1126,6 +1126,17 @@ export default function WorkoutSessionScreen({ navigation, route }: any) {
             const runtimeForManual = runtimeRef.current as WorkoutSessionRuntime | null
             if (runtimeForManual) {
                 await runtimeForManual.registerManualShot(runtimeResult as 'MADE' | 'MISS')
+
+                // The runtime callback also updates automatic-shot feedback. For a
+                // manual correction, re-assert the user's selected result after the
+                // runtime finishes so a concurrent automatic detection cannot leave
+                // the opposite label as the visible manual feedback.
+                setLastShotResult(runtimeResult as ShotResult)
+                feedbackOpacity.setValue(1)
+                Animated.timing(feedbackOpacity, {
+                    toValue: 0, duration: 1400,
+                    easing: Easing.out(Easing.ease), useNativeDriver: true,
+                }).start()
             } else {
                 // Fallback to direct queue if runtime not available
                 const state = tracking.getState()
