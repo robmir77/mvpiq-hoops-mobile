@@ -785,3 +785,13 @@ La Fase 0 resta **aperta**: Neon è stato verificato in sola lettura, ma Supabas
 - File FE: `WorkoutSessionScreen.tsx`, `WorkoutControls.tsx` (nessuna modifica ai pulsanti), `WorkoutSessionRuntime.ts` (nessuna modifica alla logica di persistenza), `ShotFeedback.tsx` (nessuna modifica alla mappatura), `CalibrationScreen.tsx`, `useCameraPipeline.ts`, `useWorkoutVisionPipeline.ts`, `SubscriptionsScreen.tsx`.
 - Commit sorgente: `d054196` (feedback manuale); `9cee452` (pulizia residui e migrazione camera).
 - Stato verifiche al momento dell'aggiornamento: controllo Jest GitHub Actions sul commit `9cee452` avviato ma ancora in coda; typecheck locale e build/device test non ancora eseguiti. Non considerare la correzione validata sul dispositivo fino al collaudo.
+
+
+## 21 dicembre 2026 — completamento fix TypeScript VisionCamera
+
+- Dopo il typecheck locale, corretti gli ultimi quattro errori residui:
+  - `CalibrationScreen.tsx`: uso dei campi effettivi `min` e `max` degli intervalli FPS VisionCamera, senza proprietà non presenti nel tipo `Range`.
+  - `useWorkoutVisionPipeline.ts`: rimosso l'ultimo riferimento alla variabile `format`, già eliminata dall'interfaccia e dall'hook camera.
+- Commit: `de973d0` e `e3174f9` su `Validation-1.0`.
+- Verifica successiva richiesta: rieseguire `npx tsc --noEmit` dalla root mobile e poi `npm test -- --runInBand`.
+- I workflow Jest avviati sui commit di correzione risultano ancora in coda al momento della registrazione. Nessuna build Android né prova su dispositivo è stata eseguita.
