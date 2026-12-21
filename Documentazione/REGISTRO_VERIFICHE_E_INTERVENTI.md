@@ -601,3 +601,55 @@ Perimetro: backend `robmir77/mvpiq-hoops-backend` branch `Validation-1.0`, commi
 - L'audit è statico. Il code search GitHub non ha restituito risultati utili per una ricerca globale affidabile; perciò la mappa dei call-site è quella ricostruita dai file e dalle injection esplicite esaminate, non una certificazione dell'assenza di riferimenti in tutto il codice.
 - Da completare: scansione locale globale di entrambi i repository, riferimenti indiretti/configurazioni/test/script, consumer esterni, schema e dati DB remoti, storage bucket e smoke test runtime.
 - Nessun codice applicativo, endpoint, asset, migration o dato è stato modificato o cancellato in questa tranche.
+
+
+## 14. Chiusura parziale delle quattro verifiche della Fase 0 — 21 dicembre 2026
+
+Riferimenti:
+- Backend: `Validation-1.0`, sorgenti esaminati al commit `978dfa2e76d3c9c9a8e18a8d33f7c5b4eda9bfbd`; documentazione aggiornata successivamente.
+- Mobile: `Validation-1.0`, sorgenti esaminati al commit `16220a66da243639d60031d87f7d1c3c8770f33d`; documentazione aggiornata successivamente.
+- Mappa canonica: [MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md](https://github.com/robmir77/mvpiq-hoops-backend/blob/Validation-1.0/Documentazione/MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md).
+
+### F0-01 — Ricerca globale dei riferimenti
+
+- Stato: **Parziale — non certificata**
+- Gli alberi Git completi dei due repository sono stati letti: backend 311 file; mobile 1.450 file. Sono stati ispezionati i percorsi principali di VideoAnalysis, servizi AI/trajectory, MediaAsset, CV, Workout, navigazione, upload e registrazione.
+- Non è disponibile un clone locale dei repository in questa sessione, quindi non è stato possibile eseguire una scansione ricorsiva completa con `rg`/grep sul checkout.
+- GitHub Code Search REST considera soltanto il branch predefinito e non può certificare l'assenza di riferimenti nel branch `Validation-1.0`. La limitazione è confermata dalla documentazione GitHub: https://docs.github.com/en/rest/search/search?apiVersion=2022-11-28.
+- Decisione: non dichiarare orfani o rimovibili i simboli non verificati. La chiusura richiede una scansione locale dei due checkout sul branch esatto.
+
+### F0-02 — Consumer di MediaAsset, MediaResource, MediaService e storage
+
+- Stato: **Mappatura principale verificata; scansione globale residua aperta**
+- Backend: `MediaService.uploadVideo()` crea un record `MediaAsset`; `MediaResource` espone `GET /api/videos/{athleteId}` e `POST /api/videos/upload`; `PlayerCvService.addHighlight()` crea un asset per URL esterni oppure collega un `mediaId`; `PlayerCvHighlight` mantiene la relazione con `MediaAsset`; `PlayerResource` usa il servizio storage generico per le immagini profilo.
+- Sono distinti `com.mvpiq.service.SupabaseStorageService` (storage generico condiviso) e `com.mvpiq.service.storage.SupabaseStorageService` (download/delete del processing offline).
+- Mobile: `videoUpload.api.ts` è nel modulo `videoAnalysis`; `useVideoRecording.ts` nel workout è uno stub separato e non invoca upload o API offline.
+- Le proprietà backend dichiarano bucket `videos`, `analysis-frames`, `profile-images`; l'estrazione frame salva path locali in `VideoAnalysisFrame.frameUrl`, senza upload al bucket frames nel percorso esaminato.
+- Decisione: preservare MediaAsset, repository, MediaService, MediaResource, CV/highlights e storage generico. Non rimuovere upload/media con la pipeline offline.
+
+### F0-03 — Database remoto, FK, dati e storage
+
+- Stato: **Bloccata in attesa di connessione read-only**
+- Le quattro entità/tabelle `video_analysis_*` sono dichiarate nel codice, ma non è stata trovata una migration versionata che le crei; Hibernate è configurato `validate`. Questo non dimostra che le tabelle non esistano: potrebbero essere state create manualmente o da uno strumento esterno.
+- Non è stato eseguito alcun accesso al database Neon né al bucket Supabase: tabelle, righe, FK, indici, trigger, policy, bucket, oggetti e retention restano ignoti.
+- È stato proposto il collegamento a Neon e Supabase per consentire l'ispezione read-only. Nessuna connessione è al momento disponibile agli strumenti della sessione.
+- Decisione: nessun DROP, delete, alter o migrazione finché non sono verificati schema e dati, e non è predisposto backup/rollback.
+
+### F0-04 — Consumer esterni e deployment
+
+- Stato: **Parziale — codice esterno non disponibile**
+- La ricerca dei repository dell'owner ha restituito quattro repository MVPiQ: mobile, backend, web e infra.
+- `robmir77/mvpiq-hoops-web` e `robmir77/mvpiq-hoops-infra` risultano vuoti (`size=0`) e non espongono un branch Git leggibile; non forniscono codice per verificare consumer web, gateway o infrastruttura.
+- Non sono stati verificati ambienti deployati, client mobile già distribuiti, dashboard, job, API gateway, script esterni o integrazioni di terze parti.
+- Decisione: l'assenza di codice nei repository web/infra non equivale all'assenza di consumer esterni. Prima di dismettere le route offline occorre identificare gli endpoint base URL e i consumer attivi negli ambienti di deploy.
+
+### Esito complessivo
+
+| Verifica | Stato |
+|---|---|
+| F0-01 Riferimenti globali | Parziale — serve scansione locale |
+| F0-02 MediaAsset/storage | Mappatura principale verificata — residua scansione globale/esterna |
+| F0-03 Database e bucket | Bloccata — serve connessione Neon/Supabase read-only |
+| F0-04 Consumer esterni | Parziale — web/infra repository vuoti, deploy e client non verificati |
+
+La Fase 0 resta **aperta**. Non sono stati modificati codice applicativo, API, database, asset o storage.
