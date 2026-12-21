@@ -28,6 +28,8 @@ import EventsNavigator from '@/features/events/navigation/EventsNavigator'
 
 import ScoutingScreen from '@/features/scouting/screens/ScoutingScreen'
 import StatsScreen from '@/features/workouts/screens/StatsScreen'
+import ManualWorkoutScreen from '@/features/workouts/screens/ManualWorkoutScreen'
+import ScoreboardScreen from '@/features/workouts/screens/ScoreboardScreen'
 import BadgesScreen from '@/features/badges/screens/BadgesScreen'
 import TrainerClientsScreen from '@/features/trainer/screens/TrainerClientsScreen'
 import TrainingScreen from '@/features/training/screens/TrainingScreen'
@@ -64,6 +66,8 @@ const SCREEN_MAP: Record<string, React.ComponentType<any>> = {
     player_journal:       JournalNavigator,
     player_training:      AiTrainingNavigator,
     player_workouts:      WorkoutNavigator,
+    manual_workout:       ManualWorkoutScreen,
+    game_scoreboard:      ScoreboardScreen,
     player_media:         MediaScreen,
     player_cv:            CvScreen,
     ai_training_tools:    AiTrainingNavigator,
