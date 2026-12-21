@@ -238,3 +238,27 @@ La ricognizione ha enumerato i percorsi, non letto/scansionato il contenuto di o
 **Limiti della verifica**
 - Risultati basati su output PowerShell fornito dall'utente, ricerca statica e query read-only Neon. Non sono stati eseguiti test runtime, prove di navigazione, verifica log Render o verifica consumer esterni.
 - La Fase 0 resta aperta; non sono state eseguite cancellazioni, modifiche a codice applicativo, modifiche DDL/DML o riattivazioni Supabase.
+
+
+### Decisione approvata — dismissione integrale della vecchia feature mobile videoAnalysis
+
+**Decisione esplicita dell'utente — 21 dicembre 2026:** confermata la rimozione dell'intera vecchia funzionalità di analisi video offline dal mobile, in coordinamento con la dismissione della pipeline offline backend.
+
+Perimetro da dismettere nel FE:
+- schermate e hook esclusivi della feature `src/features/videoAnalysis`;
+- route e registrazioni dedicate in AppNavigator e navigator secondari;
+- mapping della tab dinamica `video_analysis`;
+- client API e tipi usati esclusivamente dal flusso offline;
+- upload dedicato al flusso di analisi, dopo averne separato ogni eventuale uso generico;
+- collegamenti a notifiche, limiti/quota subscription e altri consumer UI;
+- riferimenti, test, configurazioni e documentazione esclusivamente relativi alla feature.
+
+Elementi esplicitamente preservati:
+- workout live e analisi del tiro durante il workout;
+- hook `src/features/workouts/hooks/useVideoRecording.ts`, distinto dal vecchio flusso offline e da valutare separatamente;
+- `MediaAsset`, `MediaResource`, `MediaService`, storage generico e ogni consumer condiviso;
+- CV, highlights, immagini profilo e altri domini media.
+
+**Sequenza obbligatoria:** completare la mappa dei riferimenti e dei consumer; definire la disconnessione FE; verificare client esterni e uso runtime; poi rimuovere in commit separati route, consumer e moduli esclusivi. Coordinare la rimozione delle API backend soltanto dopo la disconnessione del FE e la verifica dei consumer esterni. Nessun DROP o cancellazione dati senza backup e strategia reversibile.
+
+La decisione approva il perimetro funzionale della dismissione, ma non autorizza una cancellazione immediata e indiscriminata né modifiche al workout/media condiviso.
