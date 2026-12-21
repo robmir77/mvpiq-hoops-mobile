@@ -7,7 +7,7 @@ import DateTimePicker from '@react-native-community/datetimepicker'
 import { colors } from '@/shared/theme/colors'
 import { globalStyles } from '@/shared/theme/globalStyles'
 import { AuthContext } from '@/features/auth/context/AuthContext'
-import { useCreateEvent, useUpdateEvent, useLocations, useEvent } from '../hooks/useEvents'
+import { useCreateEvent, useUpdateEvent, useLocations, useEvent, useCreateLocation } from '../hooks/useEvents'
 import { EventType, EventVisibility, CreateEventPayload } from '../types/events.types'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 
@@ -45,6 +45,9 @@ export default function EventCreateScreen({ route, navigation }: any) {
     const [allowWaitlist, setAllowWaitlist] = useState(true)
     const [visibility, setVisibility         = useState<EventVisibility>('PUBLIC')
     const [locationId, setLocationId]         = useState<string | undefined>()
+    const [newLocationName, setNewLocationName] = useState('')
+    const [newLocationAddress, setNewLocationAddress] = useState('')
+    const [newLocationCity, setNewLocationCity] = useState('')
 
     // Date picker
     const [showStartPicker, setShowStartPicker] = useState(false)
@@ -57,6 +60,7 @@ export default function EventCreateScreen({ route, navigation }: any) {
     // Mutations
     const createMutation = useCreateEvent(userId)
     const updateMutation = useUpdateEvent(userId, editEventId ?? '')
+    const createLocationMutation = useCreateLocation(userId)
 
     // Pre-fill form in edit mode
     useEffect(() => {
@@ -77,6 +81,30 @@ export default function EventCreateScreen({ route, navigation }: any) {
             setLocationId(existingEvent.locationId)
         }
     }, [existingEvent])
+
+    const handleCreateLocation = async () => {
+        if (!newLocationName.trim()) {
+            showError('Luogo mancante', 'Inserisci il nome del campetto o della struttura.')
+            return
+        }
+        try {
+            const location = await createLocationMutation.mutateAsync({
+                name: newLocationName.trim(),
+                address: newLocationAddress.trim() || undefined,
+                city: newLocationCity.trim() || undefined,
+                courtType: 'OUTDOOR',
+                isIndoor: false,
+                isPublic: true,
+            })
+            setLocationId(location.id)
+            setNewLocationName('')
+            setNewLocationAddress('')
+            setNewLocationCity('')
+            showSuccess('Luogo creato', 'Il luogo è stato aggiunto e selezionato per questo evento.')
+        } catch (e: any) {
+            showError('Errore', e.message || 'Impossibile creare il luogo.')
+        }
+    }
 
     const handleSave = async () => {
         if (!title.trim()) {
@@ -296,32 +324,26 @@ export default function EventCreateScreen({ route, navigation }: any) {
                 </View>
 
                 {/* Location */}
-                {locations.length > 0 && (
-                    <>
-                        <Text style={styles.label}>Luogo</Text>
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
-                            <TouchableOpacity
-                                style={[styles.locationChip, !locationId && styles.locationChipActive]}
-                                onPress={() => setLocationId(undefined)}
-                            >
-                                <Text style={[styles.locationChipText, !locationId && styles.locationChipTextActive]}>
-                                    Da definire
-                                </Text>
-                            </TouchableOpacity>
-                            {locations.map(loc => (
-                                <TouchableOpacity
-                                    key={loc.id}
-                                    style={[styles.locationChip, locationId === loc.id && styles.locationChipActive]}
-                                    onPress={() => setLocationId(loc.id)}
-                                >
-                                    <Text style={[styles.locationChipText, locationId === loc.id && styles.locationChipTextActive]}>
-                                        📍 {loc.name}
-                                    </Text>
-                                </TouchableOpacity>
-                            ))}
-                        </ScrollView>
-                    </>
-                )}
+                <Text style={styles.label}>Luogo dell'evento</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+                    <TouchableOpacity style={[styles.locationChip, !locationId && styles.locationChipActive]} onPress={() => setLocationId(undefined)}>
+                        <Text style={[styles.locationChipText, !locationId && styles.locationChipTextActive]}>Da definire</Text>
+                    </TouchableOpacity>
+                    {locations.map(loc => (
+                        <TouchableOpacity key={loc.id} style={[styles.locationChip, locationId === loc.id && styles.locationChipActive]} onPress={() => setLocationId(loc.id)}>
+                            <Text style={[styles.locationChipText, locationId === loc.id && styles.locationChipTextActive]}>
+                                📍 {loc.name}{loc.city ? ` · ${loc.city}` : ''}
+                            </Text>
+                        </TouchableOpacity>
+                    ))}
+                </ScrollView>
+                <Text style={styles.label}>Oppure aggiungi un nuovo campetto / struttura</Text>
+                <TextInput style={styles.input} placeholder="Nome del luogo" placeholderTextColor={colors.textSecondary} value={newLocationName} onChangeText={setNewLocationName} />
+                <TextInput style={styles.input} placeholder="Indirizzo (facoltativo)" placeholderTextColor={colors.textSecondary} value={newLocationAddress} onChangeText={setNewLocationAddress} />
+                <TextInput style={styles.input} placeholder="Città (facoltativa)" placeholderTextColor={colors.textSecondary} value={newLocationCity} onChangeText={setNewLocationCity} />
+                <TouchableOpacity style={styles.locationCreateButton} onPress={handleCreateLocation} disabled={createLocationMutation.isPending}>
+                    <Text style={styles.locationCreateButtonText}>{createLocationMutation.isPending ? 'Salvataggio...' : '＋ Crea e seleziona luogo'}</Text>
+                </TouchableOpacity>
 
                 {/* Save button */}
                 <TouchableOpacity
@@ -452,6 +474,8 @@ const styles = StyleSheet.create({
         fontSize: 10,
         textAlign: 'center',
     },
+    locationCreateButton: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.primary, borderRadius: 10, padding: 12, alignItems: 'center', marginBottom: 16 },
+    locationCreateButtonText: { color: colors.primary, fontWeight: '700' },
     locationChip: {
         backgroundColor: colors.card,
         borderRadius: 20,
