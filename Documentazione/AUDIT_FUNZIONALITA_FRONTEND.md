@@ -118,9 +118,10 @@ La ricognizione statica individua ulteriori route/schermate registrate o moduli 
 
 ## 6. Test e limiti della verifica
 
-- Aggiunti test Jest per analytics API, training stats e `unwrapApiResponse`.
-- Il repository mobile non aveva un workflow GitHub Actions; è stato aggiunto un workflow per `npm ci` e `npm test -- --runInBand` su push/PR del branch `Validation-1.0`.
-- Al momento della redazione non è stato eseguito un test Jest locale né un test su dispositivo. La prima esecuzione CI va verificata.
+- Aggiunti test Jest per analytics API, training stats, profilo atleta e `unwrapApiResponse`.
+- Aggiunto workflow GitHub Actions per `npm ci` e `npm test -- --runInBand` su push/PR del branch `Validation-1.0`.
+- Esecuzione CI sul commit `c4a9a188cc43d99bf96b93ae89bfcbe119d03751`: **20 suite, 292 test, tutti passati**. La prima esecuzione aveva evidenziato il mock mancante di `expo-file-system/legacy`; corretto nel test.
+- Nessun test su dispositivo è stato eseguito in questa passata.
 - Nessuna verifica runtime di ogni pulsante o percorso su device è stata eseguita.
 - Lo snapshot navigation DB è sul branch Neon di test e deve essere riconfermato sul database effettivo usato dal servizio.
 - La sicurezza resta nel backlog pre-produzione, come deciso dal progetto.

@@ -759,3 +759,6 @@ La Fase 0 resta **aperta**: Neon è stato verificato in sola lettura, ma Supabas
 
 
 - Profilo atleta: verificato il percorso GET/PUT profilo, upload immagine, posizioni e CV; corretti gli helper atleta che assumevano un envelope non restituito dal backend; aggiunti test.
+
+
+- CI mobile sul commit `c4a9a188cc43d99bf96b93ae89bfcbe119d03751`: `Mobile Tests` conclusa con successo — 20 suite, 292 test passati. Il mock Expo mancante nel test profilo è stato aggiunto.
