@@ -45,7 +45,9 @@ export default function NotificationsScreen() {
 
     const handleNotificationPress = (notification: Notification) => {
         handleMarkAsRead(notification.id)
-        if ([NotificationType.EVENT_INVITATION, NotificationType.EVENT_WAITLIST_PROMOTED, NotificationType.EVENT_CANCELLED].includes(notification.type)) {
+        if (notification.type === NotificationType.EVENT_INVITATION
+            || notification.type === NotificationType.EVENT_WAITLIST_PROMOTED
+            || notification.type === NotificationType.EVENT_CANCELLED) {
             const eventId = notification.data?.eventId
             if (eventId) navigation.navigate('player_events', { screen: 'EventDetail', params: { id: eventId } })
         }
