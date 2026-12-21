@@ -46,3 +46,6 @@ La prima fase di migrazione documentale è completata. La pulizia coordinata FE/
 
 
 - [Tabellone partita e workout manuale](NUOVE_FUNZIONALITA_TABELLONE_WORKOUT_MANUALE.md) — prima implementazione FE/BE, funzionalità e verifiche ancora aperte.
+
+
+- [Eventi e Media](EVENTI_E_MEDIA.md) — flussi mobile per eventi, inviti, lista d'attesa, notifiche, chat e raccolta video.
