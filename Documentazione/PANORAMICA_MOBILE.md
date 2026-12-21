@@ -18,7 +18,7 @@ Le versioni sopra sono quelle dichiarate dal manifest del branch; non sostituisc
 
 ## 2. Struttura ad alto livello
 
-Il codice applicativo è organizzato sotto `src/`, con feature in `src/features/`, codice condiviso in `src/shared/` e pipeline vision in `src/vision/`. Tra le directory feature presenti nell'albero ci sono auth, CV, goals, journal, messaging, notifications, profile, training, video analysis e workouts. Consultare l'albero del branch per l'inventario completo e aggiornato.
+Il codice applicativo è organizzato sotto `src/`, con feature in `src/features/`, codice condiviso in `src/shared/` e pipeline vision in `src/vision/`. Tra le directory feature presenti nell'albero ci sono auth, CV, goals, journal, messaging, notifications, profile, training, scouting, trainer follow, exercises, ranking, badges, subscriptions, events e workouts. Consultare l'albero del branch per l'inventario completo e aggiornato.
 
 Struttura indicativa della feature workout:
 
@@ -96,3 +96,10 @@ Quando cambia lo stack:
 - [Test vision](../src/vision/__tests__/README.md)
 
 Questa pagina è una panoramica. I dettagli implementativi e i contratti restano nei documenti specifici e, in caso di divergenza, nei sorgenti del branch.
+
+
+## 8. Stato funzionalità frontend
+
+La navigazione effettivamente mostrata dipende da `navigation_sections.active` e `role_permissions.can_access`; la presenza di una schermata o di una route nello stack non equivale a una funzione abilitata. La matrice aggiornata e i limiti riscontrati sono nel documento [Audit funzionalità frontend](AUDIT_FUNZIONALITA_FRONTEND.md).
+
+La feature mobile di analisi video offline è stata rimossa dal grafo di navigazione e dai sorgenti dedicati. Il workout live, la registrazione video del workout e i media generici restano separati e preservati.

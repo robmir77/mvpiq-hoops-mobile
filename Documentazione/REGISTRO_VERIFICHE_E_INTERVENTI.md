@@ -744,3 +744,15 @@ La Fase 0 resta **aperta**: Neon è stato verificato in sola lettura, ma Supabas
 - Prima della rimozione del repository/entità occorre decidere e disaccoppiare achievement, ranking, quote e notifiche. Nessun codice applicativo modificato.
 
 **Stato:** audit statico incrementato; Fase 0 non chiusa. Evidenze da output PowerShell dell'utente e query Neon read-only. Nessun test runtime, nessuna cancellazione, nessuna modifica DDL/DML, nessuna riattivazione Supabase.
+
+
+## 21 dicembre 2026 — audit FE e riallineamento API
+
+- Mobile `Validation-1.0`: normalizzazione envelope `ApiResponse` nei moduli exercises, scouting, ranking, trainerFollow, subscriptions e notifications.
+- Workout analytics: risposta zone BE object → array FE; shot point analytics → modello consumato da StatsScreen.
+- Backend workout analytics: hot/cold ora filtrate per sessione e ownership; test unitari aggiunti.
+- Training: `getTrainingStats` allineato alla risposta diretta; azione di avvio sessione resa esplicitamente non disponibile; card offline video rimossa.
+- Gamification: endpoint badge allineato al backend e payload `AthleteBadge` normalizzato.
+- Push notifications: destinazioni aggiornate ai route names registrati.
+- Rimossa la feature FE `videoAnalysis` legacy; preservati workout live e media condivisi.
+- Test mobile aggiunti, non ancora eseguiti localmente; CI mobile appena introdotta.

@@ -2,7 +2,7 @@
 
 **Branch di lavoro:** `Validation-1.0` in entrambi i repository  
 **Documento canonico condiviso:** repository mobile, `Documentazione/PIANO_PULIZIA_COORDINATA_FE_BE.md`  
-**Stato:** piano operativo preparatorio; nessuna modifica applicativa autorizzata o eseguita  
+**Stato:** esecuzione coordinata in corso; modifiche applicative FE e riallineamenti contrattuali già registrati  
 **Baseline Git verificata:** mobile `bb587c2348a772c08ede8c8fb9f6025bcc8c13ec`; backend `382acdc1c46f1ca38ace8930bb8fcdc11d11a51c`.
 
 ## 1. Obiettivo e vincoli
@@ -28,7 +28,7 @@ Vincoli non negoziabili:
 | Algoritmi BE di parabola e metriche | Presenti nella pipeline offline; correttezza fisica/coordinate non certificata | **Recuperare, validare e selezionare** prima di un eventuale porting | Nessuna formula va copiata senza test numerici |
 | `KalmanBallFilterDTO` e tracking offline BE | Filtro semplificato associato al tracking su frame | **Non portare** nel workout; valutare rimozione con la pipeline offline | Prima verificare che non abbia consumer esterni |
 | Pipeline `VideoAnalysis*` BE | Analisi offline legacy | **Dismettere** dopo recupero algoritmi e mappa dipendenze | Resource, servizi, DTO, entità, repository, job, storage e test |
-| Feature mobile `videoAnalysis` | Tab e flusso upload/sessione presenti; percorso camera e risultato presentano limiti | **Decisione coordinata**: rimuovere o ridefinire il flusso insieme agli endpoint offline | Non eliminare automaticamente upload/media condivisi |
+| Feature mobile `videoAnalysis` | Dismessa dal FE: cartella, route, stack e notifiche offline rimossi | **Rimossa** | Workout live, `useVideoRecording.ts` e media generici preservati |
 | `MediaResource` e media asset | Upload video usato dal flusso legacy; possibili altri consumer | **Verificare e separare** il media generico dall'analisi offline | Mantenere se usato da CV, highlights o altre feature |
 | Social Feed e Teams | Schermate non collegate alla navigazione verificata; Resource corrispondenti non trovate | **Candidati alla rimozione** dopo ricerca consumer esterni e verifica servizi | Nessuna cancellazione basata solo sull'audit statico |
 | Trainer Profile classico | Non collegato; distinto da Trainer Follow | **Candidato alla rimozione** | Preservare `trainerFollow` e Trainer Clients |
@@ -262,3 +262,17 @@ Elementi esplicitamente preservati:
 **Sequenza obbligatoria:** completare la mappa dei riferimenti e dei consumer; definire la disconnessione FE; verificare client esterni e uso runtime; poi rimuovere in commit separati route, consumer e moduli esclusivi. Coordinare la rimozione delle API backend soltanto dopo la disconnessione del FE e la verifica dei consumer esterni. Nessun DROP o cancellazione dati senza backup e strategia reversibile.
 
 La decisione approva il perimetro funzionale della dismissione, ma non autorizza una cancellazione immediata e indiscriminata né modifiche al workout/media condiviso.
+
+
+## 4.1 Stato esecuzione — frontend e contratti (21 dicembre 2026)
+
+- Rimossa la feature mobile offline `videoAnalysis` e il relativo stack legacy; mantenuti workout live, registrazione workout e media generici.
+- Corretto il contratto analytics workout: statistiche per zona normalizzate dal FE; hot/cold limitate alla sessione e validate per player nel BE.
+- Corretto il contratto delle statistiche training: il FE ora legge il DTO diretto restituito da `TrainingResource`.
+- Rimossi pulsanti/azioni senza handler nella schermata programmi trainer; avvio sessione indicato come non disponibile perché il BE non espone ancora un endpoint di avvio.
+- Introdotto `unwrapApiResponse` per uniformare i moduli FE che consumano risposte backend `ApiResponse<T>`: exercises, scouting, ranking, trainer follow, subscriptions e notifications.
+- Corretto l'accesso ai badge: il FE usa il path `/players/{id}/gamification/badges` e converte `AthleteBadge` nel modello UI.
+- Corrette le destinazioni dei deep link push ai nomi di route effettivamente registrati.
+- Aggiunti test Jest per normalizzazione API analytics workout, statistiche training e helper `unwrapApiResponse`.
+- Aggiunto workflow GitHub Actions per eseguire i test mobile su push/PR a `Validation-1.0`. La prima esecuzione resta da verificare.
+- La route e la pipeline offline backend restano da dismettere; gli algoritmi di parabola/metriche vanno preservati come riferimento fino alla decisione sul porting FE.

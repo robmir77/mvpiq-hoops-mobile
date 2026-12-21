@@ -12,8 +12,8 @@ I sorgenti del branch `Validation-1.0` restano la fonte autorevole per il compor
 | [Specifica Real-Time Game Analysis](SPECIFICA_REAL_TIME_GAME_ANALYSIS.md) | Specifica funzionale/progettuale della futura analisi partita | Specifica; non descrive feature implementata |
 | [UI e condivisione CV](UI_E_CV_CONDIVISIONE.md) | Riferimento UI per la feature CV | Documento di supporto |
 | [Piano di refactoring documentale](PIANO_REFACTORING_DOCUMENTALE.md) | Inventario, criteri, decisioni e stato del refactoring mobile/backend | Attivo |
-| [Piano di pulizia coordinata FE/BE](PIANO_PULIZIA_COORDINATA_FE_BE.md) | Sequenza controllata per recupero algoritmi, dismissione analisi offline e pulizia dei moduli legacy | Fase 0 in corso; deployment Render su Validation-1.0 e commit verificati; nessuna modifica applicativa |
-| [Registro verifiche e interventi](REGISTRO_VERIFICHE_E_INTERVENTI.md) | Audit tecnici, discrepanze, decisioni aperte e verifiche da completare | Attivo |
+| [Piano di pulizia coordinata FE/BE](PIANO_PULIZIA_COORDINATA_FE_BE.md) | Sequenza controllata per recupero algoritmi, dismissione analisi offline e pulizia dei moduli legacy | Fase 0 in corso; pulizia offline FE avviata e contratti workout/training riallineati |
+| [Registro verifiche e interventi](REGISTRO_VERIFICHE_E_INTERVENTI.md) | Audit tecnici, discrepanze, decisioni aperte e verifiche da completare | Attivo |\n| [Audit funzionalità frontend](AUDIT_FUNZIONALITA_FRONTEND.md) | Navigazione dinamica per ruolo, schermate raggiungibili, contratti FE/BE e funzionalità non complete | Prima ricognizione statica; test mobile/Device da eseguire |
 | [Mappatura dipendenze analisi offline (backend)](https://github.com/robmir77/mvpiq-hoops-backend/blob/Validation-1.0/Documentazione/MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md) | Grafo pipeline offline, algoritmi, storage condiviso, dati e mismatch FE/BE | Prima mappa statica; verifiche globali/runtime/DB ancora aperte |
 
 ## Documentazione locale mantenuta
@@ -42,4 +42,4 @@ I seguenti file sono rimasti nei vecchi percorsi per compatibilità con link e r
 
 ## Stato
 
-La prima fase di migrazione documentale è completata. La pulizia coordinata FE/BE è in fase di audit (Fase 0); consultare il piano, la mappatura backend e il registro.
+La prima fase di migrazione documentale è completata. La pulizia coordinata FE/BE è in corso: consultare piano, audit funzionalità FE, mappatura backend e registro.

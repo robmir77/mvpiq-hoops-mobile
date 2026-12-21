@@ -1,0 +1,25 @@
+name: Mobile Tests
+
+on:
+  push:
+    branches:
+      - Validation-1.0
+  pull_request:
+    branches:
+      - Validation-1.0
+
+jobs:
+  jest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run Jest
+        run: npm test -- --runInBand
