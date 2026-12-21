@@ -4,6 +4,8 @@ import {
     Text, TextInput, TouchableOpacity, View,
 } from 'react-native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigation } from '@react-navigation/native'
+import { createConversation } from '@/features/messaging/api/messaging.api'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
 import {
@@ -44,6 +46,7 @@ function ActionButton({ label, onPress, secondary = false, danger = false, disab
 
 export default function FriendsScreen() {
     const auth = useContext(AuthContext)
+    const navigation = useNavigation<any>()
     const userId = auth?.user?.id ?? ''
     const queryClient = useQueryClient()
     const [tab, setTab] = useState<FriendsTab>('friends')
@@ -86,6 +89,21 @@ export default function FriendsScreen() {
         }
     }
 
+    const openChat = async (friend: FriendUser) => {
+        setBusyUserId(friend.id)
+        try {
+            const conversation = await createConversation({
+                title: displayName(friend),
+                participantIds: [userId, friend.id],
+            })
+            navigation.getParent()?.navigate('ChatScreen', { conversationId: conversation.id })
+        } catch (error: any) {
+            Alert.alert('Chat non disponibile', error?.message || 'Impossibile aprire la conversazione.')
+        } finally {
+            setBusyUserId(null)
+        }
+    }
+
     const confirm = (title: string, message: string, action: () => void) =>
         Alert.alert(title, message, [
             { text: 'Annulla', style: 'cancel' },
@@ -101,6 +119,7 @@ export default function FriendsScreen() {
                 {!!friend.bio && <Text style={styles.bio} numberOfLines={2}>{friend.bio}</Text>}
             </View>
             <View style={styles.actionsColumn}>
+                <ActionButton label="Messaggia" onPress={() => openChat(friend)} disabled={busyUserId === friend.id} />
                 <ActionButton label="Rimuovi" secondary onPress={() => confirm(
                     'Rimuovi amico', `Vuoi rimuovere ${displayName(friend)} dai tuoi amici?`,
                     () => runAction(friend.id, () => removeFriend(userId, friend.id), 'Amicizia rimossa.')
