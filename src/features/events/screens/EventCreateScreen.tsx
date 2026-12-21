@@ -40,7 +40,10 @@ export default function EventCreateScreen({ route, navigation }: any) {
     const [hasEndDate, setHasEndDate]         = useState(false)
     const [endsAt, setEndsAt]                 = useState(new Date(Date.now() + 7200_000))
     const [maxParticipants, setMaxParticipants] = useState('')
-    const [visibility, setVisibility]         = useState<EventVisibility>('PUBLIC')
+    const [entryFee, setEntryFee] = useState('')
+    const [prizeDescription, setPrizeDescription] = useState('')
+    const [allowWaitlist, setAllowWaitlist] = useState(true)
+    const [visibility, setVisibility         = useState<EventVisibility>('PUBLIC')
     const [locationId, setLocationId]         = useState<string | undefined>()
 
     // Date picker
@@ -67,6 +70,9 @@ export default function EventCreateScreen({ route, navigation }: any) {
                 setEndsAt(new Date(existingEvent.endsAt))
             }
             setMaxParticipants(existingEvent.maxParticipants?.toString() ?? '')
+            setEntryFee(existingEvent.entryFeeAmount?.toString() ?? '')
+            setPrizeDescription(existingEvent.prizeDescription ?? '')
+            setAllowWaitlist(existingEvent.allowWaitlist !== false)
             setVisibility(existingEvent.visibility)
             setLocationId(existingEvent.locationId)
         }
@@ -85,6 +91,10 @@ export default function EventCreateScreen({ route, navigation }: any) {
             startsAt: startsAt.toISOString(),
             endsAt: hasEndDate ? endsAt.toISOString() : undefined,
             maxParticipants: maxParticipants ? parseInt(maxParticipants, 10) : undefined,
+            entryFeeAmount: entryFee.trim() ? Number(entryFee.replace(',', '.')) : undefined,
+            entryFeeCurrency: 'EUR',
+            prizeDescription: prizeDescription.trim() || undefined,
+            allowWaitlist,
             visibility,
             locationId,
         }
@@ -228,6 +238,34 @@ export default function EventCreateScreen({ route, navigation }: any) {
                     onChangeText={v => setMaxParticipants(v.replace(/\D/g, ''))}
                     keyboardType="number-pad"
                 />
+
+                <Text style={styles.label}>Quota di partecipazione (€) · facoltativa</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="Es. 5,00"
+                    placeholderTextColor={colors.textSecondary}
+                    value={entryFee}
+                    onChangeText={setEntryFee}
+                    keyboardType="decimal-pad"
+                />
+
+                <Text style={styles.label}>Premi in palio · facoltativo</Text>
+                <TextInput
+                    style={[styles.input, styles.textArea]}
+                    placeholder="Descrivi eventuali premi o riconoscimenti..."
+                    placeholderTextColor={colors.textSecondary}
+                    value={prizeDescription}
+                    onChangeText={setPrizeDescription}
+                    multiline
+                />
+
+                <View style={styles.switchRow}>
+                    <View style={{ flex: 1 }}>
+                        <Text style={styles.label}>Consenti lista d’attesa</Text>
+                        <Text style={{ color: colors.textSecondary, fontSize: 11 }}>Quando i posti sono esauriti, gli altri possono accodarsi.</Text>
+                    </View>
+                    <Switch value={allowWaitlist} onValueChange={setAllowWaitlist} trackColor={{ false: colors.cardBorder, true: colors.primary }} thumbColor="#fff" />
+                </View>
 
                 {/* Visibilità */}
                 <Text style={styles.label}>Visibilità</Text>

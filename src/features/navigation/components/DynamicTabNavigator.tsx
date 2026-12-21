@@ -25,6 +25,7 @@ import OnlineUsersScreen from '@/features/users/screens/OnlineUsersScreen'
 import MessagingHomeScreen from '@/features/messaging/screens/MessagingHomeScreen'
 import RankingScreen from '@/features/ranking/screens/RankingScreen'
 import EventsNavigator from '@/features/events/navigation/EventsNavigator'
+import MediaScreen from '@/features/media/screens/MediaScreen'
 
 import ScoutingScreen from '@/features/scouting/screens/ScoutingScreen'
 import StatsScreen from '@/features/workouts/screens/StatsScreen'
@@ -52,7 +53,6 @@ const makePlaceholder = (label: string): React.FC => {
 const CreatorContentScreen     = makePlaceholder('Contenuti')
 const CreatorTemplatesScreen   = makePlaceholder('Template')
 const CreatorAnalyticsScreen   = makePlaceholder('Analytics')
-const MediaScreen              = makePlaceholder('Media')
 const LiveShotTrackingScreen   = makePlaceholder('Conteggio Live')
 const ComingSoonScreen         = makePlaceholder('Coming Soon')
 

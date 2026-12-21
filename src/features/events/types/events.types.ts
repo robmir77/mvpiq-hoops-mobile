@@ -1,7 +1,7 @@
 export type EventType = 'PICKUP' | 'TRAINING' | 'TOURNAMENT' | 'SOCIAL'
 export type EventStatus = 'DRAFT' | 'OPEN' | 'FULL' | 'CANCELLED' | 'COMPLETED'
 export type EventVisibility = 'PUBLIC' | 'FRIENDS' | 'PRIVATE'
-export type RsvpStatus = 'INVITED' | 'GOING' | 'MAYBE' | 'NOT_GOING'
+export type RsvpStatus = 'INVITED' | 'GOING' | 'MAYBE' | 'NOT_GOING' | 'WAITLISTED'
 
 export type EventLocation = {
     id: string
@@ -37,6 +37,12 @@ export type Event = {
     startsAt: string
     endsAt?: string
     maxParticipants?: number
+    entryFeeAmount?: number
+    entryFeeCurrency?: string
+    prizeDescription?: string
+    allowWaitlist?: boolean
+    waitlistCount?: number
+    conversationId?: string
     status: EventStatus
     visibility: EventVisibility
     locationId?: string
@@ -55,6 +61,10 @@ export type CreateEventPayload = {
     startsAt: string
     endsAt?: string
     maxParticipants?: number
+    entryFeeAmount?: number
+    entryFeeCurrency?: string
+    prizeDescription?: string
+    allowWaitlist?: boolean
     status?: EventStatus
     visibility?: EventVisibility
     locationId?: string

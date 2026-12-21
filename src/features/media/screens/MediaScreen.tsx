@@ -1,0 +1,125 @@
+import React, { useContext, useState } from 'react'
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, ActivityIndicator, RefreshControl, Linking, Alert } from 'react-native'
+import * as ImagePicker from 'expo-image-picker'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { AuthContext } from '@/features/auth/context/AuthContext'
+import { colors } from '@/shared/theme/colors'
+import { globalStyles } from '@/shared/theme/globalStyles'
+import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { deleteMedia, fetchMyMedia, MediaAsset, uploadMediaVideo } from '../api/media.api'
+
+export default function MediaScreen() {
+    const userId = useContext(AuthContext)?.user?.id ?? ''
+    const qc = useQueryClient()
+    const { alert, showError, showSuccess } = useCustomAlert()
+    const [title, setTitle] = useState('')
+    const [description, setDescription] = useState('')
+    const [visibility, setVisibility] = useState<'PRIVATE' | 'PUBLIC' | 'FRIENDS'>('PRIVATE')
+    const mediaQuery = useQuery({ queryKey: ['my-media', userId], queryFn: () => fetchMyMedia(userId), enabled: !!userId })
+    const uploadMutation = useMutation({
+        mutationFn: (asset: { uri: string; fileName?: string | null; mimeType?: string | null }) =>
+            uploadMediaVideo(userId, asset, title.trim() || asset.fileName || 'Video allenamento', description.trim(), visibility),
+        onSuccess: () => { qc.invalidateQueries({ queryKey: ['my-media', userId] }); setTitle(''); setDescription(''); showSuccess('Video caricato', 'Il contenuto è stato aggiunto alla tua raccolta.') },
+        onError: (e: any) => showError('Upload non riuscito', e?.response?.data?.message || e.message || 'Errore durante il caricamento'),
+    })
+    const deleteMutation = useMutation({
+        mutationFn: (id: string) => deleteMedia(userId, id),
+        onSuccess: () => qc.invalidateQueries({ queryKey: ['my-media', userId] }),
+        onError: (e: any) => showError('Errore', e?.response?.data?.message || 'Impossibile eliminare il video'),
+    })
+
+    const chooseVideo = async () => {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+        if (!permission.granted) { showError('Permesso necessario', 'Consenti l’accesso alla libreria per selezionare un video.'); return }
+        const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'] as any, allowsEditing: false, videoMaxDuration: 60, quality: 1 })
+        if (result.canceled || !result.assets?.[0]) return
+        const asset = result.assets[0]
+        if (asset.fileSize && asset.fileSize > 10 * 1024 * 1024) {
+            showError('Video troppo grande', 'Per questa versione il limite di caricamento è 10 MB.')
+            return
+        }
+        uploadMutation.mutate({ uri: asset.uri, fileName: asset.fileName, mimeType: asset.mimeType })
+    }
+
+    const confirmDelete = (item: MediaAsset) => Alert.alert('Elimina video', 'Vuoi eliminare definitivamente questo video?', [
+        { text: 'Annulla', style: 'cancel' },
+        { text: 'Elimina', style: 'destructive', onPress: () => deleteMutation.mutate(item.id) },
+    ])
+
+    const renderItem = ({ item }: { item: MediaAsset }) => (
+        <View style={styles.card}>
+            <View style={styles.videoIcon}><Text style={{ fontSize: 28 }}>▶</Text></View>
+            <View style={{ flex: 1 }}>
+                <Text style={styles.itemTitle}>{item.title || 'Video allenamento'}</Text>
+                {!!item.description && <Text style={styles.itemDescription}>{item.description}</Text>}
+                <Text style={styles.itemMeta}>{item.visibility || 'PRIVATE'} · {item.createdAt ? new Date(item.createdAt).toLocaleDateString('it-IT') : 'Caricato'}</Text>
+                <View style={styles.actions}>
+                    <TouchableOpacity onPress={() => Linking.openURL(item.storageUrl)}><Text style={styles.action}>Apri video</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => confirmDelete(item)} disabled={deleteMutation.isPending}><Text style={[styles.action, { color: '#ef4444' }]}>Elimina</Text></TouchableOpacity>
+                </View>
+            </View>
+        </View>
+    )
+
+    return (
+        <View style={globalStyles.container}>
+            <CustomAlert {...alert} />
+            <FlatList
+                data={mediaQuery.data || []}
+                keyExtractor={item => item.id}
+                renderItem={renderItem}
+                contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+                refreshControl={<RefreshControl refreshing={mediaQuery.isRefetching} onRefresh={() => mediaQuery.refetch()} tintColor={colors.primary} />}
+                ListHeaderComponent={
+                    <View>
+                        <Text style={styles.heading}>Media</Text>
+                        <Text style={styles.subtitle}>Raccogli i video delle tue sessioni e condividi i progressi.</Text>
+                        <View style={styles.uploadPanel}>
+                            <Text style={styles.panelTitle}>Carica un video</Text>
+                            <TextInput style={styles.input} placeholder="Titolo del video" placeholderTextColor={colors.textSecondary} value={title} onChangeText={setTitle} />
+                            <TextInput style={[styles.input, { minHeight: 70 }]} placeholder="Descrizione (facoltativa)" placeholderTextColor={colors.textSecondary} value={description} onChangeText={setDescription} multiline />
+                            <View style={styles.visibilityRow}>
+                                {(['PRIVATE', 'FRIENDS', 'PUBLIC'] as const).map(v => (
+                                    <TouchableOpacity key={v} onPress={() => setVisibility(v)} style={[styles.visibilityChip, visibility === v && styles.visibilityChipActive]}>
+                                        <Text style={[styles.visibilityText, visibility === v && { color: '#fff' }]}>{v === 'PRIVATE' ? 'Privato' : v === 'FRIENDS' ? 'Amici' : 'Pubblico'}</Text>
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
+                            <TouchableOpacity style={styles.uploadButton} onPress={chooseVideo} disabled={uploadMutation.isPending}>
+                                {uploadMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.uploadButtonText}>＋ Seleziona e carica video</Text>}
+                            </TouchableOpacity>
+                            <Text style={styles.limit}>Solo video · massimo 60 secondi e 10 MB per caricamento.</Text>
+                        </View>
+                        <Text style={styles.sectionTitle}>I miei contenuti</Text>
+                        {mediaQuery.isLoading && <ActivityIndicator color={colors.primary} />}
+                    </View>
+                }
+                ListEmptyComponent={!mediaQuery.isLoading ? <Text style={styles.empty}>Non hai ancora caricato video.</Text> : null}
+            />
+        </View>
+    )
+}
+
+const styles = StyleSheet.create({
+    heading: { color: colors.textPrimary, fontSize: 25, fontWeight: '800', marginBottom: 4 },
+    subtitle: { color: colors.textSecondary, fontSize: 13, marginBottom: 16 },
+    uploadPanel: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 14, padding: 14, marginBottom: 20 },
+    panelTitle: { color: colors.textPrimary, fontSize: 16, fontWeight: '700', marginBottom: 10 },
+    input: { backgroundColor: colors.background, borderColor: colors.cardBorder, borderWidth: 1, borderRadius: 9, padding: 11, color: colors.textPrimary, marginBottom: 9 },
+    visibilityRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+    visibilityChip: { flex: 1, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 8, padding: 8, alignItems: 'center' },
+    visibilityChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    visibilityText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+    uploadButton: { backgroundColor: colors.primary, borderRadius: 10, padding: 13, alignItems: 'center' },
+    uploadButtonText: { color: '#fff', fontWeight: '700' },
+    limit: { color: colors.textSecondary, fontSize: 11, marginTop: 8 },
+    sectionTitle: { color: colors.textPrimary, fontSize: 17, fontWeight: '700', marginBottom: 10 },
+    card: { flexDirection: 'row', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 12, padding: 12, marginBottom: 10, gap: 12 },
+    videoIcon: { width: 58, height: 58, borderRadius: 10, backgroundColor: '#1a2540', alignItems: 'center', justifyContent: 'center' },
+    itemTitle: { color: colors.textPrimary, fontSize: 15, fontWeight: '700' },
+    itemDescription: { color: colors.textSecondary, fontSize: 12, marginTop: 3 },
+    itemMeta: { color: colors.textSecondary, fontSize: 11, marginTop: 5 },
+    actions: { flexDirection: 'row', gap: 18, marginTop: 9 },
+    action: { color: colors.primary, fontWeight: '700', fontSize: 12 },
+    empty: { color: colors.textSecondary, textAlign: 'center', paddingVertical: 25 },
+})

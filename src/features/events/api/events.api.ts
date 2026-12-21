@@ -173,6 +173,18 @@ export const fetchParticipants = async (
     }
 }
 
+export const inviteUserToEvent = async (creatorId: string, eventId: string, targetUserId: string): Promise<EventParticipant> => {
+    try {
+        const response = await apiClient.post<EventParticipant>(
+            `/events/${eventId}/invite?creatorId=${creatorId}`,
+            targetUserId
+        )
+        return response.data
+    } catch (error: any) {
+        throw new Error(error?.response?.data?.message || 'Errore invio invito')
+    }
+}
+
 // ─── LOCATION ────────────────────────────────────────────────────────────────
 
 /**

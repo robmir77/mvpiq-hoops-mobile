@@ -1,7 +1,7 @@
 import React, { useContext, useState } from 'react'
 import {
     View, Text, StyleSheet, ScrollView, TouchableOpacity,
-    ActivityIndicator, Alert,
+    ActivityIndicator, TextInput,
 } from 'react-native'
 import { colors } from '@/shared/theme/colors'
 import { globalStyles } from '@/shared/theme/globalStyles'
@@ -9,12 +9,15 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { useEvent, useJoinEvent, useLeaveEvent, useDeleteEvent, useUpdateRsvp } from '../hooks/useEvents'
 import { RsvpStatus, EventParticipant } from '../types/events.types'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { inviteUserToEvent } from '../api/events.api'
+import apiClient from '@/shared/api/apiClient'
 
 const RSVP_LABELS: Record<RsvpStatus, string> = {
     GOING: '✅ Ci vado',
     MAYBE: '🤔 Forse',
     NOT_GOING: '❌ Non vengo',
     INVITED: '📩 Invitato',
+    WAITLISTED: '⏳ Lista d’attesa',
 }
 
 function ParticipantRow({ p }: { p: EventParticipant }) {
@@ -46,6 +49,10 @@ export default function EventDetailScreen({ route, navigation }: any) {
     const { alert, showWarning, showError, showSuccess } = useCustomAlert()
 
     const [rsvpLoading, setRsvpLoading] = useState(false)
+    const [inviteQuery, setInviteQuery] = useState('')
+    const [inviteResults, setInviteResults] = useState<any[]>([])
+    const [inviteLoading, setInviteLoading] = useState(false)
+    const [inviteSendingId, setInviteSendingId] = useState<string | null>(null)
 
     if (isLoading) {
         return (
@@ -66,7 +73,7 @@ export default function EventDetailScreen({ route, navigation }: any) {
     const isCreator = event.creatorId === userId
     const myParticipation = event.participants?.find(p => p.userId === userId)
     const isParticipant = !!myParticipation
-    const canJoin = !isParticipant && event.status === 'OPEN'
+    const canJoin = !isParticipant && (event.status === 'OPEN' || (event.status === 'FULL' && event.allowWaitlist !== false))
 
     const startDate = new Date(event.startsAt)
     const dateLabel = startDate.toLocaleDateString('it-IT', {
@@ -76,8 +83,8 @@ export default function EventDetailScreen({ route, navigation }: any) {
 
     const handleJoin = async () => {
         try {
-            await joinMutation.mutateAsync(eventId)
-            showSuccess('Iscritto!', 'Sei stato aggiunto all\'evento.')
+            const result = await joinMutation.mutateAsync(eventId)
+            showSuccess(result.rsvpStatus === 'WAITLISTED' ? 'In lista d’attesa' : 'Iscritto!', result.rsvpStatus === 'WAITLISTED' ? 'Ti avviseremo quando si libererà un posto.' : 'Sei stato aggiunto all\'evento.')
         } catch (e: any) {
             showError('Errore', e.message)
         }
@@ -111,6 +118,35 @@ export default function EventDetailScreen({ route, navigation }: any) {
             }
         )
     }
+
+    const handleSearchInvitees = async () => {
+        if (inviteQuery.trim().length < 2) {
+            showWarning('Ricerca', 'Inserisci almeno 2 caratteri per cercare un utente.');
+            return;
+        }
+        setInviteLoading(true);
+        try {
+            const response = await apiClient.get(`/users/search?q=${encodeURIComponent(inviteQuery.trim())}`);
+            setInviteResults((response.data ?? []).filter((u: any) => u.id !== userId && !event.participants?.some(p => p.userId === u.id)));
+        } catch (e: any) {
+            showError('Errore', e?.response?.data?.message || 'Ricerca utenti non disponibile.');
+        } finally {
+            setInviteLoading(false);
+        }
+    };
+
+    const handleInvite = async (targetUserId: string) => {
+        setInviteSendingId(targetUserId);
+        try {
+            await inviteUserToEvent(userId, eventId, targetUserId);
+            setInviteResults(items => items.filter(u => u.id !== targetUserId));
+            showSuccess('Invito inviato', 'L’utente riceverà un messaggio e una notifica push.');
+        } catch (e: any) {
+            showError('Errore', e.message || 'Impossibile inviare l’invito.');
+        } finally {
+            setInviteSendingId(null);
+        }
+    };
 
     const handleRsvp = async (status: RsvpStatus) => {
         setRsvpLoading(true)
@@ -167,6 +203,19 @@ export default function EventDetailScreen({ route, navigation }: any) {
                     </View>
                 )}
 
+                {event.entryFeeAmount != null && event.entryFeeAmount > 0 && (
+                    <View style={styles.infoBox}>
+                        <Text style={styles.infoLabel}>💶 Quota di partecipazione</Text>
+                        <Text style={styles.infoValue}>{event.entryFeeAmount.toFixed(2)} {event.entryFeeCurrency || 'EUR'} · da concordare tra i partecipanti</Text>
+                    </View>
+                )}
+                {event.prizeDescription ? (
+                    <View style={styles.infoBox}>
+                        <Text style={styles.infoLabel}>🏆 Premi in palio</Text>
+                        <Text style={styles.infoValue}>{event.prizeDescription}</Text>
+                    </View>
+                ) : null}
+
                 {/* Partecipanti */}
                 <View style={styles.infoBox}>
                     <Text style={styles.infoLabel}>👥 Partecipanti</Text>
@@ -195,7 +244,7 @@ export default function EventDetailScreen({ route, navigation }: any) {
                                 activeOpacity={0.8}
                             >
                                 <Text style={styles.joinButtonText}>
-                                    {joinMutation.isPending ? 'Iscrizione...' : '✅ Partecipo'}
+                                    {joinMutation.isPending ? 'Iscrizione...' : event.status === 'FULL' ? '⏳ Accodati' : '✅ Partecipo'}
                                 </Text>
                             </TouchableOpacity>
                         )}
@@ -272,11 +321,44 @@ export default function EventDetailScreen({ route, navigation }: any) {
                     </View>
                 )}
 
+                {/* Lista d'attesa */}
+                {event.participants?.some(p => p.rsvpStatus === 'WAITLISTED') && (
+                    <View style={styles.participantsSection}>
+                        <Text style={styles.sectionTitle}>Lista d’attesa ({event.waitlistCount ?? event.participants?.filter(p => p.rsvpStatus === 'WAITLISTED').length})</Text>
+                        {event.participants?.filter(p => p.rsvpStatus === 'WAITLISTED').map(p => <ParticipantRow key={p.id} p={p} />)}
+                    </View>
+                )}
+
                 {/* Lista altri (maybe / invited) */}
                 {otherParticipants.length > 0 && (
                     <View style={styles.participantsSection}>
                         <Text style={styles.sectionTitle}>In attesa ({otherParticipants.length})</Text>
                         {otherParticipants.map(p => <ParticipantRow key={p.id} p={p} />)}
+                    </View>
+                )}
+
+                {isCreator && (
+                    <View style={styles.participantsSection}>
+                        <Text style={styles.sectionTitle}>Invita amici</Text>
+                        <TextInput
+                            style={styles.inviteInput}
+                            placeholder="Cerca per nome o username..."
+                            placeholderTextColor={colors.textSecondary}
+                            value={inviteQuery}
+                            onChangeText={setInviteQuery}
+                            autoCapitalize="none"
+                        />
+                        <TouchableOpacity style={styles.inviteSearchButton} onPress={handleSearchInvitees} disabled={inviteLoading}>
+                            <Text style={styles.inviteSearchText}>{inviteLoading ? 'Ricerca...' : 'Cerca utenti'}</Text>
+                        </TouchableOpacity>
+                        {inviteResults.map(user => (
+                            <View key={user.id} style={styles.inviteResultRow}>
+                                <Text style={styles.participantName}>{user.displayName || user.username}</Text>
+                                <TouchableOpacity style={styles.inviteButton} onPress={() => handleInvite(user.id)} disabled={inviteSendingId === user.id}>
+                                    <Text style={styles.inviteButtonText}>{inviteSendingId === user.id ? 'Invio...' : 'Invita'}</Text>
+                                </TouchableOpacity>
+                            </View>
+                        ))}
                     </View>
                 )}
 
@@ -452,6 +534,12 @@ const styles = StyleSheet.create({
         color: colors.textPrimary,
         marginBottom: 10,
     },
+    inviteInput: { backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.cardBorder, color: colors.textPrimary, padding: 12, marginBottom: 8 },
+    inviteSearchButton: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.primary, borderRadius: 10, padding: 10, alignItems: 'center', marginBottom: 8 },
+    inviteSearchText: { color: colors.primary, fontWeight: '700' },
+    inviteResultRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 10, padding: 10, marginBottom: 6 },
+    inviteButton: { backgroundColor: colors.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7 },
+    inviteButtonText: { color: '#fff', fontWeight: '700' },
     participantRow: {
         flexDirection: 'row',
         alignItems: 'center',
