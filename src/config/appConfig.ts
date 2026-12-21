@@ -1,4 +1,4 @@
-export const API_BASE_URL = 'https://mvpiq-hoops-backend-1.onrender.com';
+export const API_BASE_URL = 'https://mvpiq-hoops-backend.onrender.com';
 
 // YOLO Detection Confidence Thresholds
 export const YOLO_CONFIG = {
