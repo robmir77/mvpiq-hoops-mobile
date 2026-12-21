@@ -158,7 +158,7 @@ La pulizia è conclusa solo quando:
 |---|---|
 | Audit API e call-site statico | Completato nelle tranche registrate nel registro |
 | Piano coordinato FE/BE | **Fase 0 avviata; audit statico backend e prima mappa FE/BE documentati** |
-| Mappa dipendenze pipeline offline | Mappa statica approfondita documentata; F0-01 parziale, F0-02 mappatura principale verificata, F0-03 bloccata su accesso DB/storage, F0-04 parziale su consumer esterni |
+| Mappa dipendenze pipeline offline | Mappa statica approfondita documentata; F0-01 parziale, F0-02 mappatura principale verificata, F0-03 Neon verificato (dati offline presenti), Supabase Storage bloccato perché progetto MVPIQ INACTIVE, F0-04 parziale su consumer esterni |
 | Validazione formule e coordinate parabola/metriche | Da completare |
 | Porting algoritmi FE selezionati | Non iniziato |
 | Dismissione FE/BE offline | Non iniziata |
@@ -166,3 +166,14 @@ La pulizia è conclusa solo quando:
 | Test finali runtime/device | Da eseguire |
 
 **Nota di autorizzazione:** questo documento pianifica il lavoro. Non autorizza automaticamente modifiche al codice, cancellazioni di file o endpoint, modifiche DB o migrazioni distruttive. La Fase 0 è in corso: la mappa statica e l'esito delle quattro verifiche sono documentati in [MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md](https://github.com/robmir77/mvpiq-hoops-backend/blob/Validation-1.0/Documentazione/MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md) e nel [registro verifiche](REGISTRO_VERIFICHE_E_INTERVENTI.md). Restano aperte la scansione locale globale, l'ispezione read-only di Neon/Supabase e la verifica dei consumer esterni/deploy.
+
+
+### Aggiornamento F0-03 — 21 dicembre 2026
+
+L'ispezione read-only del database Neon è stata eseguita sul progetto WillPlayIQ, branch production, database neondb. Il database contiene 31 sessioni offline, 1.345 frame, 26 risultati e 5 tipi; analysis_job è vuota. Tutte le sessioni risultano UPLOADED e senza processed_at, pur essendoci risultati associati: la discrepanza deve essere chiarita prima di rimuovere o archiviare dati.
+
+La tabella media_assets contiene 23 record ed è collegata anche a esercizi, messaggi, feed ufficiale e CV highlights: è condivisa e va preservata. Le tabelle workout restano separate.
+
+Il progetto Supabase MVPIQ è stato individuato ma risulta INACTIVE; non è stato riattivato. Bucket, oggetti e policy non sono verificati. Per completare F0-03 occorre autorizzazione esplicita alla riattivazione del progetto, che può comportare consumo/costi. L'ispezione Neon ha risvegliato il branch precedentemente archiviato e il compute può generare consumo.
+
+**Stato Fase 0:** F0-03 è parzialmente completata (Neon sì, Supabase Storage no). F0-01 e F0-04 restano parziali. Nessuna modifica applicativa, DDL/DML, cancellazione o migrazione è stata eseguita.
