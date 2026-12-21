@@ -179,6 +179,10 @@ Il progetto Supabase MVPIQ è stato individuato ma risulta INACTIVE; non è stat
 **Stato Fase 0:** F0-03 è parzialmente completata (Neon sì, Supabase Storage no). F0-01 e F0-04 restano parziali. Nessuna modifica applicativa, DDL/DML, cancellazione o migrazione è stata eseguita.
 
 
-### Aggiornamento F0-04 — backend deployato su Render
+### Aggiornamento F0-04 — deployment Render verificato dalla dashboard
 
-L'utente conferma che il backend MVPiQ Hoops è attualmente in esecuzione su Render e indica https://mvpiq-hoops-backend-1.onrender.com/. Il deployment entra nel perimetro di audit. L'URL non è stato verificabile dal runtime web/HTTP di questa sessione (errore di accessibilità/DNS del runtime, non prova di servizio down). F0-04 resta parziale finché non vengono verificati in Render il commit/branch deployato, le route e i log di utilizzo, gli eventuali worker/cron e il collegamento al database; vanno inoltre controllati i base URL nelle build mobile distribuite e negli altri client. Prima di dismettere /api/analysis/* verificare l'uso dai log; /api/videos/* contiene anche funzionalità media condivise da preservare.
+L'utente ha modificato la sorgente di build del servizio Render `mvpiq-hoops-backend-1` dal branch `main` a `Validation-1.0`. La dashboard mostra l'ultimo deployment con stato completato (indicatore verde), trigger `Branch updated`, durata 3m 39s e commit `1ccac670d4bc3eed6c48cb12883d132c8f44cfcd` (`docs: record Render deployment for external consumer audit`). Lo SHA completo fornito dall'utente coincide con il commit registrato nel repository backend su `Validation-1.0`.
+
+Questa evidenza conferma che Render ha eseguito il deployment del commit indicato dopo il cambio branch. Non certifica da sola la salute runtime di tutte le route, il collegamento effettivo al database, l'uso delle API o l'assenza di consumer esterni. F0-04 resta quindi parziale: restano da verificare log runtime/accesso, route `/api/analysis/*`, distinzione delle route media condivise `/api/videos/*`, eventuali worker/cron, binding DB e base URL delle build mobile distribuite/degli altri client. Nessun environment secret va copiato nella documentazione.
+
+Il deployment Render va considerato ambiente operativo del branch `Validation-1.0`; non sono state modificate variabili d'ambiente, database, codice applicativo o configurazioni ulteriori.
