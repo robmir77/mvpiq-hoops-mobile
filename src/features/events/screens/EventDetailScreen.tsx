@@ -42,7 +42,7 @@ export default function EventDetailScreen({ route, navigation }: any) {
     const auth = useContext(AuthContext)
     const userId = auth?.user?.id ?? ''
 
-    const { data: event, isLoading, isError } = useEvent(eventId)
+    const { data: event, isLoading, isError } = useEvent(eventId, userId)
     const joinMutation = useJoinEvent(userId)
     const leaveMutation = useLeaveEvent(userId)
     const deleteMutation = useDeleteEvent(userId)
@@ -154,7 +154,9 @@ export default function EventDetailScreen({ route, navigation }: any) {
     const handleRsvp = async (status: RsvpStatus) => {
         setRsvpLoading(true)
         try {
-            await updateRsvpMutation.mutateAsync(status)
+            const result = await updateRsvpMutation.mutateAsync(status)
+            if (result.rsvpStatus === 'WAITLISTED') showSuccess('In lista d’attesa', 'Ti avviseremo quando si libererà un posto.')
+            else if (status === 'GOING') showSuccess('Presenza confermata', 'Sei tra i partecipanti confermati.')
         } catch (e: any) {
             showError('Errore', e.message)
         } finally {

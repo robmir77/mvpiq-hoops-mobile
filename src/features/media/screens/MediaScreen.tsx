@@ -79,9 +79,9 @@ export default function MediaScreen() {
                             <TextInput style={styles.input} placeholder="Titolo del video" placeholderTextColor={colors.textSecondary} value={title} onChangeText={setTitle} />
                             <TextInput style={[styles.input, { minHeight: 70 }]} placeholder="Descrizione (facoltativa)" placeholderTextColor={colors.textSecondary} value={description} onChangeText={setDescription} multiline />
                             <View style={styles.visibilityRow}>
-                                {(['PRIVATE', 'FRIENDS', 'PUBLIC'] as const).map(v => (
+                                {(['PRIVATE', 'PUBLIC'] as const).map(v => (
                                     <TouchableOpacity key={v} onPress={() => setVisibility(v)} style={[styles.visibilityChip, visibility === v && styles.visibilityChipActive]}>
-                                        <Text style={[styles.visibilityText, visibility === v && { color: '#fff' }]}>{v === 'PRIVATE' ? 'Privato' : v === 'FRIENDS' ? 'Amici' : 'Pubblico'}</Text>
+                                        <Text style={[styles.visibilityText, visibility === v && { color: '#fff' }]}>{v === 'PRIVATE' ? 'Privato' : 'Pubblico'}</Text>
                                     </TouchableOpacity>
                                 ))}
                             </View>

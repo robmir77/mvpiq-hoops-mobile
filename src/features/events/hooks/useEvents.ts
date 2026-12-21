@@ -25,10 +25,10 @@ export const useUpcomingEvents = (type?: string) =>
         refetchOnWindowFocus: false,
     })
 
-export const useEvent = (eventId: string) =>
+export const useEvent = (eventId: string, userId?: string) =>
     useQuery({
-        queryKey: ['events', eventId],
-        queryFn: () => fetchEvent(eventId),
+        queryKey: ['events', eventId, userId],
+        queryFn: () => fetchEvent(eventId, userId),
         enabled: !!eventId,
         retry: 1,
         refetchOnWindowFocus: false,

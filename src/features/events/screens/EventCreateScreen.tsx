@@ -20,7 +20,6 @@ const EVENT_TYPES: { value: EventType; label: string; emoji: string }[] = [
 
 const VISIBILITY_OPTIONS: { value: EventVisibility; label: string; desc: string }[] = [
     { value: 'PUBLIC',  label: 'Pubblico',  desc: 'Visibile a tutti' },
-    { value: 'FRIENDS', label: 'Amici',     desc: 'Solo chi segui' },
     { value: 'PRIVATE', label: 'Privato',   desc: 'Solo invitati' },
 ]
 
@@ -55,7 +54,7 @@ export default function EventCreateScreen({ route, navigation }: any) {
 
     // Locations
     const { data: locations = [] } = useLocations()
-    const { data: existingEvent }  = useEvent(editEventId ?? '')
+    const { data: existingEvent }  = useEvent(editEventId ?? '', userId)
 
     // Mutations
     const createMutation = useCreateEvent(userId)
