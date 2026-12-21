@@ -43,3 +43,6 @@ I seguenti file sono rimasti nei vecchi percorsi per compatibilità con link e r
 ## Stato
 
 La prima fase di migrazione documentale è completata. La pulizia coordinata FE/BE è in corso: consultare piano, audit funzionalità FE, mappatura backend e registro.
+
+
+- [Tabellone partita e workout manuale](NUOVE_FUNZIONALITA_TABELLONE_WORKOUT_MANUALE.md) — prima implementazione FE/BE, funzionalità e verifiche ancora aperte.
