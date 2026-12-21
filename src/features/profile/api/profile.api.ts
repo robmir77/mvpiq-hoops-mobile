@@ -310,9 +310,9 @@ export const getPlayerRankings = async (
 // Athlete Management - Alternative Endpoints (dal backend)
 export const getAllAthletes = async (): Promise<Player[]> => {
     try {
-        const response = await apiClient.get<{ data: Player[] }>('/athletes')
+        const response = await apiClient.get<Player[]>('/athletes')
 
-        return response.data.data
+        return response.data
     } catch (error: any) {
         console.error(
             'Errore caricamento tutti gli atleti:',
@@ -329,9 +329,9 @@ export const getAthleteById = async (
     id: string
 ): Promise<Player> => {
     try {
-        const response = await apiClient.get<{ data: Player }>(`/athlet/${id}`)
+        const response = await apiClient.get<Player>(`/athlet/${id}`)
 
-        return response.data.data
+        return response.data
     } catch (error: any) {
         console.error(
             'Errore caricamento atleta:',
@@ -348,11 +348,11 @@ export const getAthleteByUserId = async (
     userId: string
 ): Promise<Player> => {
     try {
-        const response = await apiClient.get<{ data: Player }>(
+        const response = await apiClient.get<Player>(
             `/athlet/user/${userId}`
         )
 
-        return response.data.data
+        return response.data
     } catch (error: any) {
         console.error(
             'Errore caricamento atleta per user ID:',
