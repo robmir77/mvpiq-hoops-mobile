@@ -18,7 +18,7 @@ export type MediaAsset = {
 }
 
 export async function fetchMyMedia(userId: string): Promise<MediaAsset[]> {
-    const response = await apiClient.get<MediaAsset[]>(`/videos/${userId}`)
+    const response = await apiClient.get<MediaAsset[]>(`/videos/${userId}?requesterId=${userId}`)
     return response.data
 }
 

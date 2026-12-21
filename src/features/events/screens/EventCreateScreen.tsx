@@ -84,6 +84,16 @@ export default function EventCreateScreen({ route, navigation }: any) {
             return
         }
 
+        const feeValue = entryFee.trim() ? Number(entryFee.replace(',', '.')) : undefined
+        if (feeValue !== undefined && (!Number.isFinite(feeValue) || feeValue < 0)) {
+            showError('Quota non valida', 'Inserisci un importo valido maggiore o uguale a zero.')
+            return
+        }
+        if (maxParticipants.trim() && parseInt(maxParticipants, 10) < 1) {
+            showError('Posti non validi', 'Il numero massimo di partecipanti deve essere almeno 1.')
+            return
+        }
+
         const payload: CreateEventPayload = {
             type,
             title: title.trim(),
@@ -91,7 +101,7 @@ export default function EventCreateScreen({ route, navigation }: any) {
             startsAt: startsAt.toISOString(),
             endsAt: hasEndDate ? endsAt.toISOString() : undefined,
             maxParticipants: maxParticipants ? parseInt(maxParticipants, 10) : undefined,
-            entryFeeAmount: entryFee.trim() ? Number(entryFee.replace(',', '.')) : undefined,
+            entryFeeAmount: feeValue,
             entryFeeCurrency: 'EUR',
             prizeDescription: prizeDescription.trim() || undefined,
             allowWaitlist,

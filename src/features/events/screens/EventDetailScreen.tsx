@@ -1,4 +1,5 @@
 import React, { useContext, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import {
     View, Text, StyleSheet, ScrollView, TouchableOpacity,
     ActivityIndicator, TextInput,
@@ -47,6 +48,7 @@ export default function EventDetailScreen({ route, navigation }: any) {
     const deleteMutation = useDeleteEvent(userId)
     const updateRsvpMutation = useUpdateRsvp(userId, eventId)
     const { alert, showWarning, showError, showSuccess } = useCustomAlert()
+    const queryClient = useQueryClient()
 
     const [rsvpLoading, setRsvpLoading] = useState(false)
     const [inviteQuery, setInviteQuery] = useState('')
@@ -139,6 +141,7 @@ export default function EventDetailScreen({ route, navigation }: any) {
         setInviteSendingId(targetUserId);
         try {
             await inviteUserToEvent(userId, eventId, targetUserId);
+            await queryClient.invalidateQueries({ queryKey: ['events', eventId] });
             setInviteResults(items => items.filter(u => u.id !== targetUserId));
             showSuccess('Invito inviato', 'L’utente riceverà un messaggio e una notifica push.');
         } catch (e: any) {
@@ -160,7 +163,7 @@ export default function EventDetailScreen({ route, navigation }: any) {
     }
 
     const goingParticipants = event.participants?.filter(p => p.rsvpStatus === 'GOING') ?? []
-    const otherParticipants = event.participants?.filter(p => p.rsvpStatus !== 'GOING') ?? []
+    const otherParticipants = event.participants?.filter(p => p.rsvpStatus !== 'GOING' && p.rsvpStatus !== 'WAITLISTED') ?? []
 
     return (
         <View style={globalStyles.container}>
