@@ -137,3 +137,27 @@ Il FE non è ancora un prodotto con tutte le sezioni attive complete. I moduli p
 - Workout manuale: sessione `MANUAL`, tiri da 2/3, percentuali per tipologia e complessive, annullamento ultimo tiro e storico.
 - Helper di calcolo percentuali e test unitari aggiunti.
 - Stato: implementazione iniziale presente su `Validation-1.0`; typecheck, Jest completo, build e device test ancora da eseguire. Il dettaglio storico delle percentuali per valore tiro e la correzione diretta di ogni campo del tabellone restano da completare/validare.
+
+## Tabellone partita e workout manuale — aggiornamento 21 dicembre 2026
+
+### Tabellone partita
+- Nuova schermata registrata nel navigator workout e collegata al menu di ingresso Allenamenti.
+- Creazione, storico e riapertura delle partite.
+- Gestione punteggi +2/+3 e correzione decrementale; modifica diretta dei nomi squadra e dei punteggi.
+- Gestione dei falli per squadra e per ciascuno dei quattro periodi.
+- Cronometro start/stop; il countdown FE usa il timestamp di avvio persistito, così recupera il tempo trascorso anche dopo sospensione dell'app.
+- La modifica del tempo residuo è disponibile a cronometro fermo.
+
+### Workout manuale
+- Creazione di sessioni `MANUAL` senza camera o calibrazione.
+- Registrazione di tiri realizzati/mancati separati per valore 2/3 e calcolo delle percentuali per categoria e complessive.
+- Annullamento ultimo tiro via API DELETE, consentito dal BE solo su sessioni manuali.
+- Recupero della sessione manuale ancora attiva alla riapertura, con caricamento degli eventi già persistiti.
+- Se risulta attiva una sessione CAMERA, il FE avvisa e non tenta di aprire una seconda sessione.
+- Storico con dettaglio tentativi, canestri e percentuali per tiri da 2 e da 3.
+
+### Test e verifica
+- Aggiunti test per l'helper `calculateManualShotStats` (sessione vuota e percentuali distinte).
+- Aggiornato workflow GitHub Actions: esegue `npx tsc --noEmit` e Jest.
+- Commit FE `14125e8cf92c7e5beff4e4634f2422677b5510fc`: TypeScript strict check e suite Jest superati, run `50895383110`.
+- Build Android e test su Samsung non ancora eseguiti; i contratti REST non sono ancora collaudati end-to-end con backend live e database aggiornato.
