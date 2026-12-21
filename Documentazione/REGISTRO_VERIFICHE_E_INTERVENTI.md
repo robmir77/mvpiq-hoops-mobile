@@ -680,11 +680,13 @@ La Fase 0 resta **aperta**: Neon è stato verificato in sola lettura, ma Supabas
 - Evidenza completa: [mappatura dipendenze e audit Neon](https://github.com/robmir77/mvpiq-hoops-backend/blob/Validation-1.0/Documentazione/MAPPATURA_DIPENDENZE_ANALISI_OFFLINE.md), sezione 13.
 
 
-### F0-04 — Aggiornamento deployment Render — 21 dicembre 2026
+### F0-04 — Deployment Render — aggiornamento 21 dicembre 2026
 
-- L'utente conferma che il backend MVPiQ Hoops è attualmente in esecuzione su Render e fornisce l'URL pubblico https://mvpiq-hoops-backend-1.onrender.com/.
-- Il deployment Render viene quindi aggiunto al perimetro dei consumer esterni e delle dipendenze operative da verificare; non è corretto classificare il backend come esclusivamente locale.
-- Il tentativo di apertura URL via web non ha restituito una pagina accessibile; una richiesta HTTP dal runtime non è riuscita per errore DNS del runtime. Non è una prova di indisponibilità del servizio e non consente di verificare health, commit/branch, route, variabili d'ambiente o DB collegato.
-- Da verificare nella dashboard Render: servizio e commit/branch effettivamente deployati, eventuali worker/cron, custom domains e log di accesso. Nei log occorre cercare l'uso di /api/analysis/* e /api/videos/*; quest'ultimo namespace include anche MediaResource condiviso e non può essere dismesso in blocco.
-- Verificare anche il base URL nelle build mobile distribuite e negli eventuali client esterni. Non copiare segreti o valori sensibili delle variabili d'ambiente nel registro.
-- Stato: **F0-04 parziale**. Deployment identificato sulla base della conferma dell'utente, ma dettagli e consumer effettivi non ancora verificati. Nessuna richiesta applicativa o modifica al servizio è stata eseguita.
+- Servizio: `mvpiq-hoops-backend-1`; URL: https://mvpiq-hoops-backend-1.onrender.com/.
+- L'utente ha cambiato il branch di build da `main` a `Validation-1.0`.
+- La dashboard mostra l'ultimo deployment completato (indicatore verde), trigger `Branch updated`, durata 3m 39s e commit `1ccac670d4bc3eed6c48cb12883d132c8f44cfcd`, messaggio `docs: record Render deployment for external consumer audit`.
+- Lo SHA completo fornito dall'utente coincide con il commit del repository backend su `Validation-1.0`. Il deployment è quindi associato al branch di lavoro e al commit atteso.
+- Il precedente errore DNS/accessibilità del runtime web non dimostrava un disservizio Render; la dashboard costituisce ora evidenza diretta del deployment completato.
+- Restano da verificare: salute runtime e log di accesso, uso di `/api/analysis/*), distinzione delle route condivise `/api/videos/*), worker/cron, DB effettivamente collegato e base URL nelle build mobile distribuite/negli altri client.
+- Non copiare segreti o valori sensibili delle variabili d'ambiente nel registro.
+- Stato: **F0-04 parziale**. Branch e commit del deployment verificati tramite dashboard e SHA; consumer esterni e dipendenze operative runtime ancora da verificare. Nessuna modifica applicativa, DB o variabili d'ambiente è stata eseguita.
