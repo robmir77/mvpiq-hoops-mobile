@@ -54,7 +54,6 @@ const makePlaceholder = (label: string): React.FC => {
 const CreatorContentScreen     = makePlaceholder('Contenuti')
 const CreatorTemplatesScreen   = makePlaceholder('Template')
 const CreatorAnalyticsScreen   = makePlaceholder('Analytics')
-const LiveShotTrackingScreen   = makePlaceholder('Conteggio Live')
 const ComingSoonScreen         = makePlaceholder('Coming Soon')
 
 // Mappa section_key → componente (referenze stabili)
@@ -91,7 +90,6 @@ const SCREEN_MAP: Record<string, React.ComponentType<any>> = {
     messages:             MessagingHomeScreen,
     notifications:        NotificationsScreen,
     settings:             SettingsScreen,
-    live_shot_tracking:   LiveShotTrackingScreen,
     player_events:        EventsNavigator,
     player_friends:       FriendsScreen,
 }
