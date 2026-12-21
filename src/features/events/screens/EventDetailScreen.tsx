@@ -12,6 +12,7 @@ import { RsvpStatus, EventParticipant } from '../types/events.types'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 import { inviteUserToEvent } from '../api/events.api'
 import apiClient from '@/shared/api/apiClient'
+import { getFriends } from '@/features/friends/api/friends.api'
 
 const RSVP_LABELS: Record<RsvpStatus, string> = {
     GOING: '✅ Ci vado',
@@ -123,15 +124,20 @@ export default function EventDetailScreen({ route, navigation }: any) {
 
     const handleSearchInvitees = async () => {
         if (inviteQuery.trim().length < 2) {
-            showWarning('Ricerca', 'Inserisci almeno 2 caratteri per cercare un utente.');
+            showWarning('Ricerca', 'Inserisci almeno 2 caratteri per cercare tra i tuoi amici.');
             return;
         }
         setInviteLoading(true);
         try {
-            const response = await apiClient.get(`/users/search?q=${encodeURIComponent(inviteQuery.trim())}`);
-            setInviteResults((response.data ?? []).filter((u: any) => u.id !== userId && !event.participants?.some(p => p.userId === u.id)));
+            const friends = await getFriends(userId)
+            const query = inviteQuery.trim().toLowerCase()
+            setInviteResults(friends.filter((u: any) =>
+                u.id !== userId
+                && !event.participants?.some(p => p.userId === u.id)
+                && ((u.displayName || '').toLowerCase().includes(query) || u.username.toLowerCase().includes(query))
+            ));
         } catch (e: any) {
-            showError('Errore', e?.response?.data?.message || 'Ricerca utenti non disponibile.');
+            showError('Errore', e?.response?.data?.message || 'Impossibile caricare la lista amici.');
         } finally {
             setInviteLoading(false);
         }
@@ -347,14 +353,14 @@ export default function EventDetailScreen({ route, navigation }: any) {
                         <Text style={styles.sectionTitle}>Invita amici</Text>
                         <TextInput
                             style={styles.inviteInput}
-                            placeholder="Cerca per nome o username..."
+                            placeholder="Cerca tra i tuoi amici..."
                             placeholderTextColor={colors.textSecondary}
                             value={inviteQuery}
                             onChangeText={setInviteQuery}
                             autoCapitalize="none"
                         />
                         <TouchableOpacity style={styles.inviteSearchButton} onPress={handleSearchInvitees} disabled={inviteLoading}>
-                            <Text style={styles.inviteSearchText}>{inviteLoading ? 'Ricerca...' : 'Cerca utenti'}</Text>
+                            <Text style={styles.inviteSearchText}>{inviteLoading ? 'Ricerca...' : 'Cerca amici'}</Text>
                         </TouchableOpacity>
                         {inviteResults.map(user => (
                             <View key={user.id} style={styles.inviteResultRow}>

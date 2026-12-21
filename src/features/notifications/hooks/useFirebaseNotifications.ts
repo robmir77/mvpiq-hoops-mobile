@@ -110,6 +110,10 @@ export const useFirebaseNotifications = () => {
             case 'EVENT_CANCELLED':
                 navigation.navigate('player_events')
                 break
+            case 'FRIEND_REQUEST':
+            case 'FRIEND_REQUEST_ACCEPTED':
+                navigation.navigate('player_friends')
+                break
             case 'PROFILE_UPDATED':
                 navigation.navigate('profile')
                 break
