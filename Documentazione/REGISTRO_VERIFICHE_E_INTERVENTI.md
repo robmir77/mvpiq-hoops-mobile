@@ -795,3 +795,12 @@ La Fase 0 resta **aperta**: Neon è stato verificato in sola lettura, ma Supabas
 - Commit: `de973d0` e `e3174f9` su `Validation-1.0`.
 - Verifica successiva richiesta: rieseguire `npx tsc --noEmit` dalla root mobile e poi `npm test -- --runInBand`.
 - I workflow Jest avviati sui commit di correzione risultano ancora in coda al momento della registrazione. Nessuna build Android né prova su dispositivo è stata eseguita.
+
+
+## 21 dicembre 2026 — selezione modalità camera nella calibrazione workout
+
+- La schermata di calibrazione ora consente di cambiare modalità di inquadratura direttamente prima della conferma: Angolo 45°, Laterale e Frontale.
+- La scelta aggiorna dinamicamente overlay, titolo e istruzioni; la modalità effettiva viene usata anche nel payload di creazione sessione e nella navigazione al workout.
+- Quando si cambia modalità, vengono invalidati i punti e l'eventuale calibrazione/rilevamento rim precedenti: una calibrazione eseguita per un'altra angolazione non viene riutilizzata.
+- File: `src/features/workouts/screens/CalibrationScreen.tsx`.
+- Stato: modifica sorgente non ancora sottoposta a typecheck, Jest, build Android o prova su dispositivo. La verifica manuale dovrà coprire tutte e tre le modalità e HALF/FULL court.

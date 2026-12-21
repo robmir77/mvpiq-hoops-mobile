@@ -736,7 +736,7 @@ const MODE_META: Record<CameraMode, { title: string; icon: string; description: 
 export default function CalibrationScreen({ navigation, route }: any) {
     const { cameraMode: rawMode, courtType: rawCourtType, selectedResolution: initialResolution, selectedFps: initialFps, selectedPoseResolution: initialPoseResolution, yoloDelegate: initialYoloDelegate, poseDelegate: initialPoseDelegate, yoloModelId: initialYoloModelId, moveNetModelId: initialMoveNetModelId, cameraPosition: initialCameraPosition } = route.params || {}
     // Removed hot-path logging to reduce overhead during workout
-    const cameraMode: CameraMode = rawMode || 'ANGLE_45'
+    const [cameraMode, setCameraMode] = useState<CameraMode>(rawMode || 'ANGLE_45')
     const courtType: 'HALF_COURT' | 'FULL_COURT' = rawCourtType || 'HALF_COURT'
     const { user } = useContext(AuthContext) || {}
     const { hasPermission, requestPermission } = useCameraPermission()
@@ -1428,6 +1428,14 @@ export default function CalibrationScreen({ navigation, route }: any) {
         setRimCalibrationStatus('idle')
     }
 
+    const handleCameraModeChange = (mode: CameraMode) => {
+        if (mode === cameraMode || isSaving || isNavigating) return
+        setCameraMode(mode)
+        // A different camera angle needs a fresh alignment; never reuse calibration
+        // points or rim detection obtained for the previous view.
+        resetAll()
+    }
+
     const handleSwapCamera = () => {
         if (isNavigating || isSaving || rimCalibrationStatus === 'processing') return
         if ((cameraPosition === 'back' && !frontDevice) || (cameraPosition === 'front' && !backDevice)) return
@@ -1705,6 +1713,30 @@ export default function CalibrationScreen({ navigation, route }: any) {
 
             {/* Pannello info */}
             <ScrollView style={styles.bottomPanel} contentContainerStyle={{ paddingBottom: 24 }}>
+                {/* Camera angle selector: can be changed here before confirming calibration */}
+                <View style={styles.modeSelector}>
+                    <Text style={styles.modeSelectorTitle}>Scegli la modalità di inquadratura</Text>
+                    <View style={styles.configOptions}>
+                        {(['ANGLE_45', 'LATERAL', 'FRONTAL'] as CameraMode[]).map(mode => (
+                            <TouchableOpacity
+                                key={mode}
+                                style={[styles.configOption, cameraMode === mode && styles.configOptionSelected]}
+                                onPress={() => handleCameraModeChange(mode)}
+                                disabled={isSaving || isNavigating}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected: cameraMode === mode }}
+                            >
+                                <Text style={[styles.configOptionText, cameraMode === mode && styles.configOptionTextSelected]}>
+                                    {MODE_META[mode].icon} {MODE_META[mode].title}
+                                </Text>
+                            </TouchableOpacity>
+                        ))}
+                    </View>
+                    <Text style={styles.modeSelectorHint}>
+                        Puoi cambiare angolazione: l'overlay e le istruzioni si aggiorneranno. La calibrazione precedente verrà azzerata.
+                    </Text>
+                </View>
+
                 {/* Card modalità */}
                 <View style={styles.modeCard}>
                     <Text style={styles.modeCardTitle}>{meta.icon} {meta.title}</Text>
@@ -1752,6 +1784,26 @@ const styles = StyleSheet.create({
     },
     skipText: { color: '#888', fontSize: 14 },
     headerCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 8, gap: 3 },
+    modeSelector: {
+        backgroundColor: '#121826',
+        borderRadius: 12,
+        padding: 12,
+        marginBottom: 12,
+        borderWidth: 1,
+        borderColor: '#2a2a2a',
+    },
+    modeSelectorTitle: {
+        color: '#fff',
+        fontSize: 13,
+        fontWeight: '700',
+        marginBottom: 9,
+    },
+    modeSelectorHint: {
+        color: '#888',
+        fontSize: 10,
+        lineHeight: 14,
+        marginTop: 8,
+    },
     modeTag: {
         flexDirection: 'row', alignItems: 'center', gap: 4,
         backgroundColor: 'rgba(255,140,0,0.12)',
