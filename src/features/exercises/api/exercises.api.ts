@@ -1,6 +1,7 @@
 // src/features/exercises/api/exercises.api.ts
 
 import apiClient from '@/shared/api/apiClient'
+import { unwrapApiResponse } from '@/shared/api/unwrapApiResponse'
 
 export interface Exercise {
     id: string
@@ -39,7 +40,7 @@ export const createExercise = async (
 
         const response = await apiClient.post<Exercise>(url, exercise)
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore creazione esercizio:',
@@ -62,7 +63,7 @@ export const updateExercise = async (
             exercise
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore aggiornamento esercizio:',
@@ -98,7 +99,7 @@ export const getExercise = async (
     try {
         const response = await apiClient.get<Exercise>(`/exercises/${id}`)
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento esercizio:',
@@ -119,7 +120,7 @@ export const getExercisesByOwner = async (
             `/exercises/owner/${ownerId}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento esercizi proprietario:',
@@ -136,7 +137,7 @@ export const getPublicExercises = async (): Promise<Exercise[]> => {
     try {
         const response = await apiClient.get<Exercise[]>('/exercises/public')
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento esercizi pubblici:',
@@ -157,7 +158,7 @@ export const getExercisesByCategory = async (
             `/exercises/category/${category}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento esercizi per categoria:',
@@ -178,7 +179,7 @@ export const getExercisesByDifficulty = async (
             `/exercises/difficulty/${difficulty}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento esercizi per difficoltà:',
@@ -199,7 +200,7 @@ export const searchExercises = async (
             `/exercises/search?title=${encodeURIComponent(title)}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore ricerca esercizi:',
@@ -220,7 +221,7 @@ export const getExercisesByMediaType = async (
             `/exercises/media-type/${mediaType}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento esercizi per tipo media:',

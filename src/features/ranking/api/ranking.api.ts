@@ -1,4 +1,5 @@
 import apiClient from '@/shared/api/apiClient'
+import { unwrapApiResponse } from '@/shared/api/unwrapApiResponse'
 import { RankingItem } from '../types/ranking.types'
 
 export const getGlobalRanking = async (): Promise<
@@ -9,7 +10,7 @@ export const getGlobalRanking = async (): Promise<
             '/ranking/global'
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento ranking globale:',
@@ -35,7 +36,7 @@ export const getRoleRanking = async (
             `/ranking/${role}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento ranking per ruolo:',
