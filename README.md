@@ -1,29 +1,23 @@
 # MVPiQ Hoops Mobile
 
-Applicazione mobile MVPiQ Hoops. La documentazione tecnica e le verifiche del branch sono raccolte in [Documentazione/INDICE.md](Documentazione/INDICE.md).
+Applicazione mobile MVPiQ Hoops basata su React Native ed Expo.
 
-## Documentazione
+## Documentazione centrale
 
-- [Indice documentazione](Documentazione/INDICE.md)
-- [Panoramica tecnica](Documentazione/PANORAMICA_MOBILE.md)
-- [Specifica Real-Time Game Analysis](Documentazione/SPECIFICA_REAL_TIME_GAME_ANALYSIS.md)
-- [UI e condivisione CV](Documentazione/UI_E_CV_CONDIVISIONE.md)
-- [Architettura workout e vision](Documentazione/ARCHITETTURA_WORKOUT_E_VISION.md)
-- [Prestazioni vision](Documentazione/PRESTAZIONI_VISION.md)
-- [Modelli on-device](assets/models/README.md)
-- [Test workout](src/features/workouts/__tests__/README.md)
-- [Test vision](src/vision/__tests__/README.md)
+La documentazione tecnica e funzionale, gli audit, le specifiche e lo stato delle verifiche sono mantenuti nel repository unico:
+
+[ mvpiq-hoops-docs — indice generale ](https://github.com/robmir77/mvpiq-hoops-docs/blob/main/docs/INDEX.md)
+
+Non duplicare documentazione tecnica in questo repository. I README locali sotto assets/models e le directory __tests__ restano vicino al codice perché descrivono modelli e procedure di test specifiche.
 
 ## Sviluppo
 
-Il progetto usa React Native ed Expo. Le versioni e gli script effettivi sono definiti in `package.json` e nei file di configurazione del repository.
+Versioni e script effettivi sono definiti in package.json e nei file di configurazione.
 
-Comandi principali (dalla root):
-
-```bash
+```powershell
 npm install
 npx expo start
 npm test
 ```
 
-Per build, run Android, configurazione nativa e verifiche su dispositivo, seguire gli script e le istruzioni correnti del progetto. Il superamento dei test Jest non sostituisce le prove end-to-end su un dispositivo Android.
+Per typecheck, build e test Android consultare gli script correnti e la documentazione centrale. Il superamento dei test Jest non sostituisce le prove end-to-end su dispositivo.

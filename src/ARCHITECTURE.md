@@ -1,5 +1,3 @@
-# Architettura workout e vision
+# Workout e Computer Vision
 
-La documentazione canonica è [Documentazione/ARCHITETTURA_WORKOUT_E_VISION.md](../Documentazione/ARCHITETTURA_WORKOUT_E_VISION.md).
-
-Questo file resta come rimando locale. Aggiornare il documento canonico, non duplicare qui la descrizione dell'architettura.
+Documentazione centralizzata: [Workout live e Computer Vision](https://github.com/robmir77/mvpiq-hoops-docs/blob/main/docs/WORKOUT_VISION.md).

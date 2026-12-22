@@ -1,5 +1,5 @@
 # Real-Time Game Analysis
 
-La specifica canonica e completa è stata trasferita in [Documentazione/SPECIFICA_REAL_TIME_GAME_ANALYSIS.md](Documentazione/SPECIFICA_REAL_TIME_GAME_ANALYSIS.md).
+La specifica corrente è mantenuta nel repository centrale: [Real-Time Game Analysis](https://github.com/robmir77/mvpiq-hoops-docs/blob/main/docs/SPECIFICATIONS/GAME_ANALYSIS.md).
 
-Questo file resta come rimando per compatibilità con i riferimenti esistenti. Non aggiungere qui contenuti: aggiornare il documento canonico secondo la regola WALL-SAFE.
+Questa feature è una specifica progettuale e non va descritta come implementata.

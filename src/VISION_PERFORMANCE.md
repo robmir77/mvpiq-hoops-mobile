@@ -1,5 +1,3 @@
-# Misurazione prestazioni vision
+# Prestazioni Vision
 
-La guida canonica è [Documentazione/PRESTAZIONI_VISION.md](../Documentazione/PRESTAZIONI_VISION.md).
-
-Questo file resta come rimando locale. Aggiornare il documento canonico, non duplicare qui la procedura.
+Documentazione centralizzata: [Workout e Computer Vision](https://github.com/robmir77/mvpiq-hoops-docs/blob/main/docs/WORKOUT_VISION.md).
