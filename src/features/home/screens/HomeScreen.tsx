@@ -2,6 +2,7 @@ import React, { useContext } from 'react'
 import {
     View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator,
     RefreshControl,
+    Alert,
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -66,7 +67,7 @@ export default function HomeScreen() {
                     <Text style={styles.username}>{user?.displayName || user?.username || 'Atleta'}</Text>
                     <Text style={[styles.role, { color: getRoleColor() }]}>{getRoleLabel()}</Text>
                 </View>
-                <TouchableOpacity style={styles.logout} onPress={() => auth.logout()}>
+                <TouchableOpacity style={styles.logout} onPress={() => Alert.alert('Uscire da MVPiQ Hoops?', 'Vuoi davvero terminare la sessione?', [{ text: 'Annulla', style: 'cancel' }, { text: 'Esci', style: 'destructive', onPress: () => auth.logout() }])}>
                     <Text style={styles.logoutText}>Esci</Text>
                 </TouchableOpacity>
             </View>
