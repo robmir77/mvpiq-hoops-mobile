@@ -16,7 +16,6 @@ import HomeScreen from '@/features/home/screens/HomeScreen'
 import ProfileScreen from '@/features/profile/screens/ProfileScreen'
 import CvScreen from '@/features/cv/screens/CvScreen'
 import NotificationsScreen from '@/features/notifications/screens/NotificationsScreen'
-import GoalsScreen from '@/features/goals/screens/GoalsScreen'
 import AiTrainingNavigator from '@/features/ai-training/navigation/AiTrainingNavigator'
 import JournalNavigator from '@/features/journal/navigation/JournalNavigator'
 import WorkoutNavigator from '@/features/workouts/navigation/WorkoutNavigator'
@@ -62,7 +61,6 @@ const SCREEN_MAP: Record<string, React.ComponentType<any>> = {
     profile:              ProfileScreen,
     player_profile:       ProfileScreen,
     player_stats:         StatsScreen,
-    player_goals:         GoalsScreen,
     player_journal:       JournalNavigator,
     player_training:      AiTrainingNavigator,
     player_workouts:      WorkoutNavigator,
