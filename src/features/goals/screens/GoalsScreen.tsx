@@ -84,7 +84,7 @@ export default function GoalsScreen() {
             title: draft.title.trim(), description: draft.description.trim(),
             priority: draft.priority, targetValue: target, currentValue: current,
             unit: draft.unit.trim(), dueDate: draft.dueDate || null,
-            progressPercentage: progress, status: editingGoal?.status || 'ACTIVE',
+            progressPercentage: progress, status: progress >= 100 ? 'COMPLETED' : 'ACTIVE',
         }
         setSaving(true)
         try {
