@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react'
 import { Text, View, TouchableOpacity, ScrollView } from 'react-native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import { useNavigation } from '@react-navigation/native'
 import * as LucideIcons from 'lucide-react-native'
 
 import { useNavigationSections } from '@/features/navigation/hooks/useNavigationSections'
@@ -214,13 +213,6 @@ export const DynamicTabNavigator: React.FC = () => {
     const auth = React.useContext(AuthContext)
     const activeRole = auth?.activeRole ?? 'anonymous'
     const [previousTab, setPreviousTab] = useState('home')
-
-    // When the active role changes, the previous role's route may no longer exist.
-    useEffect(() => {
-        if (isLoading || currentTab === 'home' || currentTab === 'more') return
-        const stillAvailable = accessibleSections.some(section => section.id === currentTab)
-        if (!stillAvailable) navigation.navigate('home' as never)
-    }, [isLoading, currentTab, accessibleSections, navigation])
 
     if (isLoading) return null
 
