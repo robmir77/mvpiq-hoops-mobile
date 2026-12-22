@@ -33,10 +33,12 @@ export interface User {
     publicProfile?: boolean
     bio?: string
     mainPosition?: string
-    // Roles are now managed through UserRoleAssignment entity (RBAC system)
-    // isCreator and isTrainer removed - use role assignments instead
-    roles?: UserRole[] // Array of roles for multi-role support
-    // New fields from database migration
+    /** All roles assigned by the backend RBAC system. */
+    roles?: UserRole[]
+    /** Current UI context; it does not grant authorization. */
+    activeRole?: UserRole
+    /** Legacy field retained while older clients are phased out. */
+    role?: UserRole
     status?: UserStatus
     updatedAt?: string
     deletedAt?: string
@@ -50,7 +52,9 @@ export interface LoginResponse {
     email?: string
     verified?: boolean
     hasGoals?: boolean
-    roles?: UserRole[] // Roles returned from login
+    role?: UserRole
+    roles?: UserRole[]
+    activeRole?: UserRole
 }
 
 export interface RegisterRequest {
@@ -62,21 +66,22 @@ export interface RegisterRequest {
 
 export interface AuthContextType {
     user: User | null
+    activeRole: UserRole | null
     setUser: (user: User | null) => void
+    setActiveRole: (role: UserRole) => Promise<void>
     logout: () => Promise<void>
     isLoading: boolean
 }
 
-// Navigation types
 export interface NavigationSection {
     id: string
     title: string
     description: string
-    icon: string | null        // nome Lucide kebab-case (es. "notebook-pen")
-    iconColor?: string | null  // colore HEX opzionale (es. "#ff8c00")
+    icon: string | null
+    iconColor?: string | null
     accessible: boolean
     sortOrder: number
-    sectionKey?: string        // alias di id, utile quando il BE lo restituisce separatamente
+    sectionKey?: string
 }
 
 export interface NavigationResponse {

@@ -191,6 +191,13 @@ const MoreTabScreen: React.FC<MoreTabProps> = ({ sections, previousTab }) => {
 // ─── Navigator principale ─────────────────────────────────────
 const Tab = createBottomTabNavigator()
 const MAX_VISIBLE_TABS = 5
+// Do not advertise routes that still render placeholders or have no screen mapping.
+const UNIMPLEMENTED_SECTION_IDS = new Set([
+    'scout_reports',
+    'creator_content',
+    'creator_templates',
+    'creator_analytics',
+])
 
 const HOME_SECTION: NavigationSection = {
     id: 'home',
@@ -220,12 +227,23 @@ export const DynamicTabNavigator: React.FC = () => {
         }
     }, [currentTab])
 
+    // When the active role changes, the previous role's route may no longer exist.
+    useEffect(() => {
+        if (isLoading || currentTab === 'home' || currentTab === 'more') return
+        const stillAvailable = accessibleSections.some(section => section.id === currentTab)
+        if (!stillAvailable) navigation.navigate('home' as never)
+    }, [isLoading, currentTab, accessibleSections, navigation])
+
     if (isLoading) return null
 
     // Home sempre prima, poi le altre ordinate per sortOrder
     const allTabs: NavigationSection[] = [
         HOME_SECTION,
-        ...accessibleSections.filter((s: NavigationSection) => s.id !== 'home'),
+        ...accessibleSections.filter((s: NavigationSection) =>
+            s.id !== 'home' &&
+            !!SCREEN_MAP[s.id] &&
+            !UNIMPLEMENTED_SECTION_IDS.has(s.id)
+        ),
     ].sort((a, b) => {
         if (a.id === 'home') return -1
         if (b.id === 'home') return 1
