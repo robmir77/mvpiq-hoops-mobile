@@ -12,7 +12,7 @@ export interface Exercise {
     mediaType?: string
     mediaId?: string
     ownerId: string
-    isPublic?: boolean
+    visibility?: 'PUBLIC' | 'PRIVATE'
     createdAt?: string
     updatedAt?: string
 }
@@ -24,7 +24,7 @@ export interface CreateExerciseRequest {
     difficulty?: string
     mediaType?: string
     mediaId?: string
-    isPublic?: boolean
+    visibility?: 'PUBLIC' | 'PRIVATE'
 }
 
 export const createExercise = async (
