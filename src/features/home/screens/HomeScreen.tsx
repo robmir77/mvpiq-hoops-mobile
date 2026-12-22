@@ -3,7 +3,6 @@ import {
     View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator,
     RefreshControl,
     Alert,
-    Alert,
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
