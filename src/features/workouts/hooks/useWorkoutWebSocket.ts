@@ -1,11 +1,11 @@
-
 import { useEffect, useRef, useState, useCallback } from 'react'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { RealtimeStats } from '../types/workouts.types'
 import { API_BASE_URL } from '@/config/appConfig'
 
 type WsStatus = 'connecting' | 'connected' | 'disconnected' | 'error'
 
-export const useWorkoutWebSocket = (sessionId: string | null, userId: string | null) => {
+export const useWorkoutWebSocket = (sessionId: string | null, _userId: string | null) => {
     const ws = useRef<WebSocket | null>(null)
     const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
     const [stats, setStats] = useState<RealtimeStats | null>(null)
@@ -13,18 +13,25 @@ export const useWorkoutWebSocket = (sessionId: string | null, userId: string | n
     const reconnectAttempts = useRef(0)
     const MAX_RECONNECT = 3
 
-    const connect = useCallback(() => {
-        if (!sessionId || !userId) return
+    const connect = useCallback(async () => {
+        if (!sessionId) return
 
-        // Reset reconnect attempts
-        reconnectAttempts.current = 0
+        const token = (await AsyncStorage.getItem('auth_token'))?.trim()
+        if (!token) {
+            setStatus('error')
+            return
+        }
 
-        // Replace http/https with ws/wss
         const wsBase = API_BASE_URL.replace(/^http/, 'ws')
-        const url = `${wsBase}/api/workouts/live/${sessionId}?userId=${userId}`
+        const url = `${wsBase}/api/workouts/live/${sessionId}`
 
         setStatus('connecting')
-        const socket = new WebSocket(url)
+        // React Native supports custom headers on the WebSocket handshake.
+        // Never put bearer tokens or user IDs in the URL.
+        const NativeWebSocket = WebSocket as any
+        const socket = new NativeWebSocket(url, undefined, {
+            headers: { Authorization: `Bearer ${token}` },
+        }) as WebSocket
         ws.current = socket
 
         socket.onopen = () => {
@@ -35,7 +42,6 @@ export const useWorkoutWebSocket = (sessionId: string | null, userId: string | n
         socket.onmessage = (event) => {
             try {
                 const data: RealtimeStats = JSON.parse(event.data)
-                // Only update if key values changed (reduces renders)
                 setStats(prev => {
                     if (
                         prev?.shotCount === data.shotCount &&
@@ -43,43 +49,39 @@ export const useWorkoutWebSocket = (sessionId: string | null, userId: string | n
                         prev?.shotStreak === data.shotStreak &&
                         prev?.releaseAngleAvg === data.releaseAngleAvg &&
                         prev?.releaseVelocityAvg === data.releaseVelocityAvg
-                    ) {
-                        return prev
-                    }
+                    ) return prev
                     return data
                 })
             } catch {
-                // Ignore non-JSON messages
+                // Ignore non-JSON messages.
             }
         }
 
         socket.onclose = () => {
             setStatus('disconnected')
-            // Auto-reconnect with backoff
             if (reconnectAttempts.current < MAX_RECONNECT) {
                 const delay = 1000 * Math.pow(2, reconnectAttempts.current)
                 reconnectAttempts.current++
-                reconnectTimer.current = setTimeout(connect, delay)
+                reconnectTimer.current = setTimeout(() => { void connect() }, delay)
             }
         }
 
-        socket.onerror = () => {
-            setStatus('error')
-        }
-    }, [sessionId, userId])
+        socket.onerror = () => setStatus('error')
+    }, [sessionId])
 
     const disconnect = useCallback(() => {
         if (reconnectTimer.current) clearTimeout(reconnectTimer.current)
-        reconnectAttempts.current = MAX_RECONNECT // prevent reconnect
+        reconnectAttempts.current = MAX_RECONNECT
         ws.current?.close()
         ws.current = null
         setStatus('disconnected')
     }, [])
 
     useEffect(() => {
-        if (sessionId && userId) connect()
+        reconnectAttempts.current = 0
+        if (sessionId) void connect()
         return () => disconnect()
-    }, [sessionId, userId])
+    }, [sessionId, connect, disconnect])
 
     return { stats, status, disconnect }
 }
