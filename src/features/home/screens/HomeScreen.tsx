@@ -19,6 +19,14 @@ import { Goal } from '@/features/goals/types/goals.types'
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 const percent = (goal: Goal) => Math.max(0, Math.min(100, Number(goal.progressPercentage || 0)))
 const priorityRank = { HIGH: 0, MEDIUM: 1, LOW: 2 }
+const roleNames: Record<UserRole, string> = {
+    [UserRole.ADMIN]: 'Admin',
+    [UserRole.CREATOR]: 'Creator',
+    [UserRole.GUEST]: 'Guest',
+    [UserRole.PLAYER]: 'Player',
+    [UserRole.SCOUT]: 'Scout',
+    [UserRole.TRAINER]: 'Trainer',
+}
 
 export default function HomeScreen() {
     const auth = useContext(AuthContext)
@@ -29,7 +37,7 @@ export default function HomeScreen() {
     const deleteGoalMutation = useDeleteGoal()
 
     const user = auth?.user
-    const isAdmin = user?.roles?.includes(UserRole.ADMIN) || false
+    const isAdmin = auth?.activeRole === UserRole.ADMIN
     const { data: profile, isLoading: profileLoading } = useProfile(user?.id)
     const { data: goals = [], isLoading: goalsLoading, isError: goalsError, refetch, isRefetching } = useGoals(isAdmin ? undefined : user?.id)
     const { data: onlineUsers = [], isLoading: onlineUsersLoading } = useOnlineUsers(isAdmin ? 15 : undefined)
@@ -106,6 +114,22 @@ export default function HomeScreen() {
                     <Text style={styles.greeting}>Bentornato,</Text>
                     <Text style={styles.username}>{user?.displayName || user?.username || 'Atleta'}</Text>
                     <Text style={[styles.role, { color: getRoleColor() }]}>{getRoleLabel()}</Text>
+                    {user?.roles && user.roles.length > 1 && (
+                        <View style={styles.roleSwitcher}>
+                            {user.roles.map(role => (
+                                <TouchableOpacity
+                                    key={role}
+                                    onPress={() => auth?.setActiveRole(role)}
+                                    style={[styles.roleChip, auth?.activeRole === role && styles.roleChipActive]}
+                                    activeOpacity={0.75}
+                                >
+                                    <Text style={[styles.roleChipText, auth?.activeRole === role && styles.roleChipTextActive]}>
+                                        {roleNames[role]}
+                                    </Text>
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+                    )}
                 </View>
                 <TouchableOpacity style={styles.logout} onPress={() => Alert.alert('Uscire da MVPiQ Hoops?', 'Vuoi davvero terminare la sessione?', [{ text: 'Annulla', style: 'cancel' }, { text: 'Esci', style: 'destructive', onPress: () => auth.logout() }])}>
                     <Text style={styles.logoutText}>Esci</Text>
