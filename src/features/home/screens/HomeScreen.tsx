@@ -26,11 +26,10 @@ export default function HomeScreen() {
     const { getRoleLabel, getRoleColor } = useRolePermissions()
     const queryClient = useQueryClient()
 
-    if (!auth) return null
-    const { user, isLoading } = auth
+    const user = auth?.user
     const isAdmin = user?.roles?.includes(UserRole.ADMIN) || false
     const { data: profile, isLoading: profileLoading } = useProfile(user?.id)
-    const { data: goals = [], isLoading: goalsLoading, isError: goalsError, refetch } = useGoals(isAdmin ? undefined : user?.id)
+    const { data: goals = [], isLoading: goalsLoading, isError: goalsError, refetch, isRefetching } = useGoals(isAdmin ? undefined : user?.id)
     const { data: onlineUsers = [], isLoading: onlineUsersLoading } = useOnlineUsers(isAdmin ? 15 : undefined)
     const activeGoals = goals.filter(g => g.status === 'ACTIVE' && !g.completed)
     const completedGoals = goals.filter(g => g.completed || g.status === 'COMPLETED')
@@ -40,7 +39,7 @@ export default function HomeScreen() {
     const nextGoals = [...activeGoals].sort((a, b) =>
         priorityRank[a.priority] - priorityRank[b.priority] || percent(b) - percent(a)
     ).slice(0, 3)
-    const loading = isLoading || (!isAdmin && profileLoading) || (!isAdmin && goalsLoading)
+    const loading = !auth || auth.isLoading || (!isAdmin && profileLoading) || (!isAdmin && goalsLoading)
 
     const refresh = async () => {
         await Promise.all([
@@ -50,6 +49,8 @@ export default function HomeScreen() {
         ])
     }
 
+    if (!auth) return null
+
     if (loading) {
         return <View style={styles.loading}><ActivityIndicator size="large" color="#ff8c00" /></View>
     }
@@ -58,7 +59,7 @@ export default function HomeScreen() {
         <ScrollView
             style={styles.container}
             contentContainerStyle={styles.content}
-            refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} tintColor="#ff8c00" />}
+            refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refresh} tintColor="#ff8c00" />}
         >
             <View style={styles.header}>
                 <View style={{ flex: 1 }}>
