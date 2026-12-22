@@ -39,8 +39,13 @@ export const useNavigationSections = () => {
 
     const sections: NavigationSection[] = navigationData?.data || []
 
+    // ai_training_tools duplicates trainer_ai: keep a single entry for AI Training.
     const getAccessibleSections = (): NavigationSection[] =>
-        sections.filter(section => section.accessible)
+        sections
+            .filter(section =>
+                section.accessible &&
+                section.id !== 'ai_training_tools'
+            )
             .sort((a, b) => a.sortOrder - b.sortOrder)
 
     const hasSectionAccess = async (sectionId: string): Promise<boolean> => {
