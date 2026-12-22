@@ -10,7 +10,6 @@ export type RootStackParamList = {
     home: undefined
     profile: { userId?: string }
     player_profile: { userId: string }
-    player_goals: { userId: string }
     player_cv: { userId: string }
     scout_rankings: undefined
     admin_users: undefined
