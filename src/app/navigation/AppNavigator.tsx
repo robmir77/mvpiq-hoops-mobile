@@ -16,7 +16,6 @@ import MessagingHomeScreen from '@/features/messaging/screens/MessagingHomeScree
 import NotificationsScreen from '@/features/notifications/screens/NotificationsScreen'
 import HomeScreen from '@/features/home/screens/HomeScreen'
 import ProfileScreen from '@/features/profile/screens/ProfileScreen'
-import GoalsScreen from '@/features/goals/screens/GoalsScreen'
 import CvScreen from '@/features/cv/screens/CvScreen'
 import RankingScreen from '@/features/ranking/screens/RankingScreen'
 import OnlineUsersScreen from '@/features/users/screens/OnlineUsersScreen'
@@ -161,13 +160,6 @@ export default function AppNavigator() {
                         }}
                     />
 
-                    <Stack.Screen
-                        name="player_goals"
-                        component={GoalsScreen}
-                        options={{
-                            headerShown: false,
-                        }}
-                    />
 
                     <Stack.Screen
                         name="player_cv"
