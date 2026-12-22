@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { Text, View, TouchableOpacity, ScrollView } from 'react-native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
+import { useNavigation } from '@react-navigation/native'
 import * as LucideIcons from 'lucide-react-native'
 
 import { useNavigationSections } from '@/features/navigation/hooks/useNavigationSections'
