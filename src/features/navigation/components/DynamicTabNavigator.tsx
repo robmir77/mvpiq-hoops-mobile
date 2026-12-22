@@ -215,13 +215,6 @@ export const DynamicTabNavigator: React.FC = () => {
     const activeRole = auth?.activeRole ?? 'anonymous'
     const [previousTab, setPreviousTab] = useState('home')
 
-    // When the active role changes, the previous role's route may no longer exist.
-    useEffect(() => {
-        if (isLoading || currentTab === 'home' || currentTab === 'more') return
-        const stillAvailable = accessibleSections.some(section => section.id === currentTab)
-        if (!stillAvailable) navigation.navigate('home' as never)
-    }, [isLoading, currentTab, accessibleSections, navigation])
-
     if (isLoading) return null
 
     // Home sempre prima, poi le altre ordinate per sortOrder
