@@ -3,6 +3,7 @@ import {
     View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator,
     RefreshControl,
     Alert,
+    Alert,
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -10,7 +11,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { UserRole } from '@/features/auth/types/auth.types'
 import { useRolePermissions } from '@/features/auth/hooks/useRolePermissions'
 import { useProfile } from '@/features/profile/hooks/useProfile'
-import { useGoals } from '@/features/goals/hooks/useGoals'
+import { useGoals, useUpdateGoal, useDeleteGoal } from '@/features/goals/hooks/useGoals'
 import { useOnlineUsers } from '@/features/users/hooks/useOnlineUsers'
 import { MainStackParamList } from '@/app/navigation/types'
 import { useQueryClient } from '@tanstack/react-query'
@@ -25,6 +26,8 @@ export default function HomeScreen() {
     const navigation = useNavigation<NavigationProp>()
     const { getRoleLabel, getRoleColor } = useRolePermissions()
     const queryClient = useQueryClient()
+    const updateGoalMutation = useUpdateGoal()
+    const deleteGoalMutation = useDeleteGoal()
 
     const user = auth?.user
     const isAdmin = user?.roles?.includes(UserRole.ADMIN) || false
@@ -38,8 +41,45 @@ export default function HomeScreen() {
         : 0
     const nextGoals = [...activeGoals].sort((a, b) =>
         priorityRank[a.priority] - priorityRank[b.priority] || percent(b) - percent(a)
-    ).slice(0, 3)
+    )
     const loading = !auth || auth.isLoading || (!isAdmin && profileLoading) || (!isAdmin && goalsLoading)
+
+    const changeGoalProgress = async (goal: Goal, delta: number) => {
+        const next = Math.max(0, Math.min(100, percent(goal) + delta))
+        const target = goal.targetValue ?? null
+        const current = target && target > 0 ? Number((target * next / 100).toFixed(2)) : (goal.currentValue || 0)
+        try {
+            await updateGoalMutation.mutateAsync({ goalId: goal.id, data: {
+                title: goal.title, description: goal.description || '', priority: goal.priority,
+                targetValue: target, currentValue: current, unit: goal.unit || '',
+                dueDate: goal.dueDate || null, progressPercentage: next,
+                status: next >= 100 ? 'COMPLETED' : 'ACTIVE',
+            } })
+        } catch {
+            Alert.alert('Aggiornamento non riuscito', 'Non è stato possibile aggiornare il progresso.')
+        }
+    }
+
+    const completeGoal = async (goal: Goal) => {
+        try {
+            await updateGoalMutation.mutateAsync({ goalId: goal.id, data: {
+                title: goal.title, description: goal.description || '', priority: goal.priority,
+                targetValue: goal.targetValue ?? null, currentValue: goal.targetValue ?? goal.currentValue ?? 0,
+                unit: goal.unit || '', dueDate: goal.dueDate || null,
+                progressPercentage: 100, status: 'COMPLETED',
+            } })
+        } catch {
+            Alert.alert('Operazione non riuscita', 'Non è stato possibile completare il goal.')
+        }
+    }
+
+    const removeGoal = (goal: Goal) => Alert.alert(
+        'Eliminare questo obiettivo?', 'Il goal verrà eliminato definitivamente.',
+        [
+            { text: 'Annulla', style: 'cancel' },
+            { text: 'Elimina', style: 'destructive', onPress: () => deleteGoalMutation.mutate(goal.id) },
+        ],
+    )
 
     const refresh = async () => {
         await Promise.all([
@@ -107,9 +147,7 @@ export default function HomeScreen() {
                             <Text style={styles.sectionTitle}>La tua crescita</Text>
                             <Text style={styles.sectionSubtitle}>Il riepilogo dei tuoi obiettivi</Text>
                         </View>
-                        <TouchableOpacity onPress={() => navigation.navigate('player_goals' as never)}>
-                            <Text style={styles.link}>Vedi tutti ›</Text>
-                        </TouchableOpacity>
+                        <Text style={styles.link}>{activeGoals.length} attivi</Text>
                     </View>
 
                     <View style={styles.progressSummary}>
@@ -150,7 +188,7 @@ export default function HomeScreen() {
                             </TouchableOpacity>
                         </View>
                     ) : nextGoals.map(goal => (
-                        <TouchableOpacity key={goal.id} style={styles.goalCard} onPress={() => navigation.navigate('player_goals' as never)}>
+                        <View key={goal.id} style={styles.goalCard}>
                             <View style={styles.goalTop}>
                                 <View style={styles.goalTitleWrap}>
                                     <Text style={styles.goalTitle}>{goal.title}</Text>
@@ -163,7 +201,13 @@ export default function HomeScreen() {
                             </View>
                             <View style={styles.track}><View style={[styles.fill, { width: `${percent(goal)}%` }]} /></View>
                             {!!goal.description && <Text style={styles.goalDescription} numberOfLines={2}>{goal.description}</Text>}
-                        </TouchableOpacity>
+                            <View style={styles.goalActions}>
+                                <TouchableOpacity style={styles.goalAction} onPress={() => changeGoalProgress(goal, -10)} disabled={updateGoalMutation.isPending}><Text style={styles.goalActionText}>−10%</Text></TouchableOpacity>
+                                <TouchableOpacity style={styles.goalAction} onPress={() => changeGoalProgress(goal, 10)} disabled={updateGoalMutation.isPending}><Text style={styles.goalActionText}>＋10%</Text></TouchableOpacity>
+                                <TouchableOpacity style={styles.goalComplete} onPress={() => completeGoal(goal)} disabled={updateGoalMutation.isPending}><Text style={styles.goalCompleteText}>✓ Completa</Text></TouchableOpacity>
+                                <TouchableOpacity style={styles.goalDelete} onPress={() => removeGoal(goal)} disabled={deleteGoalMutation.isPending}><Text style={styles.goalDeleteText}>Elimina</Text></TouchableOpacity>
+                            </View>
+                        </View>
                     ))}
 
                     {completedGoals.length > 0 && (
@@ -173,9 +217,7 @@ export default function HomeScreen() {
                                 <Text style={styles.completedTitle}>{completedGoals.length} traguard{completedGoals.length === 1 ? 'o raggiunto' : 'i raggiunti'}</Text>
                                 <Text style={styles.completedText}>Ogni obiettivo completato è un passo avanti.</Text>
                             </View>
-                            <TouchableOpacity onPress={() => navigation.navigate('player_goals' as never)}>
-                                <Text style={styles.link}>Apri</Text>
-                            </TouchableOpacity>
+                            <Text style={styles.link}>Ottimo lavoro!</Text>
                         </View>
                     )}
                 </>
@@ -247,6 +289,13 @@ const styles = StyleSheet.create({
     goalMeta: { color: '#8190a6', fontSize: 11, marginTop: 5 },
     goalPercent: { color: '#ff9d26', fontSize: 18, fontWeight: '800' },
     goalDescription: { color: '#9aa8bb', fontSize: 12, lineHeight: 18, marginTop: 10 },
+    goalActions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7, marginTop: 13 },
+    goalAction: { paddingHorizontal: 10, paddingVertical: 8, backgroundColor: '#26354b', borderRadius: 9 },
+    goalActionText: { color: '#dbe4f0', fontWeight: '800', fontSize: 11 },
+    goalComplete: { paddingHorizontal: 10, paddingVertical: 8, backgroundColor: '#164e3d', borderRadius: 9 },
+    goalCompleteText: { color: '#a7f3d0', fontWeight: '800', fontSize: 11 },
+    goalDelete: { paddingHorizontal: 8, paddingVertical: 8 },
+    goalDeleteText: { color: '#fca5a5', fontWeight: '700', fontSize: 11 },
     emptyCard: { backgroundColor: '#121c2c', borderWidth: 1, borderColor: '#26354b', borderRadius: 18, padding: 22, alignItems: 'center', marginBottom: 16 },
     emptyEmoji: { fontSize: 34, marginBottom: 9 },
     emptyTitle: { color: '#fff', fontSize: 16, fontWeight: '800', textAlign: 'center' },
