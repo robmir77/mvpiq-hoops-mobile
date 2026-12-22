@@ -12,7 +12,7 @@ export interface Exercise {
     mediaType?: string
     mediaId?: string
     ownerId: string
-    isPublic?: boolean
+    visibility?: 'PUBLIC' | 'PRIVATE'
     createdAt?: string
     updatedAt?: string
 }
