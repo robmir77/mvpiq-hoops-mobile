@@ -19,6 +19,7 @@ import { useGlobalAlert } from '@/shared/context/AlertContext';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '@/app/navigation/types';
 import { globalStyles } from '@/shared/theme/globalStyles';
+import appConfig from '../../../../app.json';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
@@ -135,6 +136,10 @@ const LoginScreen = ({ navigation }: Props) => {
                         </Text>
                     </TouchableOpacity>
                 </View>
+
+                <Text style={styles.versionText}>
+                    Versione {appConfig.expo.version} (build {appConfig.expo.android.versionCode})
+                </Text>
             </ScrollView>
         </KeyboardAvoidingView>
     );
@@ -205,6 +210,12 @@ const styles = StyleSheet.create({
         color: '#F97316',
         fontSize: 14,
         fontWeight: '500',
+    },
+    versionText: {
+        color: '#64748B',
+        fontSize: 11,
+        textAlign: 'center',
+        marginTop: 18,
     },
 });
 
