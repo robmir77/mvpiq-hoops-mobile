@@ -24,7 +24,7 @@ export interface CreateExerciseRequest {
     difficulty?: string
     mediaType?: string
     mediaId?: string
-    isPublic?: boolean
+    visibility?: 'PUBLIC' | 'PRIVATE'
 }
 
 export const createExercise = async (
