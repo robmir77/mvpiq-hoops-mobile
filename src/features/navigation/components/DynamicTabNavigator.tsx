@@ -1,13 +1,14 @@
 // src/features/navigation/components/DynamicTabNavigator.tsx
 
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Text, View, TouchableOpacity, ScrollView } from 'react-native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import { useNavigation, useNavigationState, useFocusEffect } from '@react-navigation/native'
+import { useNavigation } from '@react-navigation/native'
 import * as LucideIcons from 'lucide-react-native'
 
 import { useNavigationSections } from '@/features/navigation/hooks/useNavigationSections'
 import { NavigationSection } from '@/features/auth/types/auth.types'
+import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -132,18 +133,17 @@ interface MoreTabProps {
 }
 
 const MoreTabScreen: React.FC<MoreTabProps> = ({ sections, previousTab }) => {
-    const navigation = useNavigation()
-    const focusCountRef = useRef(0)
+    const navigation = useNavigation<any>()
 
-    useFocusEffect(
-        useCallback(() => {
-            focusCountRef.current += 1
-            if (focusCountRef.current > 1) {
-                navigation.navigate(previousTab as never)
+    useEffect(() => {
+        const unsubscribe = navigation.addListener('tabPress', (event: any) => {
+            if (navigation.isFocused()) {
+                event.preventDefault()
+                navigation.navigate(previousTab)
             }
-            return () => { focusCountRef.current = 0 }
-        }, [previousTab, navigation])
-    )
+        })
+        return unsubscribe
+    }, [navigation, previousTab])
 
     return (
         <View style={{ flex: 1, backgroundColor: colors.background, padding: 20 }}>
@@ -211,28 +211,9 @@ const HOME_SECTION: NavigationSection = {
 export const DynamicTabNavigator: React.FC = () => {
     const insets = useSafeAreaInsets()
     const { accessibleSections, isLoading } = useNavigationSections()
-    const navigation = useNavigation()
-    const navigationState = useNavigationState(state => state)
+    const auth = React.useContext(AuthContext)
+    const activeRole = auth?.activeRole ?? 'anonymous'
     const [previousTab, setPreviousTab] = useState('home')
-    const isMoreTabActiveRef = useRef(false)
-
-    const currentTab = navigationState?.routes[navigationState.index]?.name || 'home'
-
-    useEffect(() => {
-        if (currentTab === 'more') {
-            isMoreTabActiveRef.current = true
-        } else {
-            isMoreTabActiveRef.current = false
-            setPreviousTab(currentTab)
-        }
-    }, [currentTab])
-
-    // When the active role changes, the previous role's route may no longer exist.
-    useEffect(() => {
-        if (isLoading || currentTab === 'home' || currentTab === 'more') return
-        const stillAvailable = accessibleSections.some(section => section.id === currentTab)
-        if (!stillAvailable) navigation.navigate('home' as never)
-    }, [isLoading, currentTab, accessibleSections, navigation])
 
     if (isLoading) return null
 
@@ -255,6 +236,7 @@ export const DynamicTabNavigator: React.FC = () => {
 
     return (
         <Tab.Navigator
+            key={activeRole}
             initialRouteName="home"
             screenOptions={({ route }) => {
                 const section = allTabs.find(s => s.id === route.name)
@@ -296,6 +278,7 @@ export const DynamicTabNavigator: React.FC = () => {
                     key={section.id}
                     name={section.id}
                     component={SCREEN_MAP[section.id] ?? ComingSoonScreen}
+                    listeners={{ focus: () => setPreviousTab(section.id) }}
                 />
             ))}
 
@@ -308,6 +291,7 @@ export const DynamicTabNavigator: React.FC = () => {
                     name={section.id}
                     component={SCREEN_MAP[section.id] ?? ComingSoonScreen}
                     options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }}
+                    listeners={{ focus: () => setPreviousTab(section.id) }}
                 />
             ))}
 
@@ -319,14 +303,6 @@ export const DynamicTabNavigator: React.FC = () => {
                         tabBarIcon: ({ color }) => (
                             <LucideIcon name="ellipsis" size={22} color={color} />
                         ),
-                    }}
-                    listeners={{
-                        tabPress: (e) => {
-                            if (isMoreTabActiveRef.current) {
-                                e.preventDefault()
-                                navigation.navigate(previousTab as never)
-                            }
-                        },
                     }}
                 >
                     {() => (
