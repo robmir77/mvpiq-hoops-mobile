@@ -4,9 +4,12 @@ on:
   push:
     branches:
       - Validation-1.0
+      - refactoring/platform-evolution
   pull_request:
     branches:
       - Validation-1.0
+      - refactoring/platform-evolution
+  workflow_dispatch:
 
 jobs:
   jest:
