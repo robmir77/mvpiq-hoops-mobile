@@ -1,0 +1,111 @@
+import apiClient from '@/shared/api/apiClient'
+
+export type OrganizationType = 'CLUB' | 'ACADEMY' | 'SCHOOL' | 'FEDERATION' | 'OTHER'
+export type OrganizationMembershipRole = 'OWNER' | 'ADMIN' | 'TRAINER' | 'PLAYER' | 'MEMBER'
+export type TeamMembershipRole = 'PLAYER' | 'TRAINER'
+
+export interface Organization {
+    id: string
+    name: string
+    slug: string
+    organizationType: OrganizationType
+    status: string
+    membershipRole?: OrganizationMembershipRole
+    createdAt?: string
+}
+
+export interface OrganizationTeam {
+    id: string
+    organizationId: string | null
+    sportCode: string
+    sportName: string
+    name: string
+    ageGroup?: string | null
+    genderCategory?: string | null
+    status: string
+    membershipRole?: TeamMembershipRole
+}
+
+export interface OrganizationMember {
+    id: string
+    organizationId: string
+    userId: string
+    username?: string
+    displayName?: string
+    membershipRole: OrganizationMembershipRole
+    status: string
+}
+
+export interface TeamMember {
+    id: string
+    teamId: string
+    userId: string
+    username?: string
+    displayName?: string
+    membershipRole: TeamMembershipRole
+    status: string
+}
+
+interface ApiEnvelope<T> {
+    data: T
+    message?: string
+    success?: boolean
+}
+
+const unwrap = <T,>(response: any): T => {
+    const body = response?.data
+    if (body && typeof body === 'object' && Object.prototype.hasOwnProperty.call(body, 'data')) {
+        return (body as ApiEnvelope<T>).data
+    }
+    return body as T
+}
+
+export const getMyOrganizations = async (): Promise<Organization[]> =>
+    unwrap<Organization[]>(await apiClient.get('/organizations/mine'))
+
+export const createOrganization = async (payload: {
+    name: string
+    slug?: string
+    organizationType?: OrganizationType
+}): Promise<Organization> =>
+    unwrap<Organization>(await apiClient.post('/organizations', payload))
+
+export const addOrganizationMember = async (
+    organizationId: string,
+    userId: string,
+    membershipRole: OrganizationMembershipRole = 'MEMBER'
+): Promise<OrganizationMember> =>
+    unwrap<OrganizationMember>(await apiClient.post(
+        '/organizations/' + organizationId + '/members',
+        { userId, membershipRole }
+    ))
+
+export const getOrganizationTeams = async (organizationId: string): Promise<OrganizationTeam[]> =>
+    unwrap<OrganizationTeam[]>(await apiClient.get('/organizations/' + organizationId + '/teams'))
+
+export const createOrganizationTeam = async (organizationId: string, payload: {
+    name: string
+    sportCode: string
+    ageGroup?: string
+    genderCategory?: string
+}): Promise<OrganizationTeam> =>
+    unwrap<OrganizationTeam>(await apiClient.post(
+        '/organizations/' + organizationId + '/teams',
+        payload
+    ))
+
+export const getMyTeams = async (): Promise<OrganizationTeam[]> =>
+    unwrap<OrganizationTeam[]>(await apiClient.get('/teams/mine'))
+
+export const addTeamMember = async (
+    teamId: string,
+    userId: string,
+    membershipRole: TeamMembershipRole = 'PLAYER'
+): Promise<TeamMember> =>
+    unwrap<TeamMember>(await apiClient.post(
+        '/teams/' + teamId + '/members',
+        { userId, membershipRole }
+    ))
+
+export const getTeamMembers = async (teamId: string): Promise<TeamMember[]> =>
+    unwrap<TeamMember[]>(await apiClient.get('/teams/' + teamId + '/members'))

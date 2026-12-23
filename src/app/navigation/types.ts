@@ -34,6 +34,7 @@ export type RootStackParamList = {
     admin_notifications: undefined
     settings: undefined
     live_shot_tracking: undefined
+    organizations_teams: undefined
     Auth: undefined
 }
 
