@@ -522,7 +522,10 @@ function TeamCard({ team, selected, onPress }: {
     return (
         <TouchableOpacity style={[styles.teamCard, selected && styles.teamCardSelected]} onPress={onPress}>
             <View style={styles.teamCardHeader}>
-                <Text style={styles.teamName}>{team.name}</Text>
+                <View style={styles.teamTitleRow}>
+                    <View style={{ width: 20, height: 20, borderRadius: 6, backgroundColor: team.primaryColor || colors.primary, borderWidth: 3, borderColor: team.secondaryColor || colors.background }} />
+                    <Text style={styles.teamName}>{team.name}</Text>
+                </View>
                 <Text style={styles.teamStatus}>{team.status}</Text>
             </View>
             <Text style={styles.teamMeta}>{team.sportName || team.sportCode}{team.ageGroup ? ' · ' + team.ageGroup : ''}</Text>
@@ -556,6 +559,7 @@ const styles = StyleSheet.create({
     teamCard: { backgroundColor: colors.cardElevated, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 12, padding: 16, marginBottom: 10 },
     teamCardSelected: { borderColor: colors.primary },
     teamCardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+    teamTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1 },
     teamName: { color: colors.textPrimary, fontSize: 16, fontWeight: '700', flexShrink: 1 },
     teamStatus: { color: colors.primary, fontSize: 10, fontWeight: '700' },
     teamMeta: { color: colors.textSecondary, fontSize: 12, marginTop: 6 },
