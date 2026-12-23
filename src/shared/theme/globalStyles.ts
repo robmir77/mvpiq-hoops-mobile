@@ -30,7 +30,7 @@ export const globalStyles = StyleSheet.create({
     },
 
     button: {
-        backgroundColor: '#F97316',
+        backgroundColor: colors.primary,
         padding: 16,
         borderRadius: 12,
         alignItems: 'center',

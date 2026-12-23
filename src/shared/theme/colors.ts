@@ -1,8 +1,23 @@
+// Shared semantic design tokens. Keep legacy keys stable while screens migrate.
 export const colors = {
     background: '#0b0f1a',
+    surface: '#121826',
     card: '#121826',
+    cardElevated: '#182235',
     cardBorder: '#1f2a3d',
     primary: '#ff8c00',
+    primaryPressed: '#e67e00',
     textPrimary: '#ffffff',
     textSecondary: '#aaaaaa',
-}
+    textMuted: '#7b8798',
+    success: '#10b981',
+    successBorder: '#059669',
+    error: '#ef4444',
+    errorBorder: '#dc2626',
+    warning: '#f59e0b',
+    warningBorder: '#d97706',
+    info: '#ff8c00',
+    infoBorder: '#ea580c',
+    overlay: 'rgba(0, 0, 0, 0.72)',
+    disabled: '#475569',
+} as const

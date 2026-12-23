@@ -1,6 +1,7 @@
 // src/shared/components/CustomAlert.tsx
 
 import React from 'react'
+import { colors as themeColors } from '@/shared/theme/colors'
 import {
     View,
     Text,
@@ -39,26 +40,26 @@ export const CustomAlert: React.FC<CustomAlertProps> = ({
         switch (type) {
             case 'success':
                 return {
-                    background: '#10b981',
-                    border: '#059669',
+                    background: themeColors.success,
+                    border: themeColors.successBorder,
                     icon: '✅',
                 }
             case 'error':
                 return {
-                    background: '#ef4444',
-                    border: '#dc2626',
+                    background: themeColors.error,
+                    border: themeColors.errorBorder,
                     icon: '❌',
                 }
             case 'warning':
                 return {
-                    background: '#f59e0b',
-                    border: '#d97706',
+                    background: themeColors.warning,
+                    border: themeColors.warningBorder,
                     icon: '⚠️',
                 }
             default:
                 return {
-                    background: '#ff8c00',
-                    border: '#ea580c',
+                    background: themeColors.info,
+                    border: themeColors.infoBorder,
                     icon: 'ℹ️',
                 }
         }
@@ -202,18 +203,18 @@ export const useCustomAlert = () => {
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.7)',
+        backgroundColor: themeColors.overlay,
         justifyContent: 'center',
         alignItems: 'center',
         paddingHorizontal: 20,
     },
     alertContainer: {
-        backgroundColor: '#1a1a1a',
+        backgroundColor: themeColors.card,
         borderRadius: 16,
         width: Math.min(screenWidth - 40, 400),
         maxWidth: '100%',
         borderWidth: 2,
-        borderColor: '#ff8c00',
+        borderColor: themeColors.primary,
         overflow: 'hidden',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
@@ -226,7 +227,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         padding: 20,
         gap: 12,
-        backgroundColor: '#0f0f0f',
+        backgroundColor: themeColors.background,
     },
     icon: {
         fontSize: 28,
@@ -234,7 +235,7 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 20,
         fontWeight: '700',
-        color: '#ffffff',
+        color: themeColors.textPrimary,
         flex: 1,
         textShadowColor: 'rgba(0, 0, 0, 0.5)',
         textShadowOffset: { width: 0, height: 1 },
@@ -274,9 +275,9 @@ const styles = StyleSheet.create({
         elevation: 4,
     },
     cancelButton: {
-        backgroundColor: '#2a2a2a',
+        backgroundColor: themeColors.cardElevated,
         borderWidth: 2,
-        borderColor: '#666',
+        borderColor: themeColors.cardBorder,
     },
     confirmButtonText: {
         fontSize: 18,
