@@ -1,6 +1,8 @@
 import apiClient from '@/shared/api/apiClient'
 import {
     addTeamMember,
+    updateTeamMember,
+    removeTeamMember,
     createOrganization,
     getMyOrganizations,
 } from '../api/organizationTeams.api'
@@ -10,6 +12,8 @@ jest.mock('@/shared/api/apiClient', () => ({
     default: {
         get: jest.fn(),
         post: jest.fn(),
+        put: jest.fn(),
+        delete: jest.fn(),
     },
 }))
 
@@ -43,5 +47,24 @@ describe('organizationTeams.api', () => {
             userId: 'user-1',
             membershipRole: 'PLAYER',
         })
+    })
+
+    it('updates a team member role and jersey number', async () => {
+        const member = { id: 'membership-1', teamId: 'team-1', userId: 'user-1', membershipRole: 'PLAYER', jerseyNumber: 24, status: 'ACTIVE' }
+        mockedApi.put.mockResolvedValueOnce({ data: { data: member } } as any)
+
+        await expect(updateTeamMember('team-1', 'membership-1', 'PLAYER', 24)).resolves.toEqual(member)
+        expect(mockedApi.put).toHaveBeenCalledWith('/teams/team-1/members/membership-1', {
+            membershipRole: 'PLAYER',
+            jerseyNumber: 24,
+        })
+    })
+
+    it('removes a team member through the membership endpoint', async () => {
+        const member = { id: 'membership-1', teamId: 'team-1', userId: 'user-1', membershipRole: 'PLAYER', status: 'INACTIVE' }
+        mockedApi.delete.mockResolvedValueOnce({ data: { data: member } } as any)
+
+        await expect(removeTeamMember('team-1', 'membership-1')).resolves.toEqual(member)
+        expect(mockedApi.delete).toHaveBeenCalledWith('/teams/team-1/members/membership-1')
     })
 })
