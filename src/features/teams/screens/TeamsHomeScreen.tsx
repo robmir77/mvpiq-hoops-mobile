@@ -542,25 +542,16 @@ export default function TeamsHomeScreen() {
             return
         }
         const payload = {
-                opponentName: matchOpponent.trim(),
-                startsAt: localDate.toISOString(),
-                venueName: matchVenue.trim() || undefined,
-                competitionName: matchCompetition.trim() || undefined,
-                homeAway: matchHomeAway,
-            }
+            opponentName: matchOpponent.trim(),
+            startsAt: localDate.toISOString(),
+            venueName: matchVenue.trim() || undefined,
+            competitionName: matchCompetition.trim() || undefined,
+            homeAway: matchHomeAway,
+        }
         if (modal === 'editMatch' && editingMatch) {
             updateTeamMatchMutation.mutate({ teamId: selectedTeamId, matchId: editingMatch.id, payload })
         } else {
-            createTeamMatchMutation.mutate({
-                teamId: selectedTeamId,
-                payload:
-                opponentName: matchOpponent.trim(),
-                startsAt: localDate.toISOString(),
-                venueName: matchVenue.trim() || undefined,
-                competitionName: matchCompetition.trim() || undefined,
-                homeAway: matchHomeAway,
-            },
-            })
+            createTeamMatchMutation.mutate({ teamId: selectedTeamId, payload })
         }
     }
 
