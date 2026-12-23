@@ -59,13 +59,16 @@ export const AuthProvider = ({ children }: any) => {
     }
 
     const handleLogout = async () => {
+        queryClient.clear()
         try {
-            queryClient.clear()
             await logout()
-            setUserState(null)
-            setActiveRoleState(null)
         } catch (error) {
             console.error('Logout failed:', error)
+        } finally {
+            // The UI must leave the authenticated state even if local storage
+            // cleanup or the best-effort backend logout reports an error.
+            setUserState(null)
+            setActiveRoleState(null)
         }
     }
 
