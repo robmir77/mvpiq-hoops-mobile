@@ -98,6 +98,15 @@ export default function TeamsHomeScreen() {
     const canManageOrganization = activeRole === 'ADMIN' ||
         selectedOrganization?.membershipRole === 'OWNER' ||
         selectedOrganization?.membershipRole === 'ADMIN'
+    const selectedTeam = [
+        ...(organizationTeamsQuery.data ?? []),
+        ...(myTeamsQuery.data ?? []),
+    ].find(team => team.id === selectedTeamId)
+    const canManageSelectedTeam = activeRole === 'ADMIN' || (
+        !!selectedTeam?.organizationId &&
+        selectedTeam.organizationId === selectedOrganizationId &&
+        canManageOrganization
+    )
 
     const closeModal = () => {
         setModal(null)
@@ -418,7 +427,7 @@ export default function TeamsHomeScreen() {
                     <View style={styles.membersCard}>
                         <View style={styles.sectionHeader}>
                             <Text style={styles.sectionTitle}>Membri squadra</Text>
-                            {canManageOrganization ? (
+                            {canManageSelectedTeam ? (
                                 <TouchableOpacity style={styles.smallButton} onPress={() => setModal('teamMember')}>
                                     <Text style={styles.smallButtonText}>+ Aggiungi</Text>
                                 </TouchableOpacity>
