@@ -1,5 +1,4 @@
 import React, { createContext, useState, useEffect } from 'react'
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import { logout } from '../api/auth'
 import { loadAuth, saveAuth } from '@/shared/storage/authStorage'
 import { AuthContextType, User, UserRole } from '../types/auth.types'
@@ -52,7 +51,7 @@ export const AuthProvider = ({ children }: any) => {
 
         const updatedUser = { ...user, activeRole: role }
         // Persist before changing context so the next API request sends the same role.
-        const token = await AsyncStorage.getItem('auth_token')
+        const { token } = await loadAuth()
         if (token) await saveAuth(token, updatedUser)
         setUserState(updatedUser)
         setActiveRoleState(role)
