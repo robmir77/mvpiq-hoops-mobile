@@ -129,6 +129,20 @@ export const addTeamMember = async (
 export const getTeamMembers = async (teamId: string): Promise<TeamMember[]> =>
     unwrap<TeamMember[]>(await apiClient.get('/teams/' + teamId + '/members'))
 
+export const updateTeamMember = async (
+    teamId: string,
+    membershipId: string,
+    membershipRole: TeamMembershipRole,
+    jerseyNumber?: number
+): Promise<TeamMember> => unwrap<TeamMember>(await apiClient.put(
+    '/teams/' + teamId + '/members/' + membershipId,
+    { membershipRole, jerseyNumber: membershipRole === 'PLAYER' ? jerseyNumber ?? null : null }
+))
+
+export const removeTeamMember = async (teamId: string, membershipId: string): Promise<TeamMember> =>
+    unwrap<TeamMember>(await apiClient.delete('/teams/' + teamId + '/members/' + membershipId))
+
+
 
 // Backend limits results to active accounts with public profiles.
 export const searchUsers = async (query: string): Promise<UserSearchResult[]> =>
