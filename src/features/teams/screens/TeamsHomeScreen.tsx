@@ -1,7 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react'
 import {
     ActivityIndicator,
-    Alert,
     Modal,
     RefreshControl,
     ScrollView,
@@ -28,7 +27,10 @@ import {
     OrganizationTeam,
     TeamMember,
     TeamMembershipRole,
+    UserSearchResult,
+    searchUsers,
 } from '../api/organizationTeams.api'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 
 type ModalKind = 'organization' | 'team' | 'organizationMember' | 'teamMember' | null
 
@@ -39,6 +41,7 @@ export default function TeamsHomeScreen() {
     const auth = useContext(AuthContext)
     const activeRole = auth?.activeRole ?? 'anonymous'
     const queryClient = useQueryClient()
+    const { showSuccess, showError, showInfo } = useGlobalAlert()
 
     const [selectedOrganizationId, setSelectedOrganizationId] = useState<string | null>(null)
     const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null)
@@ -52,6 +55,8 @@ export default function TeamsHomeScreen() {
     const [ageGroup, setAgeGroup] = useState('')
     const [genderCategory, setGenderCategory] = useState('')
     const [memberUserId, setMemberUserId] = useState('')
+    const [memberSearch, setMemberSearch] = useState('')
+    const [selectedMember, setSelectedMember] = useState<UserSearchResult | null>(null)
     const [organizationMemberRole, setOrganizationMemberRole] =
         useState<OrganizationMembershipRole>('MEMBER')
     const [teamMemberRole, setTeamMemberRole] = useState<TeamMembershipRole>('PLAYER')
@@ -87,6 +92,14 @@ export default function TeamsHomeScreen() {
         retry: 1,
     })
 
+    const memberSearchQuery = useQuery({
+        queryKey: ['users', 'search', memberSearch.trim()],
+        queryFn: () => searchUsers(memberSearch.trim()),
+        enabled: (modal === 'organizationMember' || modal === 'teamMember') && memberSearch.trim().length >= 2,
+        staleTime: 30_000,
+        retry: false,
+    })
+
     const teamMembersQuery = useQuery({
         queryKey: ['teams', selectedTeamId, 'members'],
         queryFn: () => getTeamMembers(selectedTeamId as string),
@@ -111,6 +124,8 @@ export default function TeamsHomeScreen() {
     const closeModal = () => {
         setModal(null)
         setMemberUserId('')
+        setMemberSearch('')
+        setSelectedMember(null)
     }
 
     const refreshAll = async () => {
@@ -130,9 +145,9 @@ export default function TeamsHomeScreen() {
             setOrganizationName('')
             setOrganizationSlug('')
             closeModal()
-            Alert.alert('Organizzazione creata', 'Ora puoi creare la prima squadra o aggiungere membri.')
+            showSuccess('Organizzazione creata', 'Ottimo! Ora puoi creare la prima squadra o invitare i membri.')
         },
-        onError: error => Alert.alert('Errore', messageFromError(error, 'Impossibile creare l’organizzazione.')),
+        onError: error => showError('Creazione non riuscita', messageFromError(error, 'Non è stato possibile creare l’organizzazione. Riprova.')),
     })
 
     const addOrganizationMemberMutation = useMutation({
@@ -141,9 +156,9 @@ export default function TeamsHomeScreen() {
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ['organizations', 'mine'] })
             closeModal()
-            Alert.alert('Membro aggiunto', 'L’appartenenza all’organizzazione è stata registrata.')
+            showSuccess('Membro aggiunto', 'La persona ora fa parte dell’organizzazione.')
         },
-        onError: error => Alert.alert('Errore', messageFromError(error, 'Impossibile aggiungere il membro.')),
+        onError: error => showError('Aggiunta non riuscita', messageFromError(error, 'Non è stato possibile aggiungere la persona. Riprova.')),
     })
 
     const createTeamMutation = useMutation({
@@ -167,9 +182,9 @@ export default function TeamsHomeScreen() {
             setGenderCategory('')
             setSelectedTeamId(team.id)
             closeModal()
-            Alert.alert('Squadra creata', 'La squadra è stata associata all’organizzazione.')
+            showSuccess('Squadra creata', 'La squadra è pronta. Puoi selezionarla per visualizzare e gestire i membri.')
         },
-        onError: error => Alert.alert('Errore', messageFromError(error, 'Impossibile creare la squadra.')),
+        onError: error => showError('Creazione non riuscita', messageFromError(error, 'Non è stato possibile creare la squadra. Riprova.')),
     })
 
     const addTeamMemberMutation = useMutation({
@@ -179,9 +194,9 @@ export default function TeamsHomeScreen() {
             await queryClient.invalidateQueries({ queryKey: ['teams', selectedTeamId, 'members'] })
             await queryClient.invalidateQueries({ queryKey: ['teams', 'mine'] })
             closeModal()
-            Alert.alert('Membro aggiunto', 'L’utente è stato aggiunto alla squadra.')
+            showSuccess('Giocatore aggiunto', 'La persona è stata aggiunta alla squadra.')
         },
-        onError: error => Alert.alert('Errore', messageFromError(error, 'Impossibile aggiungere il membro. Verifica che appartenga già all’organizzazione.')),
+        onError: error => showError('Aggiunta non riuscita', messageFromError(error, 'Per aggiungere una persona alla squadra, deve prima appartenere all’organizzazione.')),
     })
 
     const isBusy =
@@ -196,7 +211,7 @@ export default function TeamsHomeScreen() {
 
     const submitOrganization = () => {
         if (!organizationName.trim()) {
-            Alert.alert('Campo obbligatorio', 'Inserisci il nome dell’organizzazione.')
+            showInfo('Nome mancante', 'Inserisci il nome dell’organizzazione per continuare.')
             return
         }
         createOrganizationMutation.mutate({
@@ -208,7 +223,7 @@ export default function TeamsHomeScreen() {
 
     const submitTeam = () => {
         if (!selectedOrganizationId || !teamName.trim() || !sportCode.trim()) {
-            Alert.alert('Dati mancanti', 'Seleziona un’organizzazione e inserisci nome e codice sport.')
+            showInfo('Dati mancanti', 'Seleziona un’organizzazione e inserisci il nome della squadra.')
             return
         }
         createTeamMutation.mutate({
@@ -221,20 +236,20 @@ export default function TeamsHomeScreen() {
     }
 
     const submitOrganizationMember = () => {
-        if (!selectedOrganizationId || !memberUserId.trim()) {
-            Alert.alert('Dati mancanti', 'Inserisci l’ID account dell’utente.')
+        if (!selectedOrganizationId || !selectedMember) {
+            showInfo('Seleziona una persona', 'Cerca e seleziona la persona da aggiungere.')
             return
         }
         addOrganizationMemberMutation.mutate({
             organizationId: selectedOrganizationId,
-            userId: memberUserId.trim(),
+            userId: selectedMember.id,
             role: organizationMemberRole,
         })
     }
 
     const submitTeamMember = () => {
-        if (!selectedTeamId || !memberUserId.trim()) {
-            Alert.alert('Dati mancanti', 'Seleziona una squadra e inserisci l’ID account.')
+        if (!selectedTeamId || !selectedMember) {
+            showInfo('Seleziona una persona', 'Cerca e seleziona la persona da aggiungere alla squadra.')
             return
         }
         addTeamMemberMutation.mutate({
@@ -280,8 +295,34 @@ export default function TeamsHomeScreen() {
                             ) : null}
                             {modal === 'organizationMember' || modal === 'teamMember' ? (
                                 <>
-                                    <Text style={styles.fieldLabel}>ID account da aggiungere</Text>
-                                    <TextInput style={styles.input} placeholder="UUID utente" placeholderTextColor="#94A3B8" value={memberUserId} onChangeText={setMemberUserId} autoCapitalize="none" />
+                                    <Text style={styles.fieldLabel}>Cerca una persona</Text>
+                                    <TextInput
+                                        style={styles.input}
+                                        placeholder="Nome o username (almeno 2 caratteri)"
+                                        placeholderTextColor="#94A3B8"
+                                        value={memberSearch}
+                                        onChangeText={value => { setMemberSearch(value); setSelectedMember(null); setMemberUserId('') }}
+                                        autoCapitalize="none"
+                                        autoCorrect={false}
+                                    />
+                                    {memberSearch.trim().length >= 2 && memberSearchQuery.isFetching ? <ActivityIndicator color="#F97316" /> : null}
+                                    {memberSearch.trim().length >= 2 && !memberSearchQuery.isFetching && (memberSearchQuery.data ?? []).length === 0 ? (
+                                        <Text style={styles.searchHint}>Nessun profilo pubblico trovato. Controlla il nome o prova lo username.</Text>
+                                    ) : null}
+                                    {(memberSearchQuery.data ?? []).map(person => (
+                                        <TouchableOpacity key={person.id}
+                                            style={[styles.personResult, selectedMember?.id === person.id && styles.personResultSelected]}
+                                            onPress={() => { setSelectedMember(person); setMemberUserId(person.id) }}>
+                                            <View style={styles.memberAvatar}><Text style={styles.memberAvatarText}>{(person.displayName || person.username || '?').slice(0, 1).toUpperCase()}</Text></View>
+                                            <View style={styles.memberInfo}>
+                                                <Text style={styles.memberName}>{person.displayName || person.username}</Text>
+                                                <Text style={styles.memberRole}>@{person.username}</Text>
+                                            </View>
+                                            <Text style={styles.selectionMark}>{selectedMember?.id === person.id ? '✓' : '＋'}</Text>
+                                        </TouchableOpacity>
+                                    ))}
+                                    {selectedMember ? <Text style={styles.selectedPerson}>Selezionato: {selectedMember.displayName || selectedMember.username}</Text> : null}
+                                    {modal === 'teamMember' ? <Text style={styles.searchHint}>La persona deve già appartenere a questa organizzazione. Se non è ancora presente, aggiungila prima all’organizzazione.</Text> : null}
                                     {modal === 'organizationMember' ? (
                                         <View style={styles.roleRow}>
                                             {(['MEMBER', 'PLAYER', 'TRAINER', 'ADMIN'] as OrganizationMembershipRole[]).map(role => (
@@ -516,6 +557,11 @@ const styles = StyleSheet.create({
     modalTitle: { color: '#FFFFFF', fontSize: 19, fontWeight: '700', marginBottom: 16 },
     fieldLabel: { color: '#CBD5E1', fontSize: 12, marginBottom: 8 },
     input: { backgroundColor: '#0F172A', color: '#FFFFFF', borderWidth: 1, borderColor: '#475569', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 11, marginBottom: 11, fontSize: 14 },
+    searchHint: { color: '#94A3B8', fontSize: 12, lineHeight: 18, marginBottom: 10 },
+    personResult: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#0F172A', borderWidth: 1, borderColor: '#334155', borderRadius: 10, padding: 10, marginBottom: 7 },
+    personResultSelected: { borderColor: '#F97316', backgroundColor: '#312E2B' },
+    selectionMark: { color: '#F97316', fontSize: 20, fontWeight: '700', paddingHorizontal: 6 },
+    selectedPerson: { color: '#FDBA74', fontSize: 12, fontWeight: '600', marginBottom: 10 },
     roleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4, marginBottom: 8 },
     roleChip: { borderWidth: 1, borderColor: '#475569', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 7 },
     roleChipActive: { borderColor: '#F97316', backgroundColor: '#7C2D12' },

@@ -36,6 +36,13 @@ export interface OrganizationMember {
     status: string
 }
 
+export interface UserSearchResult {
+    id: string
+    username: string
+    displayName?: string | null
+    avatarUrl?: string | null
+}
+
 export interface TeamMember {
     id: string
     teamId: string
@@ -109,3 +116,8 @@ export const addTeamMember = async (
 
 export const getTeamMembers = async (teamId: string): Promise<TeamMember[]> =>
     unwrap<TeamMember[]>(await apiClient.get('/teams/' + teamId + '/members'))
+
+
+// Backend limits results to active accounts with public profiles.
+export const searchUsers = async (query: string): Promise<UserSearchResult[]> =>
+    unwrap<UserSearchResult[]>(await apiClient.get('/users/search', { params: { q: query } }))
