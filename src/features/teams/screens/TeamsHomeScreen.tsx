@@ -97,7 +97,7 @@ export default function TeamsHomeScreen() {
     })
 
     const memberSearchQuery = useQuery({
-        queryKey: ['users', 'search', memberSearch.trim()],
+        queryKey: ['users', 'search', modal, selectedOrganizationId, memberSearch.trim()],
         queryFn: async () => {
             if (modal === 'teamMember' && selectedOrganizationId) {
                 const members = await getOrganizationMembers(selectedOrganizationId)
