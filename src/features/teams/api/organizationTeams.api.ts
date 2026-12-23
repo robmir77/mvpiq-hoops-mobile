@@ -25,6 +25,7 @@ export interface OrganizationTeam {
     primaryColor?: string
     secondaryColor?: string
     logoUrl?: string | null
+    jerseyNumber?: number | null
     status: string
     membershipRole?: TeamMembershipRole
 }

@@ -17,6 +17,9 @@ import { useProfile } from '../hooks/useProfile'
 import { getAllPositions } from '@/features/positions/api/positions.api'
 import { PositionMetadata } from '@/features/positions/types/positions.types'
 import { PositionCard } from '@/shared/components/PositionCard'
+import { useQuery } from '@tanstack/react-query'
+import { getMyTeams } from '@/features/teams/api/organizationTeams.api'
+import { colors } from '@/shared/theme/colors'
 
 export default function ProfileScreen() {
     const navigation = useNavigation<any>()
@@ -26,6 +29,12 @@ export default function ProfileScreen() {
 
     const { user } = auth
     const { data, isLoading, isError, refetch } = useProfile(user?.id)
+    const teamsQuery = useQuery({
+        queryKey: ['teams', 'mine', user?.id],
+        queryFn: getMyTeams,
+        enabled: !!user?.id,
+        retry: 1,
+    })
 
     const [positions, setPositions] = useState<PositionMetadata[]>([])
     const [loadingPositions, setLoadingPositions] = useState(true)
@@ -33,7 +42,7 @@ export default function ProfileScreen() {
 
     const onRefresh = async () => {
         setRefreshing(true)
-        await refetch()
+        await Promise.all([refetch(), teamsQuery.refetch()])
         setRefreshing(false)
     }
 
@@ -138,6 +147,31 @@ export default function ProfileScreen() {
                     <Text style={styles.infoLabel}>🎂 Data di nascita</Text>
                     <Text style={styles.infoValue}>{data.birthDate || '-'}</Text>
                 </View>
+            </View>
+
+            {/* Squadre e numeri di maglia */}
+            <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Squadre e numeri di maglia</Text>
+                {teamsQuery.isLoading ? (
+                    <ActivityIndicator color={colors.primary} />
+                ) : (teamsQuery.data ?? []).length === 0 ? (
+                    <Text style={styles.teamEmpty}>Non hai ancora una squadra associata al tuo profilo.</Text>
+                ) : (
+                    (teamsQuery.data ?? []).map(team => (
+                        <View key={team.id} style={[styles.teamProfileCard, { borderLeftColor: team.primaryColor || colors.primary }]}>
+                            <View style={[styles.teamColorMark, { backgroundColor: team.primaryColor || colors.primary, borderColor: team.secondaryColor || colors.background }]} />
+                            <View style={styles.teamProfileInfo}>
+                                <Text style={styles.teamProfileName}>{team.name}</Text>
+                                <Text style={styles.teamProfileMeta}>{team.sportName || team.sportCode}</Text>
+                            </View>
+                            {team.jerseyNumber !== null && team.jerseyNumber !== undefined ? (
+                                <View style={[styles.jerseyBadge, { backgroundColor: team.primaryColor || colors.primary }]}>
+                                    <Text style={styles.jerseyBadgeText}>#{team.jerseyNumber}</Text>
+                                </View>
+                            ) : <Text style={styles.noJersey}>N. maglia —</Text>}
+                        </View>
+                    ))
+                )}
             </View>
 
             {/* Statistiche Fisiche */}
@@ -311,6 +345,15 @@ const styles = StyleSheet.create({
         color: 'white',
         fontWeight: '500',
     },
+    teamEmpty: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, backgroundColor: colors.card, borderRadius: 12, padding: 14 },
+    teamProfileCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 12, borderLeftWidth: 4, padding: 12, marginBottom: 9, gap: 10 },
+    teamColorMark: { width: 18, height: 18, borderRadius: 6, borderWidth: 3 },
+    teamProfileInfo: { flex: 1 },
+    teamProfileName: { color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
+    teamProfileMeta: { color: colors.textSecondary, fontSize: 11, marginTop: 3 },
+    jerseyBadge: { minWidth: 42, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7, alignItems: 'center' },
+    jerseyBadgeText: { color: colors.background, fontWeight: '800', fontSize: 15 },
+    noJersey: { color: colors.textSecondary, fontSize: 11 },
     statsGrid: {
         flexDirection: 'row',
         justifyContent: 'space-around',
