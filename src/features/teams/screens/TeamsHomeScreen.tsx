@@ -263,10 +263,16 @@ export default function TeamsHomeScreen() {
             showInfo('Seleziona una persona', 'Cerca e seleziona la persona da aggiungere alla squadra.')
             return
         }
+        const number = jerseyNumber.trim() === '' ? undefined : Number(jerseyNumber)
+        if (number !== undefined && (!Number.isInteger(number) || number < 0 || number > 99)) {
+            showInfo('Numero non valido', 'Inserisci un numero di maglia da 0 a 99.')
+            return
+        }
         addTeamMemberMutation.mutate({
             teamId: selectedTeamId,
-            userId: memberUserId.trim(),
+            userId: selectedMember.id,
             role: teamMemberRole,
+            jerseyNumber: teamMemberRole === 'PLAYER' ? number : undefined,
         })
     }
 
