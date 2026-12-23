@@ -17,6 +17,7 @@ export interface Organization {
 export interface OrganizationTeam {
     id: string
     organizationId: string | null
+    organizationName?: string | null
     sportCode: string
     sportName: string
     name: string
