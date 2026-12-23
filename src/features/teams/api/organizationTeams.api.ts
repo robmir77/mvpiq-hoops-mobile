@@ -92,6 +92,9 @@ export const addOrganizationMember = async (
         { userId, membershipRole }
     ))
 
+export const getOrganizationMembers = async (organizationId: string): Promise<OrganizationMember[]> =>
+    unwrap<OrganizationMember[]>(await apiClient.get('/organizations/' + organizationId + '/members'))
+
 export const getOrganizationTeams = async (organizationId: string): Promise<OrganizationTeam[]> =>
     unwrap<OrganizationTeam[]>(await apiClient.get('/organizations/' + organizationId + '/teams'))
 
