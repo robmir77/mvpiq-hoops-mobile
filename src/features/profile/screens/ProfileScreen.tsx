@@ -25,9 +25,7 @@ export default function ProfileScreen() {
     const navigation = useNavigation<any>()
     const auth = useContext(AuthContext)
 
-    if (!auth) return null
-
-    const { user } = auth
+    const user = auth?.user
     const { data, isLoading, isError, refetch } = useProfile(user?.id)
     const teamsQuery = useQuery({
         queryKey: ['teams', 'mine', user?.id],
@@ -42,8 +40,11 @@ export default function ProfileScreen() {
 
     const onRefresh = async () => {
         setRefreshing(true)
-        await Promise.all([refetch(), teamsQuery.refetch()])
-        setRefreshing(false)
+        try {
+            await Promise.all([refetch(), teamsQuery.refetch()])
+        } finally {
+            setRefreshing(false)
+        }
     }
 
     useEffect(() => {
@@ -60,6 +61,8 @@ export default function ProfileScreen() {
 
         loadPositions()
     }, [])
+
+    if (!auth) return null
 
     if (isLoading) {
         return (
