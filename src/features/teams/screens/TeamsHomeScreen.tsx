@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from 'react'
+import * as ImagePicker from 'expo-image-picker'
 import {
     ActivityIndicator,
     Image,
@@ -21,6 +22,9 @@ import {
     createOrganizationTeam,
     getMyOrganizations,
     getMyTeams,
+    getTeamProfile,
+    updateTeamProfile,
+    uploadTeamLogo,
     getOrganizationTeams,
     getOrganizationMembers,
     getTeamMembers,
@@ -37,7 +41,7 @@ import {
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { colors } from '@/shared/theme/colors'
 
-type ModalKind = 'organization' | 'team' | 'organizationMember' | 'teamMember' | 'editTeamMember' | null
+type ModalKind = 'organization' | 'team' | 'organizationMember' | 'teamMember' | 'editTeamMember' | 'editTeamProfile' | null
 
 const messageFromError = (error: any, fallback: string) =>
     error?.response?.data?.message || error?.message || fallback
@@ -56,6 +60,11 @@ export default function TeamsHomeScreen() {
     const [organizationSlug, setOrganizationSlug] = useState('')
     const [organizationType, setOrganizationType] = useState('CLUB')
     const [teamName, setTeamName] = useState('')
+    const [teamEditName, setTeamEditName] = useState('')
+    const [teamEditAgeGroup, setTeamEditAgeGroup] = useState('')
+    const [teamEditGenderCategory, setTeamEditGenderCategory] = useState('')
+    const [teamEditPrimaryColor, setTeamEditPrimaryColor] = useState('#FF8C00')
+    const [teamEditSecondaryColor, setTeamEditSecondaryColor] = useState('#0B0F1A')
     const [sportCode, setSportCode] = useState('BASKETBALL')
     const [ageGroup, setAgeGroup] = useState('')
     const [genderCategory, setGenderCategory] = useState('')
@@ -125,6 +134,13 @@ export default function TeamsHomeScreen() {
         enabled: modal === 'organizationMember' ? memberSearch.trim().length >= 2 : modal === 'teamMember' && !!selectedOrganizationId,
         staleTime: 30_000,
         retry: false,
+    })
+
+    const selectedTeamProfileQuery = useQuery({
+        queryKey: ['teams', selectedTeamId, 'profile'],
+        queryFn: () => getTeamProfile(selectedTeamId as string),
+        enabled: !!selectedTeamId,
+        retry: 1,
     })
 
     const teamMembersQuery = useQuery({
@@ -245,6 +261,37 @@ export default function TeamsHomeScreen() {
         onError: error => showError('Modifica non riuscita', messageFromError(error, 'Non è stato possibile aggiornare il membro. Riprova.')),
     })
 
+    const updateTeamProfileMutation = useMutation({
+        mutationFn: (input: { teamId: string; payload: {
+            name: string; ageGroup?: string | null; genderCategory?: string | null
+            primaryColor: string; secondaryColor: string
+        } }) => updateTeamProfile(input.teamId, input.payload),
+        onSuccess: async () => {
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['teams', selectedTeamId, 'profile'] }),
+                queryClient.invalidateQueries({ queryKey: ['teams', 'mine'] }),
+                queryClient.invalidateQueries({ queryKey: ['organizations', selectedOrganizationId, 'teams'] }),
+            ])
+            closeModal()
+            showSuccess('Squadra aggiornata', 'Le informazioni e i colori della squadra sono stati salvati.')
+        },
+        onError: error => showError('Modifica non riuscita', messageFromError(error, 'Non è stato possibile aggiornare la squadra.')),
+    })
+
+    const uploadTeamLogoMutation = useMutation({
+        mutationFn: (input: { teamId: string; asset: { uri: string; fileName?: string | null; mimeType?: string | null } }) =>
+            uploadTeamLogo(input.teamId, input.asset),
+        onSuccess: async () => {
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['teams', selectedTeamId, 'profile'] }),
+                queryClient.invalidateQueries({ queryKey: ['teams', 'mine'] }),
+                queryClient.invalidateQueries({ queryKey: ['organizations', selectedOrganizationId, 'teams'] }),
+            ])
+            showSuccess('Immagine aggiornata', 'L’immagine della squadra è stata caricata.')
+        },
+        onError: error => showError('Caricamento non riuscito', messageFromError(error, 'Non è stato possibile caricare l’immagine.')),
+    })
+
     const removeTeamMemberMutation = useMutation({
         mutationFn: (input: { teamId: string; membershipId: string }) =>
             removeTeamMember(input.teamId, input.membershipId),
@@ -324,6 +371,56 @@ export default function TeamsHomeScreen() {
         })
     }
 
+    const startEditingTeamProfile = () => {
+        const team = selectedTeamProfileQuery.data ?? selectedTeam
+        if (!team) return
+        setTeamEditName(team.name)
+        setTeamEditAgeGroup(team.ageGroup ?? '')
+        setTeamEditGenderCategory(team.genderCategory ?? '')
+        setTeamEditPrimaryColor(team.primaryColor || '#FF8C00')
+        setTeamEditSecondaryColor(team.secondaryColor || '#0B0F1A')
+        setModal('editTeamProfile')
+    }
+
+    const submitTeamProfileEdit = () => {
+        if (!selectedTeamId || !teamEditName.trim()) {
+            showInfo('Nome mancante', 'Inserisci il nome della squadra.')
+            return
+        }
+        updateTeamProfileMutation.mutate({
+            teamId: selectedTeamId,
+            payload: {
+                name: teamEditName.trim(),
+                ageGroup: teamEditAgeGroup.trim() || null,
+                genderCategory: teamEditGenderCategory.trim() || null,
+                primaryColor: teamEditPrimaryColor,
+                secondaryColor: teamEditSecondaryColor,
+            },
+        })
+    }
+
+    const pickTeamLogo = async () => {
+        if (!selectedTeamId) return
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+        if (!permission.granted) {
+            showInfo('Permesso necessario', 'Consenti l’accesso alle foto per scegliere l’immagine della squadra.')
+            return
+        }
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'] as any,
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 0.85,
+        })
+        if (!result.canceled && result.assets?.[0]) {
+            const asset = result.assets[0]
+            uploadTeamLogoMutation.mutate({
+                teamId: selectedTeamId,
+                asset: { uri: asset.uri, fileName: asset.fileName, mimeType: asset.mimeType },
+            })
+        }
+    }
+
     const submitTeamMemberEdit = () => {
         if (!selectedTeamId || !editingMember) return
         const number = jerseyNumber.trim() === '' ? undefined : Number(jerseyNumber)
@@ -364,7 +461,9 @@ export default function TeamsHomeScreen() {
         createTeamMutation.isPending ||
         addTeamMemberMutation.isPending ||
         updateTeamMemberMutation.isPending ||
-        removeTeamMemberMutation.isPending
+        removeTeamMemberMutation.isPending ||
+        updateTeamProfileMutation.isPending ||
+        uploadTeamLogoMutation.isPending
 
     const renderModal = () => {
         if (!modal) return null
@@ -372,7 +471,8 @@ export default function TeamsHomeScreen() {
             modal === 'organization' ? 'Nuova organizzazione' :
             modal === 'team' ? 'Nuova squadra' :
             modal === 'organizationMember' ? 'Aggiungi membro' :
-            modal === 'editTeamMember' ? 'Modifica membro della squadra' : 'Aggiungi membro alla squadra'
+            modal === 'editTeamMember' ? 'Modifica membro della squadra' :
+            modal === 'editTeamProfile' ? 'Profilo squadra' : 'Aggiungi membro alla squadra'
 
         return (
             <Modal visible transparent animationType="slide" onRequestClose={closeModal}>
@@ -393,6 +493,32 @@ export default function TeamsHomeScreen() {
                                     <TextInput style={styles.input} placeholder="Codice sport (BASKETBALL)" placeholderTextColor="#94A3B8" value={sportCode} onChangeText={setSportCode} autoCapitalize="characters" />
                                     <TextInput style={styles.input} placeholder="Categoria / fascia d’età (opzionale)" placeholderTextColor="#94A3B8" value={ageGroup} onChangeText={setAgeGroup} />
                                     <TextInput style={styles.input} placeholder="Categoria genere (opzionale)" placeholderTextColor="#94A3B8" value={genderCategory} onChangeText={setGenderCategory} />
+                                </>
+                            ) : null}
+                            {modal === 'editTeamProfile' ? (
+                                <>
+                                    <Text style={styles.fieldLabel}>Nome squadra</Text>
+                                    <TextInput style={styles.input} value={teamEditName} onChangeText={setTeamEditName} placeholder="Nome squadra" placeholderTextColor={colors.textSecondary} />
+                                    <Text style={styles.fieldLabel}>Categoria / fascia d’età</Text>
+                                    <TextInput style={styles.input} value={teamEditAgeGroup} onChangeText={setTeamEditAgeGroup} placeholder="Es. Under 17" placeholderTextColor={colors.textSecondary} />
+                                    <Text style={styles.fieldLabel}>Categoria genere</Text>
+                                    <TextInput style={styles.input} value={teamEditGenderCategory} onChangeText={setTeamEditGenderCategory} placeholder="Es. Maschile, Femminile, Mista" placeholderTextColor={colors.textSecondary} />
+                                    <Text style={styles.colorLabel}>Colore principale</Text>
+                                    <View style={styles.colorRow}>
+                                        {['#FF8C00', '#E53935', '#1565C0', '#2E7D32', '#6A1B9A', '#F5F5F5'].map(color => (
+                                            <TouchableOpacity key={'edit-primary-' + color} onPress={() => setTeamEditPrimaryColor(color)} style={[styles.colorSwatch, { backgroundColor: color }, teamEditPrimaryColor === color && styles.colorSwatchSelected]} />
+                                        ))}
+                                    </View>
+                                    <Text style={styles.colorLabel}>Colore secondario</Text>
+                                    <View style={styles.colorRow}>
+                                        {['#0B0F1A', '#FFFFFF', '#212121', '#263238', '#37474F', '#455A64'].map(color => (
+                                            <TouchableOpacity key={'edit-secondary-' + color} onPress={() => setTeamEditSecondaryColor(color)} style={[styles.colorSwatch, { backgroundColor: color }, teamEditSecondaryColor === color && styles.colorSwatchSelected]} />
+                                        ))}
+                                    </View>
+                                    <View style={[styles.teamPreview, { borderColor: teamEditPrimaryColor, backgroundColor: teamEditSecondaryColor }]}>
+                                        <View style={[styles.previewDot, { backgroundColor: teamEditPrimaryColor }]} />
+                                        <View><Text style={styles.previewTitle}>{teamEditName || 'Nome squadra'}</Text><Text style={styles.previewSubtitle}>Anteprima colori sociali</Text></View>
+                                    </View>
                                 </>
                             ) : null}
                             {modal === 'organizationMember' || modal === 'teamMember' || modal === 'editTeamMember' ? (
@@ -458,7 +584,8 @@ export default function TeamsHomeScreen() {
                                     modal === 'organization' ? submitOrganization :
                                     modal === 'team' ? submitTeam :
                                     modal === 'organizationMember' ? submitOrganizationMember :
-                                    modal === 'editTeamMember' ? submitTeamMemberEdit : submitTeamMember
+                                    modal === 'editTeamMember' ? submitTeamMemberEdit :
+                                    modal === 'editTeamProfile' ? submitTeamProfileEdit : submitTeamMember
                                 }
                             >
                                 {mutationBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>Conferma</Text>}
@@ -570,6 +697,48 @@ export default function TeamsHomeScreen() {
                 )}
 
                 {selectedTeamId ? (
+                    <View style={styles.teamProfileCard}>
+                        {selectedTeamProfileQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+                        {selectedTeamProfileQuery.isError ? <Text style={styles.errorText}>Non è stato possibile caricare il profilo squadra.</Text> : null}
+                        {selectedTeamProfileQuery.data ? (
+                            <>
+                                <View style={styles.teamProfileHeader}>
+                                    {selectedTeamProfileQuery.data.logoUrl ? (
+                                        <Image source={{ uri: selectedTeamProfileQuery.data.logoUrl }} style={styles.teamLogo} />
+                                    ) : (
+                                        <View style={[styles.teamLogoFallback, { backgroundColor: selectedTeamProfileQuery.data.secondaryColor || colors.cardBorder, borderColor: selectedTeamProfileQuery.data.primaryColor || colors.primary }]}>
+                                            <Text style={[styles.teamLogoInitial, { color: selectedTeamProfileQuery.data.primaryColor || colors.primary }]}>{selectedTeamProfileQuery.data.name.slice(0, 1).toUpperCase()}</Text>
+                                        </View>
+                                    )}
+                                    <View style={styles.teamProfileInfo}>
+                                        <Text style={styles.teamProfileName}>{selectedTeamProfileQuery.data.name}</Text>
+                                        <Text style={styles.teamMeta}>{selectedTeamProfileQuery.data.sportName || selectedTeamProfileQuery.data.sportCode}{selectedTeamProfileQuery.data.ageGroup ? ' · ' + selectedTeamProfileQuery.data.ageGroup : ''}</Text>
+                                        <Text style={styles.teamMeta}>{selectedTeamProfileQuery.data.organizationName || selectedOrganization?.name || 'Squadra'}</Text>
+                                        <Text style={styles.teamMeta}>{selectedTeamProfileQuery.data.activeMemberCount ?? (teamMembersQuery.data ?? []).length} membri</Text>
+                                    </View>
+                                </View>
+                                <View style={styles.teamIdentityRow}>
+                                    <View style={[styles.teamIdentitySwatch, { backgroundColor: selectedTeamProfileQuery.data.primaryColor || colors.primary }]} />
+                                    <Text style={styles.teamMeta}>Principale</Text>
+                                    <View style={[styles.teamIdentitySwatch, { backgroundColor: selectedTeamProfileQuery.data.secondaryColor || colors.background }]} />
+                                    <Text style={styles.teamMeta}>Secondario</Text>
+                                </View>
+                                {canManageSelectedTeam ? (
+                                    <View style={styles.teamProfileActions}>
+                                        <TouchableOpacity style={styles.smallButton} onPress={startEditingTeamProfile}>
+                                            <Text style={styles.smallButtonText}>Modifica profilo</Text>
+                                        </TouchableOpacity>
+                                        <TouchableOpacity style={styles.smallButton} onPress={pickTeamLogo} disabled={uploadTeamLogoMutation.isPending}>
+                                            {uploadTeamLogoMutation.isPending ? <ActivityIndicator color={colors.textPrimary} /> : <Text style={styles.smallButtonText}>Cambia immagine</Text>}
+                                        </TouchableOpacity>
+                                    </View>
+                                ) : null}
+                            </>
+                        ) : null}
+                    </View>
+                ) : null}
+
+                {selectedTeamId ? (
                     <View style={styles.membersCard}>
                         <View style={styles.sectionHeader}>
                             <Text style={styles.sectionTitle}>Membri squadra</Text>
@@ -679,6 +848,16 @@ const styles = StyleSheet.create({
     teamStatus: { color: colors.primary, fontSize: 10, fontWeight: '700' },
     teamMeta: { color: colors.textSecondary, fontSize: 12, marginTop: 6 },
     teamAction: { color: colors.primary, fontSize: 11, marginTop: 10, fontWeight: '600' },
+    teamProfileCard: { backgroundColor: colors.cardElevated, borderRadius: 14, padding: 14, marginTop: 18, borderWidth: 1, borderColor: colors.cardBorder },
+    teamProfileHeader: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+    teamLogo: { width: 76, height: 76, borderRadius: 14, backgroundColor: colors.background },
+    teamLogoFallback: { width: 76, height: 76, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+    teamLogoInitial: { fontSize: 32, fontWeight: '800' },
+    teamProfileInfo: { flex: 1 },
+    teamProfileName: { color: colors.textPrimary, fontSize: 18, fontWeight: '800' },
+    teamIdentityRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 },
+    teamIdentitySwatch: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: colors.cardBorder },
+    teamProfileActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
     membersCard: { backgroundColor: colors.cardElevated, borderRadius: 12, padding: 14, marginTop: 18 },
     memberRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
     memberAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center', marginRight: 10 },

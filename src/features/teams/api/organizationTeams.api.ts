@@ -28,6 +28,7 @@ export interface OrganizationTeam {
     jerseyNumber?: number | null
     status: string
     membershipRole?: TeamMembershipRole
+    activeMemberCount?: number
 }
 
 export interface OrganizationMember {
@@ -127,6 +128,34 @@ export const addTeamMember = async (
         '/teams/' + teamId + '/members',
         { userId, membershipRole, jerseyNumber }
     ))
+
+
+export const getTeamProfile = async (teamId: string): Promise<OrganizationTeam> =>
+    unwrap<OrganizationTeam>(await apiClient.get('/teams/' + teamId))
+
+export const updateTeamProfile = async (teamId: string, payload: {
+    name: string
+    ageGroup?: string | null
+    genderCategory?: string | null
+    primaryColor: string
+    secondaryColor: string
+}): Promise<OrganizationTeam> =>
+    unwrap<OrganizationTeam>(await apiClient.put('/teams/' + teamId, payload))
+
+export const uploadTeamLogo = async (teamId: string, asset: {
+    uri: string
+    fileName?: string | null
+    mimeType?: string | null
+}): Promise<OrganizationTeam> => {
+    const form = new FormData()
+    const contentType = asset.mimeType || 'image/jpeg'
+    const extension = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg'
+    form.append('file', { uri: asset.uri, name: asset.fileName || 'team-logo.' + extension, type: contentType } as any)
+    form.append('contentType', contentType)
+    return unwrap<OrganizationTeam>(await apiClient.post('/teams/' + teamId + '/logo', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+    }))
+}
 
 export const getTeamMembers = async (teamId: string): Promise<TeamMember[]> =>
     unwrap<TeamMember[]>(await apiClient.get('/teams/' + teamId + '/members'))
