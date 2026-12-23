@@ -7,6 +7,7 @@ import {
     getMyOrganizations,
     getTeamMatches,
     createTeamMatch,
+    updateTeamMatch,
     cancelTeamMatch,
 } from '../api/organizationTeams.api'
 
@@ -40,6 +41,25 @@ describe('organizationTeams.api', () => {
 
         await expect(createTeamMatch('team-1', payload)).resolves.toEqual(match)
         expect(mockedApi.post).toHaveBeenCalledWith('/teams/team-1/matches', payload)
+    })
+
+    it('loads team matches with a date range', async () => {
+        const matches = [{ id: 'match-1', opponentName: 'Falcons' }]
+        mockedApi.get.mockResolvedValueOnce({ data: { data: matches } } as any)
+
+        await expect(getTeamMatches('team-1', '2027-01-01T00:00:00Z', '2027-01-31T23:59:59Z')).resolves.toEqual(matches)
+        expect(mockedApi.get).toHaveBeenCalledWith('/teams/team-1/matches', {
+            params: { from: '2027-01-01T00:00:00Z', to: '2027-01-31T23:59:59Z' },
+        })
+    })
+
+    it('updates a scheduled team match', async () => {
+        const match = { id: 'match-1', opponentName: 'Falcons', status: 'SCHEDULED' }
+        const payload = { opponentName: 'Eagles' }
+        mockedApi.put.mockResolvedValueOnce({ data: { data: match } } as any)
+
+        await expect(updateTeamMatch('team-1', 'match-1', payload)).resolves.toEqual(match)
+        expect(mockedApi.put).toHaveBeenCalledWith('/teams/team-1/matches/match-1', payload)
     })
 
     it('cancels a team match through the calendar endpoint', async () => {

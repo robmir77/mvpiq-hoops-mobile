@@ -194,8 +194,16 @@ export const searchUsers = async (query: string): Promise<UserSearchResult[]> =>
     unwrap<UserSearchResult[]>(await apiClient.get('/users/search', { params: { q: query } }))
 
 
-export const getTeamMatches = async (teamId: string): Promise<TeamMatch[]> =>
-    unwrap<TeamMatch[]>(await apiClient.get('/teams/' + teamId + '/matches'))
+export const getTeamMatches = async (teamId: string, from?: string, to?: string): Promise<TeamMatch[]> => {
+    const params: Record<string, string> = {}
+    if (from) params.from = from
+    if (to) params.to = to
+    const path = '/teams/' + teamId + '/matches'
+    const response = Object.keys(params).length
+        ? await apiClient.get(path, { params })
+        : await apiClient.get(path)
+    return unwrap<TeamMatch[]>(response)
+}
 
 export const createTeamMatch = async (teamId: string, payload: {
     opponentName: string
