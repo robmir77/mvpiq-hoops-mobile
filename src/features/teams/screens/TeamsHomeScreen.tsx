@@ -612,11 +612,10 @@ export default function TeamsHomeScreen() {
 }
 
 function MemberAvatar({ uri, name }: { uri?: string | null; name: string }) {
-    const [imageFailed, setImageFailed] = useState(false)
-    useEffect(() => setImageFailed(false), [uri])
-    const initials = name.trim().split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || '?'
+    const [failedUri, setFailedUri] = useState<string | null>(null)
+    const initials = name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || '?'
 
-    if (!uri || imageFailed) {
+    if (!uri || failedUri === uri) {
         return <View style={styles.memberAvatar}><Text style={styles.memberAvatarText}>{initials}</Text></View>
     }
 
@@ -624,7 +623,7 @@ function MemberAvatar({ uri, name }: { uri?: string | null; name: string }) {
         <Image
             source={{ uri }}
             style={styles.memberAvatarImage}
-            onError={() => setImageFailed(true)}
+            onError={() => setFailedUri(uri)}
             accessibilityLabel={'Foto profilo di ' + name}
         />
     )
