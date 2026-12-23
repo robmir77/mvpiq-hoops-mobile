@@ -55,7 +55,6 @@ export default function TeamsHomeScreen() {
     const [sportCode, setSportCode] = useState('BASKETBALL')
     const [ageGroup, setAgeGroup] = useState('')
     const [genderCategory, setGenderCategory] = useState('')
-    const [memberUserId, setMemberUserId] = useState('')
     const [memberSearch, setMemberSearch] = useState('')
     const [selectedMember, setSelectedMember] = useState<UserSearchResult | null>(null)
     const [organizationMemberRole, setOrganizationMemberRole] =
@@ -124,7 +123,6 @@ export default function TeamsHomeScreen() {
 
     const closeModal = () => {
         setModal(null)
-        setMemberUserId('')
         setMemberSearch('')
         setSelectedMember(null)
     }
@@ -302,7 +300,7 @@ export default function TeamsHomeScreen() {
                                         placeholder="Nome o username (almeno 2 caratteri)"
                                         placeholderTextColor="#94A3B8"
                                         value={memberSearch}
-                                        onChangeText={value => { setMemberSearch(value); setSelectedMember(null); setMemberUserId('') }}
+                                        onChangeText={value => { setMemberSearch(value); setSelectedMember(null) }}
                                         autoCapitalize="none"
                                         autoCorrect={false}
                                     />
@@ -313,7 +311,7 @@ export default function TeamsHomeScreen() {
                                     {(memberSearchQuery.data ?? []).map(person => (
                                         <TouchableOpacity key={person.id}
                                             style={[styles.personResult, selectedMember?.id === person.id && styles.personResultSelected]}
-                                            onPress={() => { setSelectedMember(person); setMemberUserId(person.id) }}>
+                                            onPress={() => { setSelectedMember(person) }}>
                                             <View style={styles.memberAvatar}><Text style={styles.memberAvatarText}>{(person.displayName || person.username || '?').slice(0, 1).toUpperCase()}</Text></View>
                                             <View style={styles.memberInfo}>
                                                 <Text style={styles.memberName}>{person.displayName || person.username}</Text>
