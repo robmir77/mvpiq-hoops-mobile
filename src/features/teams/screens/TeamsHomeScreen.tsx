@@ -23,6 +23,8 @@ import {
     getOrganizationTeams,
     getOrganizationMembers,
     getTeamMembers,
+    updateTeamMember,
+    removeTeamMember,
     Organization,
     OrganizationMembershipRole,
     OrganizationTeam,
@@ -34,7 +36,7 @@ import {
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { colors } from '@/shared/theme/colors'
 
-type ModalKind = 'organization' | 'team' | 'organizationMember' | 'teamMember' | null
+type ModalKind = 'organization' | 'team' | 'organizationMember' | 'teamMember' | 'editTeamMember' | null
 
 const messageFromError = (error: any, fallback: string) =>
     error?.response?.data?.message || error?.message || fallback
@@ -43,7 +45,7 @@ export default function TeamsHomeScreen() {
     const auth = useContext(AuthContext)
     const activeRole = auth?.activeRole ?? 'anonymous'
     const queryClient = useQueryClient()
-    const { showSuccess, showError, showInfo } = useGlobalAlert()
+    const { showSuccess, showError, showInfo, showWarning } = useGlobalAlert()
 
     const [selectedOrganizationId, setSelectedOrganizationId] = useState<string | null>(null)
     const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null)
@@ -61,6 +63,7 @@ export default function TeamsHomeScreen() {
     const [jerseyNumber, setJerseyNumber] = useState('')
     const [memberSearch, setMemberSearch] = useState('')
     const [selectedMember, setSelectedMember] = useState<UserSearchResult | null>(null)
+    const [editingMember, setEditingMember] = useState<TeamMember | null>(null)
     const [organizationMemberRole, setOrganizationMemberRole] =
         useState<OrganizationMembershipRole>('MEMBER')
     const [teamMemberRole, setTeamMemberRole] = useState<TeamMembershipRole>('PLAYER')
@@ -148,6 +151,7 @@ export default function TeamsHomeScreen() {
         setModal(null)
         setMemberSearch('')
         setSelectedMember(null)
+        setEditingMember(null)
         setJerseyNumber('')
     }
 
@@ -228,6 +232,29 @@ export default function TeamsHomeScreen() {
         onError: error => showError('Aggiunta non riuscita', messageFromError(error, 'Per aggiungere una persona alla squadra, deve prima appartenere all’organizzazione.')),
     })
 
+    const updateTeamMemberMutation = useMutation({
+        mutationFn: (input: { teamId: string; membershipId: string; role: TeamMembershipRole; jerseyNumber?: number }) =>
+            updateTeamMember(input.teamId, input.membershipId, input.role, input.jerseyNumber),
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['teams', selectedTeamId, 'members'] })
+            await queryClient.invalidateQueries({ queryKey: ['teams', 'mine'] })
+            closeModal()
+            showSuccess('Dati aggiornati', 'Il ruolo e il numero di maglia sono stati aggiornati.')
+        },
+        onError: error => showError('Modifica non riuscita', messageFromError(error, 'Non è stato possibile aggiornare il membro. Riprova.')),
+    })
+
+    const removeTeamMemberMutation = useMutation({
+        mutationFn: (input: { teamId: string; membershipId: string }) =>
+            removeTeamMember(input.teamId, input.membershipId),
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['teams', selectedTeamId, 'members'] })
+            await queryClient.invalidateQueries({ queryKey: ['teams', 'mine'] })
+            showSuccess('Membro rimosso', 'La persona non fa più parte di questa squadra.')
+        },
+        onError: error => showError('Rimozione non riuscita', messageFromError(error, 'Non è stato possibile rimuovere il membro. Riprova.')),
+    })
+
     const isBusy =
         organizationsQuery.isLoading ||
         myTeamsQuery.isLoading ||
@@ -296,18 +323,55 @@ export default function TeamsHomeScreen() {
         })
     }
 
+    const submitTeamMemberEdit = () => {
+        if (!selectedTeamId || !editingMember) return
+        const number = jerseyNumber.trim() === '' ? undefined : Number(jerseyNumber)
+        if (number !== undefined && (!Number.isInteger(number) || number < 0 || number > 99)) {
+            showInfo('Numero non valido', 'Inserisci un numero di maglia da 0 a 99.')
+            return
+        }
+        updateTeamMemberMutation.mutate({
+            teamId: selectedTeamId,
+            membershipId: editingMember.id,
+            role: teamMemberRole,
+            jerseyNumber: teamMemberRole === 'PLAYER' ? number : undefined,
+        })
+    }
+
+    const startEditingMember = (member: TeamMember) => {
+        setEditingMember(member)
+        setTeamMemberRole(member.membershipRole)
+        setJerseyNumber(member.jerseyNumber == null ? '' : String(member.jerseyNumber))
+        setModal('editTeamMember')
+    }
+
+    const confirmRemoveMember = (member: TeamMember) => {
+        showWarning(
+            'Rimuovere dalla squadra?',
+            (member.displayName || member.username || 'Questo membro') + ' verrà rimosso da questa squadra. Rimarrà nell’organizzazione e il suo account non verrà cancellato.',
+            () => {
+                if (selectedTeamId) {
+                    removeTeamMemberMutation.mutate({ teamId: selectedTeamId, membershipId: member.id })
+                }
+            }
+        )
+    }
+
     const mutationBusy =
         createOrganizationMutation.isPending ||
         addOrganizationMemberMutation.isPending ||
         createTeamMutation.isPending ||
-        addTeamMemberMutation.isPending
+        addTeamMemberMutation.isPending ||
+        updateTeamMemberMutation.isPending ||
+        removeTeamMemberMutation.isPending
 
     const renderModal = () => {
         if (!modal) return null
         const title =
             modal === 'organization' ? 'Nuova organizzazione' :
             modal === 'team' ? 'Nuova squadra' :
-            modal === 'organizationMember' ? 'Aggiungi membro' : 'Aggiungi membro alla squadra'
+            modal === 'organizationMember' ? 'Aggiungi membro' :
+            modal === 'editTeamMember' ? 'Modifica membro della squadra' : 'Aggiungi membro alla squadra'
 
         return (
             <Modal visible transparent animationType="slide" onRequestClose={closeModal}>
@@ -330,10 +394,10 @@ export default function TeamsHomeScreen() {
                                     <TextInput style={styles.input} placeholder="Categoria genere (opzionale)" placeholderTextColor="#94A3B8" value={genderCategory} onChangeText={setGenderCategory} />
                                 </>
                             ) : null}
-                            {modal === 'organizationMember' || modal === 'teamMember' ? (
+                            {modal === 'organizationMember' || modal === 'teamMember' || modal === 'editTeamMember' ? (
                                 <>
-                                    <Text style={styles.fieldLabel}>Cerca una persona</Text>
-                                    <TextInput
+                                    {modal !== 'editTeamMember' ? <Text style={styles.fieldLabel}>Cerca una persona</Text> : null}
+                                    {modal !== 'editTeamMember' ? <TextInput
                                         style={styles.input}
                                         placeholder="Nome o username (almeno 2 caratteri)"
                                         placeholderTextColor="#94A3B8"
@@ -341,12 +405,12 @@ export default function TeamsHomeScreen() {
                                         onChangeText={value => { setMemberSearch(value); setSelectedMember(null) }}
                                         autoCapitalize="none"
                                         autoCorrect={false}
-                                    />
-                                    {memberSearch.trim().length >= 2 && memberSearchQuery.isFetching ? <ActivityIndicator color="#F97316" /> : null}
-                                    {memberSearch.trim().length >= 2 && !memberSearchQuery.isFetching && (memberSearchQuery.data ?? []).length === 0 ? (
+                                    /> : null}
+                                    {modal !== 'editTeamMember' && memberSearch.trim().length >= 2 && memberSearchQuery.isFetching ? <ActivityIndicator color="#F97316" /> : null}
+                                    {modal !== 'editTeamMember' && memberSearch.trim().length >= 2 && !memberSearchQuery.isFetching && (memberSearchQuery.data ?? []).length === 0 ? (
                                         <Text style={styles.searchHint}>Nessun profilo pubblico trovato. Controlla il nome o prova lo username.</Text>
                                     ) : null}
-                                    {(memberSearchQuery.data ?? []).map(person => (
+                                    {modal !== 'editTeamMember' ? (memberSearchQuery.data ?? []).map(person => (
                                         <TouchableOpacity key={person.id}
                                             style={[styles.personResult, selectedMember?.id === person.id && styles.personResultSelected]}
                                             onPress={() => { setSelectedMember(person) }}>
@@ -357,10 +421,11 @@ export default function TeamsHomeScreen() {
                                             </View>
                                             <Text style={styles.selectionMark}>{selectedMember?.id === person.id ? '✓' : '＋'}</Text>
                                         </TouchableOpacity>
-                                    ))}
-                                    {selectedMember ? <Text style={styles.selectedPerson}>Selezionato: {selectedMember.displayName || selectedMember.username}</Text> : null}
+                                    )) : null}
+                                    {selectedMember && modal !== 'editTeamMember' ? <Text style={styles.selectedPerson}>Selezionato: {selectedMember.displayName || selectedMember.username}</Text> : null}
+                                    {editingMember && modal === 'editTeamMember' ? <Text style={styles.selectedPerson}>{editingMember.displayName || editingMember.username}</Text> : null}
                                     {modal === 'teamMember' ? <Text style={styles.searchHint}>La persona deve già appartenere a questa organizzazione. Se non è ancora presente, aggiungila prima all’organizzazione.</Text> : null}
-                                    {modal === 'teamMember' && teamMemberRole === 'PLAYER' ? <TextInput style={styles.input} placeholder="Numero maglia (opzionale, 0–99)" placeholderTextColor={colors.textSecondary} value={jerseyNumber} onChangeText={setJerseyNumber} keyboardType="number-pad" maxLength={2} /> : null}
+                                    {(modal === 'teamMember' || modal === 'editTeamMember') && teamMemberRole === 'PLAYER' ? <TextInput style={styles.input} placeholder="Numero maglia (opzionale, 0–99)" placeholderTextColor={colors.textSecondary} value={jerseyNumber} onChangeText={setJerseyNumber} keyboardType="number-pad" maxLength={2} /> : null}
                                     {modal === 'organizationMember' ? (
                                         <View style={styles.roleRow}>
                                             {(['MEMBER', 'PLAYER', 'TRAINER', 'ADMIN'] as OrganizationMembershipRole[]).map(role => (
@@ -391,7 +456,8 @@ export default function TeamsHomeScreen() {
                                 onPress={
                                     modal === 'organization' ? submitOrganization :
                                     modal === 'team' ? submitTeam :
-                                    modal === 'organizationMember' ? submitOrganizationMember : submitTeamMember
+                                    modal === 'organizationMember' ? submitOrganizationMember :
+                                    modal === 'editTeamMember' ? submitTeamMemberEdit : submitTeamMember
                                 }
                             >
                                 {mutationBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>Conferma</Text>}
@@ -521,6 +587,16 @@ export default function TeamsHomeScreen() {
                                     <Text style={styles.memberName}>{member.displayName || member.username || member.userId}</Text>
                                     <Text style={styles.memberRole}>{member.membershipRole}{member.jerseyNumber !== null && member.jerseyNumber !== undefined ? ' · #' + member.jerseyNumber : ''}</Text>
                                 </View>
+                                {canManageSelectedTeam ? (
+                                    <View style={styles.memberActions}>
+                                        <TouchableOpacity style={styles.memberActionButton} onPress={() => startEditingMember(member)}>
+                                            <Text style={styles.memberActionText}>Modifica</Text>
+                                        </TouchableOpacity>
+                                        <TouchableOpacity style={styles.memberRemoveButton} onPress={() => confirmRemoveMember(member)}>
+                                            <Text style={styles.memberRemoveText}>Rimuovi</Text>
+                                        </TouchableOpacity>
+                                    </View>
+                                ) : null}
                             </View>
                         ))}
                         {!teamMembersQuery.isLoading && !teamMembersQuery.isError && (teamMembersQuery.data ?? []).length === 0 ? (
@@ -589,6 +665,11 @@ const styles = StyleSheet.create({
     memberAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
     memberAvatarText: { color: colors.textPrimary, fontWeight: '700' },
     memberInfo: { flex: 1 },
+    memberActions: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 8 },
+    memberActionButton: { borderWidth: 1, borderColor: colors.primary, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 6 },
+    memberActionText: { color: colors.primary, fontSize: 10, fontWeight: '700' },
+    memberRemoveButton: { borderWidth: 1, borderColor: colors.error, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 6 },
+    memberRemoveText: { color: colors.error, fontSize: 10, fontWeight: '700' },
     memberName: { color: colors.textPrimary, fontSize: 13, fontWeight: '600' },
     memberRole: { color: colors.textSecondary, fontSize: 11, marginTop: 2 },
     errorCard: { backgroundColor: '#451A1A', borderRadius: 10, padding: 14, marginBottom: 10 },
