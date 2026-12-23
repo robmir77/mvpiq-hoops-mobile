@@ -22,6 +22,9 @@ export interface OrganizationTeam {
     name: string
     ageGroup?: string | null
     genderCategory?: string | null
+    primaryColor?: string
+    secondaryColor?: string
+    logoUrl?: string | null
     status: string
     membershipRole?: TeamMembershipRole
 }
@@ -50,6 +53,7 @@ export interface TeamMember {
     username?: string
     displayName?: string
     membershipRole: TeamMembershipRole
+    jerseyNumber?: number | null
     status: string
 }
 
@@ -95,6 +99,9 @@ export const createOrganizationTeam = async (organizationId: string, payload: {
     sportCode: string
     ageGroup?: string
     genderCategory?: string
+    primaryColor?: string
+    secondaryColor?: string
+    logoUrl?: string
 }): Promise<OrganizationTeam> =>
     unwrap<OrganizationTeam>(await apiClient.post(
         '/organizations/' + organizationId + '/teams',
@@ -107,11 +114,12 @@ export const getMyTeams = async (): Promise<OrganizationTeam[]> =>
 export const addTeamMember = async (
     teamId: string,
     userId: string,
-    membershipRole: TeamMembershipRole = 'PLAYER'
+    membershipRole: TeamMembershipRole = 'PLAYER',
+    jerseyNumber?: number
 ): Promise<TeamMember> =>
     unwrap<TeamMember>(await apiClient.post(
         '/teams/' + teamId + '/members',
-        { userId, membershipRole }
+        { userId, membershipRole, jerseyNumber }
     ))
 
 export const getTeamMembers = async (teamId: string): Promise<TeamMember[]> =>

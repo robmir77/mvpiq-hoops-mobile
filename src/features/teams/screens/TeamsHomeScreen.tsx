@@ -55,6 +55,9 @@ export default function TeamsHomeScreen() {
     const [sportCode, setSportCode] = useState('BASKETBALL')
     const [ageGroup, setAgeGroup] = useState('')
     const [genderCategory, setGenderCategory] = useState('')
+    const [primaryColor, setPrimaryColor] = useState('#FF8C00')
+    const [secondaryColor, setSecondaryColor] = useState('#0B0F1A')
+    const [jerseyNumber, setJerseyNumber] = useState('')
     const [memberSearch, setMemberSearch] = useState('')
     const [selectedMember, setSelectedMember] = useState<UserSearchResult | null>(null)
     const [organizationMemberRole, setOrganizationMemberRole] =
@@ -125,6 +128,7 @@ export default function TeamsHomeScreen() {
         setModal(null)
         setMemberSearch('')
         setSelectedMember(null)
+        setJerseyNumber('')
     }
 
     const refreshAll = async () => {
@@ -167,11 +171,15 @@ export default function TeamsHomeScreen() {
             sportCode: string
             ageGroup?: string
             genderCategory?: string
+            primaryColor: string
+            secondaryColor: string
         }) => createOrganizationTeam(input.organizationId, {
             name: input.name,
             sportCode: input.sportCode,
             ageGroup: input.ageGroup,
             genderCategory: input.genderCategory,
+            primaryColor: input.primaryColor,
+            secondaryColor: input.secondaryColor,
         }),
         onSuccess: async team => {
             await queryClient.invalidateQueries({ queryKey: ['organizations', selectedOrganizationId, 'teams'] })
@@ -179,6 +187,8 @@ export default function TeamsHomeScreen() {
             setTeamName('')
             setAgeGroup('')
             setGenderCategory('')
+            setPrimaryColor('#FF8C00')
+            setSecondaryColor('#0B0F1A')
             setSelectedTeamId(team.id)
             closeModal()
             showSuccess('Squadra creata', 'La squadra è pronta. Puoi selezionarla per visualizzare e gestire i membri.')
@@ -188,7 +198,7 @@ export default function TeamsHomeScreen() {
 
     const addTeamMemberMutation = useMutation({
         mutationFn: (input: { teamId: string; userId: string; role: TeamMembershipRole }) =>
-            addTeamMember(input.teamId, input.userId, input.role),
+            addTeamMember(input.teamId, input.userId, input.role, input.jerseyNumber),
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ['teams', selectedTeamId, 'members'] })
             await queryClient.invalidateQueries({ queryKey: ['teams', 'mine'] })
@@ -231,6 +241,8 @@ export default function TeamsHomeScreen() {
             sportCode: sportCode.trim().toUpperCase(),
             ageGroup: ageGroup.trim() || undefined,
             genderCategory: genderCategory.trim() || undefined,
+            primaryColor,
+            secondaryColor,
         })
     }
 
@@ -322,6 +334,7 @@ export default function TeamsHomeScreen() {
                                     ))}
                                     {selectedMember ? <Text style={styles.selectedPerson}>Selezionato: {selectedMember.displayName || selectedMember.username}</Text> : null}
                                     {modal === 'teamMember' ? <Text style={styles.searchHint}>La persona deve già appartenere a questa organizzazione. Se non è ancora presente, aggiungila prima all’organizzazione.</Text> : null}
+                                    {modal === 'teamMember' && teamMemberRole === 'PLAYER' ? <TextInput style={styles.input} placeholder="Numero maglia (opzionale, 0–99)" placeholderTextColor={colors.textSecondary} value={jerseyNumber} onChangeText={setJerseyNumber} keyboardType="number-pad" maxLength={2} /> : null}
                                     {modal === 'organizationMember' ? (
                                         <View style={styles.roleRow}>
                                             {(['MEMBER', 'PLAYER', 'TRAINER', 'ADMIN'] as OrganizationMembershipRole[]).map(role => (
@@ -480,7 +493,7 @@ export default function TeamsHomeScreen() {
                                 <View style={styles.memberAvatar}><Text style={styles.memberAvatarText}>{(member.displayName || member.username || '?').slice(0, 1).toUpperCase()}</Text></View>
                                 <View style={styles.memberInfo}>
                                     <Text style={styles.memberName}>{member.displayName || member.username || member.userId}</Text>
-                                    <Text style={styles.memberRole}>{member.membershipRole}</Text>
+                                    <Text style={styles.memberRole}>{member.membershipRole}{member.jerseyNumber !== null && member.jerseyNumber !== undefined ? ' · #' + member.jerseyNumber : ''}</Text>
                                 </View>
                             </View>
                         ))}
@@ -556,6 +569,18 @@ const styles = StyleSheet.create({
     modalTitle: { color: colors.textPrimary, fontSize: 19, fontWeight: '700', marginBottom: 16 },
     fieldLabel: { color: colors.textSecondary, fontSize: 12, marginBottom: 8 },
     input: { backgroundColor: colors.background, color: colors.textPrimary, borderWidth: 1, borderColor: colors.disabled, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 11, marginBottom: 11, fontSize: 14 },
+    fieldGroup: { marginBottom: 10 },
+    sportPreset: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.background, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 9, padding: 12, marginBottom: 12 },
+    sportPresetText: { color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
+    sportPresetHint: { color: colors.textSecondary, fontSize: 11 },
+    colorLabel: { color: colors.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 8, marginTop: 6 },
+    colorRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 12 },
+    colorSwatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.cardBorder },
+    colorSwatchSelected: { borderColor: colors.textPrimary, borderWidth: 3, transform: [{ scale: 1.12 }] },
+    teamPreview: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderRadius: 12, padding: 14, marginBottom: 10, gap: 12 },
+    previewDot: { width: 22, height: 22, borderRadius: 11 },
+    previewTitle: { color: colors.textPrimary, fontSize: 16, fontWeight: '700' },
+    previewSubtitle: { color: colors.textSecondary, fontSize: 11, marginTop: 3 },
     searchHint: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, marginBottom: 10 },
     personResult: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.background, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 10, padding: 10, marginBottom: 7 },
     personResultSelected: { borderColor: colors.primary, backgroundColor: '#312E2B' },
