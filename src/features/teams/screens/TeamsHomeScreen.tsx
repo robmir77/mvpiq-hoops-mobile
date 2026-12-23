@@ -197,7 +197,7 @@ export default function TeamsHomeScreen() {
     })
 
     const addTeamMemberMutation = useMutation({
-        mutationFn: (input: { teamId: string; userId: string; role: TeamMembershipRole }) =>
+        mutationFn: (input: { teamId: string; userId: string; role: TeamMembershipRole; jerseyNumber?: number }) =>
             addTeamMember(input.teamId, input.userId, input.role, input.jerseyNumber),
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ['teams', selectedTeamId, 'members'] })
