@@ -21,6 +21,7 @@ import {
     getMyOrganizations,
     getMyTeams,
     getOrganizationTeams,
+    getOrganizationMembers,
     getTeamMembers,
     Organization,
     OrganizationMembershipRole,
@@ -97,8 +98,27 @@ export default function TeamsHomeScreen() {
 
     const memberSearchQuery = useQuery({
         queryKey: ['users', 'search', memberSearch.trim()],
-        queryFn: () => searchUsers(memberSearch.trim()),
-        enabled: (modal === 'organizationMember' || modal === 'teamMember') && memberSearch.trim().length >= 2,
+        queryFn: async () => {
+            if (modal === 'teamMember' && selectedOrganizationId) {
+                const members = await getOrganizationMembers(selectedOrganizationId)
+                const query = memberSearch.trim().toLowerCase()
+                return members
+                    .filter(member => member.status === 'ACTIVE')
+                    .filter(member =>
+                        !query ||
+                        (member.displayName ?? '').toLowerCase().includes(query) ||
+                        (member.username ?? '').toLowerCase().includes(query)
+                    )
+                    .map(member => ({
+                        id: member.userId,
+                        username: member.username ?? '',
+                        displayName: member.displayName ?? member.username ?? 'Utente',
+                        avatarUrl: null,
+                    }))
+            }
+            return searchUsers(memberSearch.trim())
+        },
+        enabled: modal === 'organizationMember' ? memberSearch.trim().length >= 2 : modal === 'teamMember' && !!selectedOrganizationId,
         staleTime: 30_000,
         retry: false,
     })
