@@ -186,6 +186,11 @@ export default function TeamsHomeScreen() {
         setSelectedMember(null)
         setEditingMember(null)
         setJerseyNumber('')
+        setMatchOpponent('')
+        setMatchDateTime('')
+        setMatchVenue('')
+        setMatchCompetition('')
+        setMatchHomeAway('HOME')
     }
 
     const refreshAll = async () => {
@@ -504,7 +509,7 @@ export default function TeamsHomeScreen() {
             showInfo('Dati mancanti', 'Inserisci avversario e data/ora della partita.')
             return
         }
-        const dateTimeParts = matchDateTime.trim().split(/\\s+/)
+        const dateTimeParts = matchDateTime.trim().split(' ').filter(Boolean)
         const dateParts = dateTimeParts[0]?.split('/').map(Number) ?? []
         const timeParts = dateTimeParts[1]?.split(':').map(Number) ?? []
         if (dateTimeParts.length !== 2 || dateParts.length !== 3 || timeParts.length !== 2 ||
