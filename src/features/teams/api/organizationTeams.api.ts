@@ -36,6 +36,7 @@ export interface OrganizationMember {
     userId: string
     username?: string
     displayName?: string
+    avatarUrl?: string | null
     membershipRole: OrganizationMembershipRole
     status: string
 }
@@ -53,6 +54,7 @@ export interface TeamMember {
     userId: string
     username?: string
     displayName?: string
+    avatarUrl?: string | null
     membershipRole: TeamMembershipRole
     jerseyNumber?: number | null
     status: string

@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react'
 import {
     ActivityIndicator,
+    Image,
     Modal,
     RefreshControl,
     ScrollView,
@@ -116,7 +117,7 @@ export default function TeamsHomeScreen() {
                         id: member.userId,
                         username: member.username ?? '',
                         displayName: member.displayName ?? member.username ?? 'Utente',
-                        avatarUrl: null,
+                        avatarUrl: member.avatarUrl ?? null,
                     }))
             }
             return searchUsers(memberSearch.trim())
@@ -582,7 +583,7 @@ export default function TeamsHomeScreen() {
                         {teamMembersQuery.isError ? <Text style={styles.errorText}>Non hai i permessi per visualizzare i membri o si è verificato un errore.</Text> : null}
                         {(teamMembersQuery.data ?? []).map((member: TeamMember) => (
                             <View key={member.id} style={styles.memberRow}>
-                                <View style={styles.memberAvatar}><Text style={styles.memberAvatarText}>{(member.displayName || member.username || '?').slice(0, 1).toUpperCase()}</Text></View>
+                                <MemberAvatar uri={member.avatarUrl} name={member.displayName || member.username || '?'} />
                                 <View style={styles.memberInfo}>
                                     <Text style={styles.memberName}>{member.displayName || member.username || member.userId}</Text>
                                     <Text style={styles.memberRole}>{member.membershipRole}{member.jerseyNumber !== null && member.jerseyNumber !== undefined ? ' · #' + member.jerseyNumber : ''}</Text>
@@ -607,6 +608,25 @@ export default function TeamsHomeScreen() {
             </ScrollView>
             {renderModal()}
         </View>
+    )
+}
+
+function MemberAvatar({ uri, name }: { uri?: string | null; name: string }) {
+    const [imageFailed, setImageFailed] = useState(false)
+    useEffect(() => setImageFailed(false), [uri])
+    const initials = name.trim().split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || '?'
+
+    if (!uri || imageFailed) {
+        return <View style={styles.memberAvatar}><Text style={styles.memberAvatarText}>{initials}</Text></View>
+    }
+
+    return (
+        <Image
+            source={{ uri }}
+            style={styles.memberAvatarImage}
+            onError={() => setImageFailed(true)}
+            accessibilityLabel={'Foto profilo di ' + name}
+        />
     )
 }
 
@@ -663,6 +683,7 @@ const styles = StyleSheet.create({
     membersCard: { backgroundColor: colors.cardElevated, borderRadius: 12, padding: 14, marginTop: 18 },
     memberRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
     memberAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+    memberAvatarImage: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.cardBorder, marginRight: 10 },
     memberAvatarText: { color: colors.textPrimary, fontWeight: '700' },
     memberInfo: { flex: 1 },
     memberActions: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 8 },
