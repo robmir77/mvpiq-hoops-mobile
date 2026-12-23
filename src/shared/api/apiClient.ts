@@ -1,11 +1,8 @@
 // src/shared/api/apiClient.ts
 
 import axios from 'axios'
-import AsyncStorage from '@react-native-async-storage/async-storage'
+import { clearAuth, loadAuth } from '@/shared/storage/authStorage'
 import { API_BASE_URL } from '@/config/appConfig'
-
-const TOKEN_KEY = 'auth_token'
-const USER_KEY = 'auth_user'
 
 const apiClient = axios.create({
     baseURL: `${API_BASE_URL}/api`,
@@ -24,10 +21,10 @@ apiClient.interceptors.request.use(
         let activeRole: string | null = null
         if (!isPublic) {
             try {
-                const [storedToken, storedUser] = await AsyncStorage.multiGet([TOKEN_KEY, USER_KEY])
-                token = storedToken[1]?.trim() || null
-                if (config.url?.includes('/navigation/sections') && storedUser[1]) {
-                    const user = JSON.parse(storedUser[1])
+                const session = await loadAuth()
+                token = session.token?.trim() || null
+                if (config.url?.includes('/navigation/sections') && session.user) {
+                    const user = session.user
                     activeRole = user.activeRole || user.role || user.roles?.[0] || null
                 }
             } catch (_) {}
@@ -53,7 +50,7 @@ apiClient.interceptors.response.use(
     (response) => response,
     async (error) => {
         if (error?.response?.status === 401) {
-            await AsyncStorage.multiRemove([TOKEN_KEY, 'token', USER_KEY]).catch(() => {})
+            await clearAuth().catch(() => {})
         }
         return Promise.reject(error)
     }
