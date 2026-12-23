@@ -30,6 +30,7 @@ import {
     getTeamMembers,
     getTeamMatches,
     createTeamMatch,
+    updateTeamMatch,
     cancelTeamMatch,
     updateTeamMember,
     removeTeamMember,
