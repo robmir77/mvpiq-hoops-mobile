@@ -1,7 +1,7 @@
 // src/features/auth/api/auth.ts
 
 import apiClient from '@/shared/api/apiClient'
-import AsyncStorage from '@react-native-async-storage/async-storage'
+import { clearAuth, saveToken } from '@/shared/storage/authStorage'
 import { LoginResponse, RegisterRequest, UserRole } from '../types/auth.types'
 
 export const login = async (
@@ -15,11 +15,6 @@ export const login = async (
         })
 
         const data = response.data
-
-        // 🔥 SALVATAGGIO TOKEN
-        await AsyncStorage.setItem('token', data.data?.token)
-
-        console.log('💾 TOKEN SALVATO')
 
         // 🔥 Convert single role to roles array for backward compatibility
         const loginData = data.data
@@ -63,11 +58,6 @@ export const register = async (
             return data.data
         }
 
-        // 🔥 SALVATAGGIO TOKEN
-        await AsyncStorage.setItem('token', data.data.token)
-
-        console.log('💾 TOKEN SALVATO DOPO REGISTRAZIONE')
-
         return data.data
     } catch (error: any) {
         console.error(
@@ -87,8 +77,7 @@ export const refreshAccessToken = async (): Promise<string> => {
         const newToken = response.data?.data?.token
         
         if (newToken) {
-            await AsyncStorage.setItem('token', newToken)
-            console.log('🔄 TOKEN REFRESHED')
+            await saveToken(newToken)
             return newToken
         }
         
@@ -110,13 +99,12 @@ export const logout = async (): Promise<void> => {
             console.log('Logout backend non disponibile o già scaduto')
         }
         
-        // Rimuovi tutti i dati di autenticazione da AsyncStorage
-        await AsyncStorage.multiRemove(['token', 'auth_user'])
-        console.log('🗑️ TOKEN E UTENTE RIMOSSI - Logout completato')
+        // Always clear the local session, including the canonical token key.
+        await clearAuth()
     } catch (error) {
         console.error('Errore durante il logout:', error)
         // Forza la rimozione anche in caso di errore
-        await AsyncStorage.multiRemove(['token', 'auth_user'])
+        await clearAuth()
         throw new Error('Logout fallito')
     }
 }
