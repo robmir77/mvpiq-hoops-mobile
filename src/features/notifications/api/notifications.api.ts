@@ -1,6 +1,7 @@
 // src/features/notifications/api/notifications.api.ts
 
 import apiClient from '@/shared/api/apiClient'
+import { unwrapApiResponse } from '@/shared/api/unwrapApiResponse'
 import { 
     Notification, 
     NotificationResponse, 
@@ -15,7 +16,7 @@ export const getUserNotifications = async (
         const response = await apiClient.get<Notification[]>(
             `/notifications/user/${userId}`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento notifiche utente:',
@@ -40,7 +41,7 @@ export const getUnreadNotificationsCount = async (
         const response = await apiClient.get<UnreadCountResponse>(
             `/notifications/user/${userId}/unread-count`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento conteggio notifiche non lette:',
@@ -65,7 +66,7 @@ export const markNotificationAsRead = async (
         const response = await apiClient.put<NotificationResponse>(
             `/notifications/${notificationId}/read`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore marcatura notifica come letta:',
@@ -84,7 +85,7 @@ export const markAllNotificationsAsRead = async (
         const response = await apiClient.put<{ success: boolean }>(
             `/notifications/user/${userId}/read-all`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore marcatura tutte notifiche come lette:',
@@ -103,7 +104,7 @@ export const deleteAllNotifications = async (
         const response = await apiClient.delete<{ success: boolean }>(
             `/notifications/user/${userId}`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore eliminazione tutte notifiche:',
@@ -124,7 +125,7 @@ export const sendTestNotification = async (
             `/notifications/test/${userId}`,
             request
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore invio notifica test:',

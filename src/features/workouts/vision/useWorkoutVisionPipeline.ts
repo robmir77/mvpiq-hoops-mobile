@@ -78,7 +78,8 @@ export const useWorkoutVisionPipeline = (
     config.selectedResolution,
     config.selectedFps,
     config.selectedPoseResolution,
-    config.moveNetModelId
+    config.moveNetModelId,
+    config.cameraPosition ?? 'back'
   )
 
   const start = () => {

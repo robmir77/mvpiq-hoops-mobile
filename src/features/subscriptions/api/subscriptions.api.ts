@@ -1,6 +1,7 @@
 // src/features/subscriptions/api/subscriptions.api.ts
 
 import apiClient from '@/shared/api/apiClient'
+import { unwrapApiResponse } from '@/shared/api/unwrapApiResponse'
 import { Subscription, SubscriptionLimits, SubscriptionFeature } from '../types/subscriptions.types'
 
 /**
@@ -11,7 +12,7 @@ export const getUserSubscription = async (userId: string): Promise<Subscription>
         const response = await apiClient.get<Subscription>(
             `/users/${userId}/subscription`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento subscription:',
@@ -31,7 +32,7 @@ export const checkPremiumAccess = async (userId: string): Promise<{ isPremium: b
         const response = await apiClient.get<{ isPremium: boolean }>(
             `/users/${userId}/subscription/premium`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore verifica accesso premium:',
@@ -49,7 +50,7 @@ export const checkScoutAccess = async (userId: string): Promise<{ hasScoutAccess
         const response = await apiClient.get<{ hasScoutAccess: boolean }>(
             `/users/${userId}/subscription/scout-access`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore verifica accesso scout:',
@@ -67,7 +68,7 @@ export const checkCreatorAccess = async (userId: string): Promise<{ hasCreatorAc
         const response = await apiClient.get<{ hasCreatorAccess: boolean }>(
             `/users/${userId}/subscription/creator-access`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore verifica accesso creator:',
@@ -85,7 +86,7 @@ export const getSubscriptionPlan = async (userId: string): Promise<{ plan: strin
         const response = await apiClient.get<{ plan: string }>(
             `/users/${userId}/subscription/plan`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento piano subscription:',
@@ -103,7 +104,7 @@ export const upgradeToPremium = async (userId: string): Promise<Subscription> =>
         const response = await apiClient.post<Subscription>(
             `/users/${userId}/subscription/upgrade-premium`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore upgrade a premium:',
@@ -126,7 +127,7 @@ export const checkFeatureAccess = async (
         const response = await apiClient.get<{ hasAccess: boolean }>(
             `/users/${userId}/subscription/features/${feature}`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore verifica accesso feature:',
@@ -144,40 +145,16 @@ export const getVideoUploadLimits = async (userId: string): Promise<Subscription
         const response = await apiClient.get<SubscriptionLimits>(
             `/users/${userId}/subscription/video-upload-limits`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento limiti upload video:',
             error?.response?.data || error.message
         )
         return {
-            videoUploadLimit: 0,
-            videoAnalysisLimit: 0,
-            videoUploadUsed: 0,
-            videoAnalysisUsed: 0
-        }
-    }
-}
-
-/**
- * GET Video analysis limits
- */
-export const getVideoAnalysisLimits = async (userId: string): Promise<SubscriptionLimits> => {
-    try {
-        const response = await apiClient.get<SubscriptionLimits>(
-            `/users/${userId}/subscription/video-analysis-limits`
-        )
-        return response.data
-    } catch (error: any) {
-        console.error(
-            'Errore caricamento limiti analisi video:',
-            error?.response?.data || error.message
-        )
-        return {
-            videoUploadLimit: 0,
-            videoAnalysisLimit: 0,
-            videoUploadUsed: 0,
-            videoAnalysisUsed: 0
+            maxVideosPerMonth: 0,
+            maxFileSizeMB: 0,
+            maxTotalMinutesPerMonth: 0,
         }
     }
 }
@@ -190,7 +167,7 @@ export const canCreateOfficialContent = async (userId: string): Promise<{ canCre
         const response = await apiClient.get<{ canCreate: boolean }>(
             `/users/${userId}/subscription/can-create-official-content`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore verifica permessi contenuto ufficiale:',
@@ -208,7 +185,7 @@ export const canAccessAnalytics = async (userId: string): Promise<{ canAccess: b
         const response = await apiClient.get<{ canAccess: boolean }>(
             `/users/${userId}/subscription/can-access-analytics`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore verifica accesso analytics:',
@@ -226,7 +203,7 @@ export const canUseAdvancedFilters = async (userId: string): Promise<{ canUse: b
         const response = await apiClient.get<{ canUse: boolean }>(
             `/users/${userId}/subscription/can-use-advanced-filters`
         )
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore verifica filtri avanzati:',

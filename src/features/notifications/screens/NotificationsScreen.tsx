@@ -43,6 +43,24 @@ export default function NotificationsScreen() {
         markAsReadMutation.mutate(notificationId)
     }
 
+    const handleNotificationPress = (notification: Notification) => {
+        handleMarkAsRead(notification.id)
+        if (notification.type === NotificationType.FRIEND_REQUEST || notification.type === NotificationType.FRIEND_REQUEST_ACCEPTED) {
+            navigation.navigate('Main', { screen: 'player_friends' })
+            return
+        }
+        if (notification.type === NotificationType.EVENT_INVITATION
+            || notification.type === NotificationType.EVENT_WAITLIST_PROMOTED
+            || notification.type === NotificationType.EVENT_CANCELLED) {
+            if (notification.type === NotificationType.EVENT_CANCELLED) {
+                navigation.navigate('player_events')
+            } else {
+                const eventId = notification.data?.eventId
+                if (eventId) navigation.navigate('player_events', { screen: 'EventDetail', params: { id: eventId } })
+            }
+        }
+    }
+
     const handleMarkAllAsRead = () => {
         showWarning(
             'Conferma',
@@ -75,6 +93,16 @@ export default function NotificationsScreen() {
                 return '🎥'
             case NotificationType.SYSTEM_ANNOUNCEMENT:
                 return '📢'
+            case NotificationType.EVENT_INVITATION:
+                return '🏀'
+            case NotificationType.EVENT_WAITLIST_PROMOTED:
+                return '⏳'
+            case NotificationType.EVENT_CANCELLED:
+                return '❌'
+            case NotificationType.FRIEND_REQUEST:
+                return '👋'
+            case NotificationType.FRIEND_REQUEST_ACCEPTED:
+                return '🤝'
             default:
                 return '📬'
         }
@@ -125,7 +153,7 @@ export default function NotificationsScreen() {
             <TouchableOpacity
                 key={notification.id}
                 style={[styles.notificationCard, isUnread && styles.unreadCard]}
-                onPress={() => handleMarkAsRead(notification.id)}
+                onPress={() => handleNotificationPress(notification)}
             >
                 <View style={styles.notificationHeader}>
                     <View style={styles.notificationIconContainer}>

@@ -4,6 +4,9 @@ import axios from 'axios'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { API_BASE_URL } from '@/config/appConfig'
 
+const TOKEN_KEY = 'auth_token'
+const USER_KEY = 'auth_user'
+
 const apiClient = axios.create({
     baseURL: `${API_BASE_URL}/api`,
     timeout: 15000,
@@ -11,35 +14,33 @@ const apiClient = axios.create({
 
 apiClient.interceptors.request.use(
     async (config) => {
-        const method      = (config.method ?? 'get').toUpperCase()
-        const isDelete    = method === 'DELETE'
+        const method = (config.method ?? 'get').toUpperCase()
+        const isDelete = method === 'DELETE'
         const isMultipart = config.data instanceof FormData
-
-        // Leggi token prima di tutto
-        let token: string | null = null
         const publicRoutes = ['/auth/login', '/auth/register']
-        const isPublic = publicRoutes.some(r => config.url?.includes(r))
+        const isPublic = publicRoutes.some(route => config.url?.includes(route))
+
+        let token: string | null = null
+        let activeRole: string | null = null
         if (!isPublic) {
             try {
-                const raw = await AsyncStorage.getItem('token')
-                token = typeof raw === 'string' && raw.trim() ? raw.trim() : null
+                const [storedToken, storedUser] = await AsyncStorage.multiGet([TOKEN_KEY, USER_KEY])
+                token = storedToken[1]?.trim() || null
+                if (config.url?.includes('/navigation/sections') && storedUser[1]) {
+                    const user = JSON.parse(storedUser[1])
+                    activeRole = user.activeRole || user.role || user.roles?.[0] || null
+                }
             } catch (_) {}
         }
 
         if (isMultipart) {
-            // Per FormData: NON toccare Content-Type (axios aggiunge il boundary)
-            // Modifica solo Authorization sull'oggetto headers esistente
-            if (token) {
-                config.headers.set('Authorization', `Bearer ${token}`)
-            } else {
-                config.headers.delete('Authorization')
-            }
+            if (token) config.headers.set('Authorization', `Bearer ${token}`)
+            else config.headers.delete('Authorization')
         } else {
-            // Per JSON e DELETE: ricostruisci headers come plain object pulito
-            // (fix "header name must be a non-empty string" in axios 1.x + RN)
             const clean: Record<string, string> = {}
             if (!isDelete) clean['Content-Type'] = 'application/json'
-            if (token)     clean['Authorization'] = `Bearer ${token}`
+            if (token) clean['Authorization'] = `Bearer ${token}`
+            if (activeRole) clean['X-Active-Role'] = activeRole
             config.headers = new axios.AxiosHeaders(clean)
         }
 
@@ -52,8 +53,7 @@ apiClient.interceptors.response.use(
     (response) => response,
     async (error) => {
         if (error?.response?.status === 401) {
-            await AsyncStorage.removeItem('token').catch(() => {})
-            await AsyncStorage.removeItem('auth_user').catch(() => {})
+            await AsyncStorage.multiRemove([TOKEN_KEY, 'token', USER_KEY]).catch(() => {})
         }
         return Promise.reject(error)
     }

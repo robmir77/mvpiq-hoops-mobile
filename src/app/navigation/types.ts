@@ -1,5 +1,3 @@
-import { VideoAnalysisType } from "@/features/videoAnalysis/types/videoAnalysis.types"
-
 export type RootStackParamList = {
     Main: undefined
     EditProfile: undefined
@@ -12,7 +10,6 @@ export type RootStackParamList = {
     home: undefined
     profile: { userId?: string }
     player_profile: { userId: string }
-    player_goals: { userId: string }
     player_cv: { userId: string }
     scout_rankings: undefined
     admin_users: undefined
@@ -36,10 +33,6 @@ export type RootStackParamList = {
     admin_gamification: undefined
     admin_notifications: undefined
     settings: undefined
-    video_analysis: undefined
-    VideoRecorder: { type: VideoAnalysisType }
-    VideoProcessing: { videoUrl: string; type: VideoAnalysisType }
-    VideoResult: { sessionId: string }
     live_shot_tracking: undefined
     Auth: undefined
 }

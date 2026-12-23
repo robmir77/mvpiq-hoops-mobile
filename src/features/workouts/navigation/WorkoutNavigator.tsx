@@ -6,6 +6,8 @@ import CalibrationScreen from '../screens/CalibrationScreen'
 import WorkoutSessionScreen from '../screens/WorkoutSessionScreen'
 import ShotChartScreen from '../screens/ShotChartScreen'
 import StatsScreen from '../screens/StatsScreen'
+import ManualWorkoutScreen from '../screens/ManualWorkoutScreen'
+import ScoreboardScreen from '../screens/ScoreboardScreen'
 import { CameraMode } from '../types/workouts.types'
 
 export type WorkoutStackParamList = {
@@ -16,6 +18,8 @@ export type WorkoutStackParamList = {
     WorkoutSession: { sessionId: string; cameraMode: CameraMode }
     ShotChart:      { sessionId: string; fromSession?: boolean }
     Stats:          { sessionId: string }
+    ManualWorkout:  undefined
+    Scoreboard:     undefined
 }
 
 const Stack = createNativeStackNavigator<WorkoutStackParamList>()
@@ -55,6 +59,8 @@ export default function WorkoutNavigator() {
                 component={ShotChartScreen}
                 options={{ title: 'Shot Chart' }}
             />
+            <Stack.Screen name="ManualWorkout" component={ManualWorkoutScreen} options={{ title: 'Workout Manuale' }} />
+            <Stack.Screen name="Scoreboard" component={ScoreboardScreen} options={{ title: 'Tabellone Partita' }} />
             <Stack.Screen
                 name="Stats"
                 component={StatsScreen}

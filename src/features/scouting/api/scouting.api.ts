@@ -1,6 +1,7 @@
 // src/features/scouting/api/scouting.api.ts
 
 import apiClient from '@/shared/api/apiClient'
+import { unwrapApiResponse } from '@/shared/api/unwrapApiResponse'
 
 export interface ScoutSavedFilter {
     id: string
@@ -31,7 +32,7 @@ export const createScoutFilter = async (
             filter
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore creazione filtro scout:',
@@ -54,7 +55,7 @@ export const updateScoutFilter = async (
             filter
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore aggiornamento filtro scout:',
@@ -92,7 +93,7 @@ export const getScoutFilter = async (
             `/scout/filters/${id}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento filtro scout:',
@@ -113,7 +114,7 @@ export const getScoutFilters = async (
             `/scout/filters/scout/${scoutId}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento filtri scout:',
@@ -135,7 +136,7 @@ export const searchScoutFilters = async (
             `/scout/filters/search?scoutId=${scoutId}&name=${encodeURIComponent(name)}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore ricerca filtri scout:',
@@ -157,7 +158,7 @@ export const searchPlayers = async (
             filters
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore ricerca giocatori:',
@@ -179,7 +180,7 @@ export const getScoutRankings = async (
             `/scout/rankings?scope=${scope}&scopeValue=${encodeURIComponent(scopeValue)}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento ranking scout:',
@@ -200,7 +201,7 @@ export const getScoutPlayerProfile = async (
             `/scout/players/${playerId}/profile`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento profilo scout giocatore:',

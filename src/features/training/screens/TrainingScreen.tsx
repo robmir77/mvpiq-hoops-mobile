@@ -4,17 +4,14 @@ import {
     Text,
     StyleSheet,
     ScrollView,
-    TouchableOpacity,
     RefreshControl, ActivityIndicator,
 } from 'react-native'
 
-import { useNavigation } from '@react-navigation/native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { useTrainingStats, useTrainingPrograms } from '../hooks/useTraining'
 import { TrainingStats, TrainingProgram } from '../types/training.types'
 
 export default function TrainingScreen() {
-    const navigation = useNavigation<any>()
     const auth = useContext(AuthContext)
     
     if (!auth) return null
@@ -72,28 +69,6 @@ export default function TrainingScreen() {
                     </View>
                 </View>
 
-                {/* VIDEO ANALYSIS */}
-
-                <Text style={styles.sectionTitle}>AI Training</Text>
-
-                <TouchableOpacity
-                    style={styles.videoCard}
-                    onPress={() => navigation.navigate('VideoAnalysisHome' as any)}
-                >
-                    <Text style={styles.videoTitle}>🎥 Video Analysis</Text>
-
-                    <Text style={styles.videoDesc}>
-                        Analizza il tuo movimento con l'intelligenza artificiale.
-                        Carica un video e ricevi feedback tecnico sul gesto.
-                    </Text>
-
-                    <View style={styles.videoButton}>
-                        <Text style={styles.videoButtonText}>
-                            Inizia Analisi
-                        </Text>
-                    </View>
-                </TouchableOpacity>
-
                 {/* PROGRAMMI */}
 
                 <Text style={styles.sectionTitle}>Programmi</Text>
@@ -113,11 +88,9 @@ export default function TrainingScreen() {
                                 {program.description}
                             </Text>
 
-                            <TouchableOpacity style={styles.startButton}>
-                                <Text style={styles.startButtonText}>
-                                    Inizia Sessione
-                                </Text>
-                            </TouchableOpacity>
+                            <Text style={styles.pendingAction}>
+                                Avvio sessione non ancora disponibile
+                            </Text>
                         </View>
                     ))
                 )}
@@ -178,37 +151,6 @@ const styles = StyleSheet.create({
         marginBottom: 15,
     },
 
-    videoCard: {
-        backgroundColor: '#1E293B',
-        padding: 20,
-        borderRadius: 18,
-        marginBottom: 25,
-    },
-
-    videoTitle: {
-        color: '#FFFFFF',
-        fontWeight: '700',
-        fontSize: 16,
-        marginBottom: 6,
-    },
-
-    videoDesc: {
-        color: '#94A3B8',
-        marginBottom: 14,
-    },
-
-    videoButton: {
-        backgroundColor: '#F97316',
-        padding: 12,
-        borderRadius: 12,
-        alignItems: 'center',
-    },
-
-    videoButtonText: {
-        color: '#FFFFFF',
-        fontWeight: '600',
-    },
-
     programCard: {
         backgroundColor: '#1E293B',
         padding: 20,
@@ -226,17 +168,11 @@ const styles = StyleSheet.create({
         marginVertical: 8,
     },
 
-    startButton: {
-        backgroundColor: '#F97316',
-        padding: 12,
-        borderRadius: 12,
-        alignItems: 'center',
-        marginTop: 8,
-    },
-
-    startButtonText: {
-        color: '#FFFFFF',
-        fontWeight: '600',
+    pendingAction: {
+        color: '#94A3B8',
+        fontSize: 12,
+        marginTop: 12,
+        fontStyle: 'italic',
     },
 
     emptyState: {

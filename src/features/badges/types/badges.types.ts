@@ -1,5 +1,4 @@
-export type BadgeType = 
-  | 'FIRST_GOAL'           // Primo obiettivo creato
+export type BadgeType = (string & {}) | 'FIRST_GOAL'           // Primo obiettivo creato
   | 'GOAL_STREAK_7'        // 7 giorni consecutivi di obiettivi
   | 'GOAL_STREAK_30'       // 30 giorni consecutivi
   | 'TRAINING_WARRIOR'     // 10 sessioni allenamento

@@ -33,6 +33,7 @@ export default function ChatScreen() {
     // ✅ Fix: usa getOtherParticipant per trovare il nome dell'altro
     const getHeaderTitle = (): string => {
         if (!currentConversation) return 'Chat'
+        if (currentConversation.title?.startsWith('Evento:')) return currentConversation.title
         const other = getOtherParticipant(currentConversation, currentUserId)
         return other?.displayName || other?.username || currentConversation.title || 'Chat'
     }

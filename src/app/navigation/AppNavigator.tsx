@@ -14,12 +14,8 @@ import ChatScreen from '@/features/messaging/screens/ChatScreen'
 import NewChatScreen from '@/features/messaging/screens/NewChatScreen'
 import MessagingHomeScreen from '@/features/messaging/screens/MessagingHomeScreen'
 import NotificationsScreen from '@/features/notifications/screens/NotificationsScreen'
-import VideoAnalysisHomeScreen from '@/features/videoAnalysis/screens/VideoAnalysisHomeScreen'
-import VideoAnalysisRecorderScreen from '@/features/videoAnalysis/screens/VideoAnalysisRecorderScreen'
-import VideoAnalysisProcessingScreen from '@/features/videoAnalysis/screens/VideoAnalysisProcessingScreen'
 import HomeScreen from '@/features/home/screens/HomeScreen'
 import ProfileScreen from '@/features/profile/screens/ProfileScreen'
-import GoalsScreen from '@/features/goals/screens/GoalsScreen'
 import CvScreen from '@/features/cv/screens/CvScreen'
 import RankingScreen from '@/features/ranking/screens/RankingScreen'
 import OnlineUsersScreen from '@/features/users/screens/OnlineUsersScreen'
@@ -52,7 +48,6 @@ const CreatorContentScreen = makePlaceholder('Contenuti')
 const CreatorTemplatesScreen = makePlaceholder('Template')
 const CreatorAnalyticsScreen = makePlaceholder('Analytics')
 const MediaScreen = makePlaceholder('Media')
-const VideoAnalysisScreen = makePlaceholder('Analisi Video')
 const LiveShotTrackingScreen = makePlaceholder('Conteggio Live')
 const ComingSoonScreen = makePlaceholder('Coming Soon')
 
@@ -165,13 +160,6 @@ export default function AppNavigator() {
                         }}
                     />
 
-                    <Stack.Screen
-                        name="player_goals"
-                        component={GoalsScreen}
-                        options={{
-                            headerShown: false,
-                        }}
-                    />
 
                     <Stack.Screen
                         name="player_cv"
@@ -357,30 +345,6 @@ export default function AppNavigator() {
                         }}
                     />
 
-
-                    <Stack.Screen
-                        name="video_analysis"
-                        component={VideoAnalysisHomeScreen}
-                        options={{
-                            headerShown: false,
-                        }}
-                    />
-
-                    <Stack.Screen
-                        name="VideoRecorder"
-                        component={VideoAnalysisRecorderScreen}
-                        options={{
-                            headerShown: false,
-                        }}
-                    />
-
-                    <Stack.Screen
-                        name="VideoProcessing"
-                        component={VideoAnalysisProcessingScreen}
-                        options={{
-                            headerShown: false,
-                        }}
-                    />
 
                     <Stack.Screen
                         name="live_shot_tracking"

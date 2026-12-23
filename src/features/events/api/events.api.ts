@@ -26,9 +26,10 @@ export const fetchUpcomingEvents = async (type?: string): Promise<Event[]> => {
 /**
  * Dettaglio di un singolo evento con lista partecipanti.
  */
-export const fetchEvent = async (eventId: string): Promise<Event> => {
+export const fetchEvent = async (eventId: string, userId?: string): Promise<Event> => {
     try {
-        const response = await apiClient.get<Event>(`/events/${eventId}`)
+        const suffix = userId ? `?userId=${encodeURIComponent(userId)}` : ''
+        const response = await apiClient.get<Event>(`/events/${eventId}${suffix}`)
         return response.data
     } catch (error: any) {
         throw new Error(error?.response?.data?.message || 'Errore caricamento evento')
@@ -170,6 +171,18 @@ export const fetchParticipants = async (
         return response.data
     } catch (error: any) {
         throw new Error(error?.response?.data?.message || 'Errore caricamento partecipanti')
+    }
+}
+
+export const inviteUserToEvent = async (creatorId: string, eventId: string, targetUserId: string): Promise<EventParticipant> => {
+    try {
+        const response = await apiClient.post<EventParticipant>(
+            `/events/${eventId}/invite?creatorId=${creatorId}`,
+            targetUserId
+        )
+        return response.data
+    } catch (error: any) {
+        throw new Error(error?.response?.data?.message || 'Errore invio invito')
     }
 }
 

@@ -1,6 +1,7 @@
 // src/features/trainerFollow/api/trainerFollow.api.ts
 
 import apiClient from '@/shared/api/apiClient'
+import { unwrapApiResponse } from '@/shared/api/unwrapApiResponse'
 
 export interface TrainerFollow {
     id: string
@@ -23,7 +24,7 @@ export const followPlayer = async (
             request
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore follow giocatore:',
@@ -64,7 +65,7 @@ export const getTrainerFollows = async (
             `/trainer/follows/${trainerId}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento follows allenatore:',
@@ -85,7 +86,7 @@ export const getPlayerFollowers = async (
             `/trainer/followers/${playerId}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento followers giocatore:',
@@ -107,7 +108,7 @@ export const checkFollowStatus = async (
             `/trainer/follow/check?trainerId=${trainerId}&playerId=${playerId}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore verifica follow status:',
@@ -128,7 +129,7 @@ export const getTrainerStats = async (
             `/trainer/stats/${trainerId}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento statistiche allenatore:',
@@ -149,7 +150,7 @@ export const getTrainerPlayersProgress = async (
             `/trainer/players/${trainerId}/progress`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento progresso giocatori:',
@@ -171,7 +172,7 @@ export const getPlayerDetailsForTrainer = async (
             `/trainer/players/${playerId}/details?trainerId=${trainerId}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento dettagli giocatore per allenatore:',
@@ -213,7 +214,7 @@ export const getTrainerFollowCount = async (
             `/trainer/follow-count/${trainerId}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento numero follow allenatore:',
@@ -234,7 +235,7 @@ export const getPlayerFollowerCount = async (
             `/trainer/follower-count/${playerId}`
         )
 
-        return response.data
+        return unwrapApiResponse(response.data)
     } catch (error: any) {
         console.error(
             'Errore caricamento numero follower giocatore:',

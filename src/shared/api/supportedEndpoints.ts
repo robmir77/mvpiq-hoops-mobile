@@ -60,7 +60,6 @@ export const UNSUPPORTED_FEATURES = [
   'Social',
   'Badges',
   'Journal',
-  'Video Analysis',
   'Training Programs',
   'Feed Ufficiale'
 ] as const

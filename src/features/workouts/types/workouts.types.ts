@@ -1,6 +1,7 @@
 export type CameraMode = 'LATERAL' | 'FRONTAL' | 'ANGLE_45'
 export type CourtType = 'HALF_COURT' | 'FULL_COURT'
 export type SessionStatus = 'ACTIVE' | 'PAUSED' | 'COMPLETED'
+export type WorkoutSessionType = 'CAMERA' | 'MANUAL'
 export type ShotResult = 'MADE' | 'MISS' | 'BLOCKED' | 'AIRBALL' | 'UNCERTAIN'
 export type CourtZone = 'PAINT' | 'MID_RANGE' | 'THREE_POINT' | 'CORNER'
 
@@ -12,8 +13,9 @@ export interface WorkoutSession {
     id: string
     userId?: string
     playerId?: string
-    cameraMode: CameraMode
-    courtType: CourtType
+    sessionType?: WorkoutSessionType
+    cameraMode?: CameraMode | null
+    courtType?: CourtType | null
     status: SessionStatus
     startTime: string
     endTime?: string
@@ -38,6 +40,8 @@ export interface WorkoutSession {
     courtHeight?: number
     // Vision configuration for session resume
     fps?: number
+    cameraPosition?: 'back' | 'front'
+    cameraDeviceId?: string
     cameraResolutionWidth?: number
     cameraResolutionHeight?: number
     poseResolution?: number
@@ -51,11 +55,14 @@ export const getMissedShots = (s: WorkoutSession): number =>
     s.missedShots ?? ((s.totalShots ?? 0) - (s.madeShots ?? 0))
 
 export interface CreateWorkoutSessionPayload {
-    cameraMode: CameraMode
-    courtType: CourtType
+    sessionType?: WorkoutSessionType
+    cameraMode?: CameraMode | null
+    courtType?: CourtType | null
     calibrationData?: string
     // Vision configuration for session
     fps?: number
+    cameraPosition?: 'back' | 'front'
+    cameraDeviceId?: string
     cameraResolutionWidth?: number
     cameraResolutionHeight?: number
     poseResolution?: number
@@ -99,6 +106,7 @@ export interface ShotEvent {
     sessionId: string
     timestampMs: number
     shotResult: ShotResult
+    shotValue?: 2 | 3 | null
     courtX: number | null
     courtY: number | null
     distanceFromHoop: number | null
@@ -120,6 +128,7 @@ export interface AddShotEventPayload {
     shotId?: string  // UUID idempotente generato client-side
     timestampMs: number
     shotResult: ShotResult
+    shotValue?: 2 | 3
     courtX: number | null
     courtY: number | null
     distanceFromHoop: number | null
@@ -323,7 +332,7 @@ export interface ShotChartResponse {
 
 export interface ZoneStatistics {
     zone: string; attempts: number; made: number; missed: number
-    percentage: number; averageDistance: number
+    percentage: number; averageDistance?: number
 }
 
 export interface CareerStats {
@@ -334,4 +343,14 @@ export interface CareerStats {
     overallPercentage: number
     bestSessionPercentage: number
     favoriteZone: string
+}
+
+
+/** Normalized item returned by the hot/cold analytics endpoints. */
+export interface AnalyticsShot {
+    courtX: number | null
+    courtY: number | null
+    shotResult: ShotResult
+    distanceFromHoop: number | null
+    zone?: string
 }

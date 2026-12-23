@@ -11,10 +11,9 @@ export interface Subscription {
 }
 
 export interface SubscriptionLimits {
-    videoUploadLimit: number
-    videoAnalysisLimit: number
-    videoUploadUsed: number
-    videoAnalysisUsed: number
+    maxVideosPerMonth: number
+    maxFileSizeMB: number
+    maxTotalMinutesPerMonth: number
 }
 
 export interface SubscriptionFeature {

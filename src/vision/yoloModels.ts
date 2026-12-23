@@ -196,7 +196,6 @@ async function copyAssetToFile(asset: any, fileName: string): Promise<string> {
   })
   return destUri
 }
-
 // Preload all model assets - call this at app startup
 export async function preloadModelAssets(): Promise<void> {
   console.log('[YoloModels] Preloading model assets...')

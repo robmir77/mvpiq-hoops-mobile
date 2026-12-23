@@ -80,7 +80,7 @@ function toCourtMeters(
 
 
 export default function WorkoutSessionScreen({ navigation, route }: any) {
-    const { sessionId, cameraMode, selectedResolution, selectedFps, selectedPoseResolution, yoloDelegate, poseDelegate, yoloModelId, moveNetModelId, calibration: calibrationParam } = route.params || {}
+    const { sessionId, cameraMode, selectedResolution, selectedFps, selectedPoseResolution, yoloDelegate, poseDelegate, yoloModelId, moveNetModelId, cameraPosition: routeCameraPosition, calibration: calibrationParam } = route.params || {}
     // TEMP: Commented to reduce log noise during performance investigation
     // console.log('[WorkoutSession] Received params from route.params:', {
     //     sessionId,
@@ -96,6 +96,7 @@ export default function WorkoutSessionScreen({ navigation, route }: any) {
     const { user } = useContext(AuthContext) || {}
 
     const [session, setSession]             = useState<WorkoutSession | null>(null)
+    const [cameraPosition, setCameraPosition] = useState<'back' | 'front'>(routeCameraPosition === 'front' ? 'front' : 'back')
     const [calibration, setCalibration]     = useState<CalibrationData | null>(null)
     const [torchMode, setTorchMode] = useState<TorchMode>('auto')
     const [cameraStarted, setCameraStarted] = useState(false)
@@ -640,7 +641,7 @@ export default function WorkoutSessionScreen({ navigation, route }: any) {
         fpsMetrics: pipelineFpsMetrics,
         sharedValues: pipelineSharedValues,
     } = useWorkoutVisionPipeline(
-        visionConfig,
+        { ...visionConfig, cameraPosition },
         handleBallDetection,
         handlePoseResult,
         rimDetectionEnabled ? handleRimDetection : undefined,
@@ -877,6 +878,11 @@ export default function WorkoutSessionScreen({ navigation, route }: any) {
             const s = await getWorkoutSession(sessionId, user.id)
             setSession(s)
             setShotCount({ total: s.totalShots, made: s.madeShots })
+
+            // Restore the saved physical camera when reopening an existing workout.
+            if (!routeCameraPosition && s.cameraPosition) {
+                setCameraPosition(s.cameraPosition === 'front' ? 'front' : 'back')
+            }
 
             // Apply vision configuration from session (for session resume)
             // Only if not already provided via route.params (new session)
@@ -1119,6 +1125,17 @@ export default function WorkoutSessionScreen({ navigation, route }: any) {
             const runtimeForManual = runtimeRef.current as WorkoutSessionRuntime | null
             if (runtimeForManual) {
                 await runtimeForManual.registerManualShot(runtimeResult as 'MADE' | 'MISS')
+
+                // The runtime callback also updates automatic-shot feedback. For a
+                // manual correction, re-assert the user's selected result after the
+                // runtime finishes so a concurrent automatic detection cannot leave
+                // the opposite label as the visible manual feedback.
+                setLastShotResult(runtimeResult as ShotResult)
+                feedbackOpacity.setValue(1)
+                Animated.timing(feedbackOpacity, {
+                    toValue: 0, duration: 1400,
+                    easing: Easing.out(Easing.ease), useNativeDriver: true,
+                }).start()
             } else {
                 // Fallback to direct queue if runtime not available
                 const state = tracking.getState()
@@ -1378,6 +1395,7 @@ export default function WorkoutSessionScreen({ navigation, route }: any) {
                             sharedValues={sharedValues}
                             effectiveResolution={effectiveResolution}
                             poseKeypoints={poseKeypoints}
+                            cameraPosition={cameraPosition}
                         />
 
                         {/* React Overlay (badges, debug, 2-5 Hz) */}
@@ -1396,6 +1414,7 @@ export default function WorkoutSessionScreen({ navigation, route }: any) {
                             showDebug={debugMode}
                             rimFromDetection={rimFromDetection}
                             cameraMode={cameraMode}
+                            cameraPosition={cameraPosition}
                         />
 
                         {/* Adaptive FPS overlay - hidden when telemetry is visible */}

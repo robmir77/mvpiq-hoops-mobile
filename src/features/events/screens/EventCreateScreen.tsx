@@ -7,7 +7,7 @@ import DateTimePicker from '@react-native-community/datetimepicker'
 import { colors } from '@/shared/theme/colors'
 import { globalStyles } from '@/shared/theme/globalStyles'
 import { AuthContext } from '@/features/auth/context/AuthContext'
-import { useCreateEvent, useUpdateEvent, useLocations, useEvent } from '../hooks/useEvents'
+import { useCreateEvent, useUpdateEvent, useLocations, useEvent, useCreateLocation } from '../hooks/useEvents'
 import { EventType, EventVisibility, CreateEventPayload } from '../types/events.types'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 
@@ -20,7 +20,6 @@ const EVENT_TYPES: { value: EventType; label: string; emoji: string }[] = [
 
 const VISIBILITY_OPTIONS: { value: EventVisibility; label: string; desc: string }[] = [
     { value: 'PUBLIC',  label: 'Pubblico',  desc: 'Visibile a tutti' },
-    { value: 'FRIENDS', label: 'Amici',     desc: 'Solo chi segui' },
     { value: 'PRIVATE', label: 'Privato',   desc: 'Solo invitati' },
 ]
 
@@ -40,8 +39,14 @@ export default function EventCreateScreen({ route, navigation }: any) {
     const [hasEndDate, setHasEndDate]         = useState(false)
     const [endsAt, setEndsAt]                 = useState(new Date(Date.now() + 7200_000))
     const [maxParticipants, setMaxParticipants] = useState('')
+    const [entryFee, setEntryFee] = useState('')
+    const [prizeDescription, setPrizeDescription] = useState('')
+    const [allowWaitlist, setAllowWaitlist] = useState(true)
     const [visibility, setVisibility]         = useState<EventVisibility>('PUBLIC')
     const [locationId, setLocationId]         = useState<string | undefined>()
+    const [newLocationName, setNewLocationName] = useState('')
+    const [newLocationAddress, setNewLocationAddress] = useState('')
+    const [newLocationCity, setNewLocationCity] = useState('')
 
     // Date picker
     const [showStartPicker, setShowStartPicker] = useState(false)
@@ -49,11 +54,12 @@ export default function EventCreateScreen({ route, navigation }: any) {
 
     // Locations
     const { data: locations = [] } = useLocations()
-    const { data: existingEvent }  = useEvent(editEventId ?? '')
+    const { data: existingEvent }  = useEvent(editEventId ?? '', userId)
 
     // Mutations
     const createMutation = useCreateEvent(userId)
     const updateMutation = useUpdateEvent(userId, editEventId ?? '')
+    const createLocationMutation = useCreateLocation(userId)
 
     // Pre-fill form in edit mode
     useEffect(() => {
@@ -67,14 +73,51 @@ export default function EventCreateScreen({ route, navigation }: any) {
                 setEndsAt(new Date(existingEvent.endsAt))
             }
             setMaxParticipants(existingEvent.maxParticipants?.toString() ?? '')
+            setEntryFee(existingEvent.entryFeeAmount?.toString() ?? '')
+            setPrizeDescription(existingEvent.prizeDescription ?? '')
+            setAllowWaitlist(existingEvent.allowWaitlist !== false)
             setVisibility(existingEvent.visibility)
             setLocationId(existingEvent.locationId)
         }
     }, [existingEvent])
 
+    const handleCreateLocation = async () => {
+        if (!newLocationName.trim()) {
+            showError('Luogo mancante', 'Inserisci il nome del campetto o della struttura.')
+            return
+        }
+        try {
+            const location = await createLocationMutation.mutateAsync({
+                name: newLocationName.trim(),
+                address: newLocationAddress.trim() || undefined,
+                city: newLocationCity.trim() || undefined,
+                courtType: 'OUTDOOR',
+                isIndoor: false,
+                isPublic: true,
+            })
+            setLocationId(location.id)
+            setNewLocationName('')
+            setNewLocationAddress('')
+            setNewLocationCity('')
+            showSuccess('Luogo creato', 'Il luogo è stato aggiunto e selezionato per questo evento.')
+        } catch (e: any) {
+            showError('Errore', e.message || 'Impossibile creare il luogo.')
+        }
+    }
+
     const handleSave = async () => {
         if (!title.trim()) {
             showError('Titolo mancante', 'Inserisci un titolo per l\'evento.')
+            return
+        }
+
+        const feeValue = entryFee.trim() ? Number(entryFee.replace(',', '.')) : undefined
+        if (feeValue !== undefined && (!Number.isFinite(feeValue) || feeValue < 0)) {
+            showError('Quota non valida', 'Inserisci un importo valido maggiore o uguale a zero.')
+            return
+        }
+        if (maxParticipants.trim() && parseInt(maxParticipants, 10) < 1) {
+            showError('Posti non validi', 'Il numero massimo di partecipanti deve essere almeno 1.')
             return
         }
 
@@ -85,6 +128,10 @@ export default function EventCreateScreen({ route, navigation }: any) {
             startsAt: startsAt.toISOString(),
             endsAt: hasEndDate ? endsAt.toISOString() : undefined,
             maxParticipants: maxParticipants ? parseInt(maxParticipants, 10) : undefined,
+            entryFeeAmount: feeValue,
+            entryFeeCurrency: 'EUR',
+            prizeDescription: prizeDescription.trim() || undefined,
+            allowWaitlist,
             visibility,
             locationId,
         }
@@ -229,6 +276,34 @@ export default function EventCreateScreen({ route, navigation }: any) {
                     keyboardType="number-pad"
                 />
 
+                <Text style={styles.label}>Quota di partecipazione (€) · facoltativa</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="Es. 5,00"
+                    placeholderTextColor={colors.textSecondary}
+                    value={entryFee}
+                    onChangeText={setEntryFee}
+                    keyboardType="decimal-pad"
+                />
+
+                <Text style={styles.label}>Premi in palio · facoltativo</Text>
+                <TextInput
+                    style={[styles.input, styles.textArea]}
+                    placeholder="Descrivi eventuali premi o riconoscimenti..."
+                    placeholderTextColor={colors.textSecondary}
+                    value={prizeDescription}
+                    onChangeText={setPrizeDescription}
+                    multiline
+                />
+
+                <View style={styles.switchRow}>
+                    <View style={{ flex: 1 }}>
+                        <Text style={styles.label}>Consenti lista d’attesa</Text>
+                        <Text style={{ color: colors.textSecondary, fontSize: 11 }}>Quando i posti sono esauriti, gli altri possono accodarsi.</Text>
+                    </View>
+                    <Switch value={allowWaitlist} onValueChange={setAllowWaitlist} trackColor={{ false: colors.cardBorder, true: colors.primary }} thumbColor="#fff" />
+                </View>
+
                 {/* Visibilità */}
                 <Text style={styles.label}>Visibilità</Text>
                 <View style={styles.visibilityRow}>
@@ -248,32 +323,26 @@ export default function EventCreateScreen({ route, navigation }: any) {
                 </View>
 
                 {/* Location */}
-                {locations.length > 0 && (
-                    <>
-                        <Text style={styles.label}>Luogo</Text>
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
-                            <TouchableOpacity
-                                style={[styles.locationChip, !locationId && styles.locationChipActive]}
-                                onPress={() => setLocationId(undefined)}
-                            >
-                                <Text style={[styles.locationChipText, !locationId && styles.locationChipTextActive]}>
-                                    Da definire
-                                </Text>
-                            </TouchableOpacity>
-                            {locations.map(loc => (
-                                <TouchableOpacity
-                                    key={loc.id}
-                                    style={[styles.locationChip, locationId === loc.id && styles.locationChipActive]}
-                                    onPress={() => setLocationId(loc.id)}
-                                >
-                                    <Text style={[styles.locationChipText, locationId === loc.id && styles.locationChipTextActive]}>
-                                        📍 {loc.name}
-                                    </Text>
-                                </TouchableOpacity>
-                            ))}
-                        </ScrollView>
-                    </>
-                )}
+                <Text style={styles.label}>Luogo dell'evento</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+                    <TouchableOpacity style={[styles.locationChip, !locationId && styles.locationChipActive]} onPress={() => setLocationId(undefined)}>
+                        <Text style={[styles.locationChipText, !locationId && styles.locationChipTextActive]}>Da definire</Text>
+                    </TouchableOpacity>
+                    {locations.map(loc => (
+                        <TouchableOpacity key={loc.id} style={[styles.locationChip, locationId === loc.id && styles.locationChipActive]} onPress={() => setLocationId(loc.id)}>
+                            <Text style={[styles.locationChipText, locationId === loc.id && styles.locationChipTextActive]}>
+                                📍 {loc.name}{loc.city ? ` · ${loc.city}` : ''}
+                            </Text>
+                        </TouchableOpacity>
+                    ))}
+                </ScrollView>
+                <Text style={styles.label}>Oppure aggiungi un nuovo campetto / struttura</Text>
+                <TextInput style={styles.input} placeholder="Nome del luogo" placeholderTextColor={colors.textSecondary} value={newLocationName} onChangeText={setNewLocationName} />
+                <TextInput style={styles.input} placeholder="Indirizzo (facoltativo)" placeholderTextColor={colors.textSecondary} value={newLocationAddress} onChangeText={setNewLocationAddress} />
+                <TextInput style={styles.input} placeholder="Città (facoltativa)" placeholderTextColor={colors.textSecondary} value={newLocationCity} onChangeText={setNewLocationCity} />
+                <TouchableOpacity style={styles.locationCreateButton} onPress={handleCreateLocation} disabled={createLocationMutation.isPending}>
+                    <Text style={styles.locationCreateButtonText}>{createLocationMutation.isPending ? 'Salvataggio...' : '＋ Crea e seleziona luogo'}</Text>
+                </TouchableOpacity>
 
                 {/* Save button */}
                 <TouchableOpacity
@@ -404,6 +473,8 @@ const styles = StyleSheet.create({
         fontSize: 10,
         textAlign: 'center',
     },
+    locationCreateButton: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.primary, borderRadius: 10, padding: 12, alignItems: 'center', marginBottom: 16 },
+    locationCreateButtonText: { color: colors.primary, fontWeight: '700' },
     locationChip: {
         backgroundColor: colors.card,
         borderRadius: 20,

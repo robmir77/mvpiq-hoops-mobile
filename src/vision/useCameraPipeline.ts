@@ -52,6 +52,7 @@ export const useCameraPipeline = (
   selectedFps?: number | null,
   selectedPoseResolution?: number,
   moveNetModelId?: string,
+  cameraPosition: 'back' | 'front' = 'back',
 ): CameraPipelineResult => {
   // TEMP: Commented to reduce log noise during performance investigation
   // console.log('[useCameraPipeline] Received params:', {
@@ -68,7 +69,7 @@ export const useCameraPipeline = (
   //     rimEnabled,
   // })
   const { hasPermission, requestPermission: reqPerm } = useCameraPermission()
-  const device = useCameraDevice('back')
+  const device = useCameraDevice(cameraPosition)
   const [isActive, setIsActive] = useState(false)
 
   const requestPermission = async (): Promise<boolean> => {

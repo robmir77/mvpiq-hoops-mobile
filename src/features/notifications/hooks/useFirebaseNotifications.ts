@@ -91,28 +91,35 @@ export const useFirebaseNotifications = () => {
 
         switch (type) {
             case 'TRAINING_PROGRAM_GENERATED':
-                navigation.navigate('Training', {
+                navigation.navigate('ai_training_tools', {
                     screen: 'AiTrainingProgram',
                     params: { programId: data.programId }
                 })
                 break
             case 'TRAINING_REMINDER':
-                navigation.navigate('Training')
+                navigation.navigate('player_workouts')
                 break
             case 'GOAL_ACHIEVED':
-                navigation.navigate('Goals')
+                navigation.navigate('player_goals')
+                break
+            case 'EVENT_INVITATION':
+            case 'EVENT_WAITLIST_PROMOTED':
+                if (data.eventId) navigation.navigate('player_events', { screen: 'EventDetail', params: { id: data.eventId } })
+                else navigation.navigate('player_events')
+                break
+            case 'EVENT_CANCELLED':
+                navigation.navigate('player_events')
+                break
+            case 'FRIEND_REQUEST':
+            case 'FRIEND_REQUEST_ACCEPTED':
+                navigation.navigate('Main', { screen: 'player_friends' })
                 break
             case 'PROFILE_UPDATED':
-                navigation.navigate('Profile')
-                break
-            case 'VIDEO_ANALYSIS_COMPLETED':
-                navigation.navigate('Training', {
-                    screen: 'VideoAnalysis'
-                })
+                navigation.navigate('profile')
                 break
             default:
                 // Naviga alla schermata Notifiche di default
-                navigation.navigate('Notifications')
+                navigation.navigate('notifications')
         }
     }
 

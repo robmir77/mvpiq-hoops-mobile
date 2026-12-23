@@ -75,7 +75,9 @@ export default function MessagingHomeScreen() {
                 {filteredConversations.map(conversation => {
                     // ✅ Fix: usa getOtherParticipant con l'userId corrente
                     const other = getOtherParticipant(conversation, currentUserId)
-                    const displayName = other?.displayName || other?.username || conversation.title || 'Sconosciuto'
+                    const displayName = conversation.title?.startsWith('Evento:')
+                        ? conversation.title
+                        : other?.displayName || other?.username || conversation.title || 'Sconosciuto'
                     const initial = displayName[0]?.toUpperCase() ?? '?'
 
                     return (
