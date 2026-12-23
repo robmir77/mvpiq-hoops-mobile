@@ -1,4 +1,14 @@
-export const API_BASE_URL = 'https://mvpiq-hoops-backend.onrender.com';
+const configuredApiBaseUrl =
+  process.env.EXPO_PUBLIC_API_BASE_URL ??
+  (process.env.NODE_ENV === 'test' ? 'http://localhost:8082' : undefined);
+
+if (!configuredApiBaseUrl) {
+  throw new Error(
+    'EXPO_PUBLIC_API_BASE_URL is required. Refusing to start without an explicit API environment.',
+  );
+}
+
+export const API_BASE_URL = configuredApiBaseUrl.replace(/\/+$/, '');
 
 // YOLO Detection Confidence Thresholds
 export const YOLO_CONFIG = {
