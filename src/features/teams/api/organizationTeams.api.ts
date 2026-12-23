@@ -50,6 +50,19 @@ export interface UserSearchResult {
     avatarUrl?: string | null
 }
 
+export interface TeamMatch {
+    id: string
+    teamId: string
+    opponentName: string
+    startsAt: string
+    endsAt?: string | null
+    venueName?: string | null
+    competitionName?: string | null
+    homeAway: 'HOME' | 'AWAY' | 'NEUTRAL'
+    status: 'SCHEDULED' | 'CONFIRMED' | 'POSTPONED' | 'CANCELLED' | 'COMPLETED'
+    notes?: string | null
+}
+
 export interface TeamMember {
     id: string
     teamId: string
@@ -179,3 +192,24 @@ export const removeTeamMember = async (teamId: string, membershipId: string): Pr
 // Backend limits results to active accounts with public profiles.
 export const searchUsers = async (query: string): Promise<UserSearchResult[]> =>
     unwrap<UserSearchResult[]>(await apiClient.get('/users/search', { params: { q: query } }))
+
+
+export const getTeamMatches = async (teamId: string): Promise<TeamMatch[]> =>
+    unwrap<TeamMatch[]>(await apiClient.get('/teams/' + teamId + '/matches'))
+
+export const createTeamMatch = async (teamId: string, payload: {
+    opponentName: string
+    startsAt: string
+    venueName?: string
+    competitionName?: string
+    homeAway: TeamMatch['homeAway']
+}): Promise<TeamMatch> => unwrap<TeamMatch>(await apiClient.post(
+    '/teams/' + teamId + '/matches',
+    payload
+))
+
+export const updateTeamMatch = async (teamId: string, matchId: string, payload: Partial<TeamMatch>): Promise<TeamMatch> =>
+    unwrap<TeamMatch>(await apiClient.put('/teams/' + teamId + '/matches/' + matchId, payload))
+
+export const cancelTeamMatch = async (teamId: string, matchId: string): Promise<TeamMatch> =>
+    unwrap<TeamMatch>(await apiClient.delete('/teams/' + teamId + '/matches/' + matchId))

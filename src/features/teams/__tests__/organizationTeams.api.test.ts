@@ -5,6 +5,9 @@ import {
     removeTeamMember,
     createOrganization,
     getMyOrganizations,
+    getTeamMatches,
+    createTeamMatch,
+    cancelTeamMatch,
 } from '../api/organizationTeams.api'
 
 jest.mock('@/shared/api/apiClient', () => ({
@@ -21,6 +24,31 @@ const mockedApi = jest.mocked(apiClient)
 
 describe('organizationTeams.api', () => {
     beforeEach(() => jest.clearAllMocks())
+
+    it('loads the calendar for a team', async () => {
+        const matches = [{ id: 'match-1', teamId: 'team-1', opponentName: 'Falcons', startsAt: '2027-01-15T17:30:00Z', homeAway: 'HOME', status: 'SCHEDULED' }]
+        mockedApi.get.mockResolvedValueOnce({ data: { success: true, data: matches } } as any)
+
+        await expect(getTeamMatches('team-1')).resolves.toEqual(matches)
+        expect(mockedApi.get).toHaveBeenCalledWith('/teams/team-1/matches')
+    })
+
+    it('creates a team match with timezone-aware timestamp', async () => {
+        const match = { id: 'match-1', teamId: 'team-1', opponentName: 'Falcons', startsAt: '2027-01-15T17:30:00Z', homeAway: 'HOME', status: 'SCHEDULED' }
+        const payload = { opponentName: 'Falcons', startsAt: '2027-01-15T17:30:00Z', homeAway: 'HOME' as const }
+        mockedApi.post.mockResolvedValueOnce({ data: { data: match } } as any)
+
+        await expect(createTeamMatch('team-1', payload)).resolves.toEqual(match)
+        expect(mockedApi.post).toHaveBeenCalledWith('/teams/team-1/matches', payload)
+    })
+
+    it('cancels a team match through the calendar endpoint', async () => {
+        const match = { id: 'match-1', teamId: 'team-1', status: 'CANCELLED' }
+        mockedApi.delete.mockResolvedValueOnce({ data: { data: match } } as any)
+
+        await expect(cancelTeamMatch('team-1', 'match-1')).resolves.toEqual(match)
+        expect(mockedApi.delete).toHaveBeenCalledWith('/teams/team-1/matches/match-1')
+    })
 
     it('unwraps the standard ApiResponse envelope when listing organizations', async () => {
         const organizations = [{ id: 'org-1', name: 'Test Club', slug: 'test-club', organizationType: 'CLUB', status: 'ACTIVE', membershipRole: 'OWNER' }]

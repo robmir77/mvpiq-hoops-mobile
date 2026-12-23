@@ -28,12 +28,16 @@ import {
     getOrganizationTeams,
     getOrganizationMembers,
     getTeamMembers,
+    getTeamMatches,
+    createTeamMatch,
+    cancelTeamMatch,
     updateTeamMember,
     removeTeamMember,
     Organization,
     OrganizationMembershipRole,
     OrganizationTeam,
     TeamMember,
+    TeamMatch,
     TeamMembershipRole,
     UserSearchResult,
     searchUsers,
@@ -41,7 +45,7 @@ import {
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { colors } from '@/shared/theme/colors'
 
-type ModalKind = 'organization' | 'team' | 'organizationMember' | 'teamMember' | 'editTeamMember' | 'editTeamProfile' | null
+type ModalKind = 'organization' | 'team' | 'organizationMember' | 'teamMember' | 'editTeamMember' | 'editTeamProfile' | 'match' | null
 
 const messageFromError = (error: any, fallback: string) =>
     error?.response?.data?.message || error?.message || fallback
@@ -77,6 +81,11 @@ export default function TeamsHomeScreen() {
     const [organizationMemberRole, setOrganizationMemberRole] =
         useState<OrganizationMembershipRole>('MEMBER')
     const [teamMemberRole, setTeamMemberRole] = useState<TeamMembershipRole>('PLAYER')
+    const [matchOpponent, setMatchOpponent] = useState('')
+    const [matchDateTime, setMatchDateTime] = useState('')
+    const [matchVenue, setMatchVenue] = useState('')
+    const [matchCompetition, setMatchCompetition] = useState('')
+    const [matchHomeAway, setMatchHomeAway] = useState<'HOME' | 'AWAY' | 'NEUTRAL'>('HOME')
 
     const organizationsQuery = useQuery({
         queryKey: ['organizations', 'mine'],
@@ -143,6 +152,13 @@ export default function TeamsHomeScreen() {
         retry: 1,
     })
 
+    const teamMatchesQuery = useQuery({
+        queryKey: ['teams', selectedTeamId, 'matches'],
+        queryFn: () => getTeamMatches(selectedTeamId as string),
+        enabled: !!selectedTeamId,
+        retry: 1,
+    })
+
     const teamMembersQuery = useQuery({
         queryKey: ['teams', selectedTeamId, 'members'],
         queryFn: () => getTeamMembers(selectedTeamId as string),
@@ -178,6 +194,7 @@ export default function TeamsHomeScreen() {
             myTeamsQuery.refetch(),
             selectedOrganizationId ? organizationTeamsQuery.refetch() : Promise.resolve(),
             selectedTeamId ? teamMembersQuery.refetch() : Promise.resolve(),
+            selectedTeamId ? teamMatchesQuery.refetch() : Promise.resolve(),
         ])
     }
 
@@ -259,6 +276,33 @@ export default function TeamsHomeScreen() {
             showSuccess('Dati aggiornati', 'Il ruolo e il numero di maglia sono stati aggiornati.')
         },
         onError: error => showError('Modifica non riuscita', messageFromError(error, 'Non è stato possibile aggiornare il membro. Riprova.')),
+    })
+
+    const createTeamMatchMutation = useMutation({
+        mutationFn: (input: { teamId: string; payload: {
+            opponentName: string; startsAt: string; venueName?: string
+            competitionName?: string; homeAway: 'HOME' | 'AWAY' | 'NEUTRAL'
+        } }) => createTeamMatch(input.teamId, input.payload),
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['teams', selectedTeamId, 'matches'] })
+            setMatchOpponent('')
+            setMatchDateTime('')
+            setMatchVenue('')
+            setMatchCompetition('')
+            setMatchHomeAway('HOME')
+            closeModal()
+            showSuccess('Partita inserita', 'La partita è stata aggiunta al calendario della squadra.')
+        },
+        onError: error => showError('Salvataggio non riuscito', messageFromError(error, 'Non è stato possibile inserire la partita. Riprova.')),
+    })
+
+    const cancelTeamMatchMutation = useMutation({
+        mutationFn: (input: { teamId: string; matchId: string }) => cancelTeamMatch(input.teamId, input.matchId),
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['teams', selectedTeamId, 'matches'] })
+            showSuccess('Partita annullata', 'La partita è stata rimossa dal calendario attivo.')
+        },
+        onError: error => showError('Operazione non riuscita', messageFromError(error, 'Non è stato possibile annullare la partita.')),
     })
 
     const updateTeamProfileMutation = useMutation({
@@ -455,6 +499,41 @@ export default function TeamsHomeScreen() {
         )
     }
 
+    const submitTeamMatch = () => {
+        if (!selectedTeamId || !matchOpponent.trim() || !matchDateTime.trim()) {
+            showInfo('Dati mancanti', 'Inserisci avversario e data/ora della partita.')
+            return
+        }
+        const match = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})\\s+(\\d{2}):(\\d{2})$/.exec(matchDateTime.trim())
+        if (!match) {
+            showInfo('Data non valida', 'Usa il formato GG/MM/AAAA HH:MM, ad esempio 18/01/2027 18:30.')
+            return
+        }
+        const [, day, month, year, hour, minute] = match
+        const localDate = new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute))
+        if (localDate.getFullYear() !== Number(year) || localDate.getMonth() !== Number(month) - 1 ||
+            localDate.getDate() !== Number(day) || localDate.getHours() !== Number(hour) || localDate.getMinutes() !== Number(minute)) {
+            showInfo('Data non valida', 'Controlla giorno, mese e orario inseriti.')
+            return
+        }
+        createTeamMatchMutation.mutate({
+            teamId: selectedTeamId,
+            payload: {
+                opponentName: matchOpponent.trim(),
+                startsAt: localDate.toISOString(),
+                venueName: matchVenue.trim() || undefined,
+                competitionName: matchCompetition.trim() || undefined,
+                homeAway: matchHomeAway,
+            },
+        })
+    }
+
+    const confirmCancelMatch = (match: TeamMatch) => {
+        showWarning('Annullare la partita?', 'La partita resterà nello storico con stato Annullata.', () => {
+            if (selectedTeamId) cancelTeamMatchMutation.mutate({ teamId: selectedTeamId, matchId: match.id })
+        })
+    }
+
     const mutationBusy =
         createOrganizationMutation.isPending ||
         addOrganizationMemberMutation.isPending ||
@@ -463,7 +542,9 @@ export default function TeamsHomeScreen() {
         updateTeamMemberMutation.isPending ||
         removeTeamMemberMutation.isPending ||
         updateTeamProfileMutation.isPending ||
-        uploadTeamLogoMutation.isPending
+        uploadTeamLogoMutation.isPending ||
+        createTeamMatchMutation.isPending ||
+        cancelTeamMatchMutation.isPending
 
     const renderModal = () => {
         if (!modal) return null
@@ -472,7 +553,7 @@ export default function TeamsHomeScreen() {
             modal === 'team' ? 'Nuova squadra' :
             modal === 'organizationMember' ? 'Aggiungi membro' :
             modal === 'editTeamMember' ? 'Modifica membro della squadra' :
-            modal === 'editTeamProfile' ? 'Profilo squadra' : 'Aggiungi membro alla squadra'
+            modal === 'editTeamProfile' ? 'Profilo squadra' : modal === 'match' ? 'Nuova partita' : 'Aggiungi membro alla squadra'
 
         return (
             <Modal visible transparent animationType="slide" onRequestClose={closeModal}>
@@ -493,6 +574,25 @@ export default function TeamsHomeScreen() {
                                     <TextInput style={styles.input} placeholder="Codice sport (BASKETBALL)" placeholderTextColor="#94A3B8" value={sportCode} onChangeText={setSportCode} autoCapitalize="characters" />
                                     <TextInput style={styles.input} placeholder="Categoria / fascia d’età (opzionale)" placeholderTextColor="#94A3B8" value={ageGroup} onChangeText={setAgeGroup} />
                                     <TextInput style={styles.input} placeholder="Categoria genere (opzionale)" placeholderTextColor="#94A3B8" value={genderCategory} onChangeText={setGenderCategory} />
+                                </>
+                            ) : null}
+                            {modal === 'match' ? (
+                                <>
+                                    <Text style={styles.fieldLabel}>Avversario</Text>
+                                    <TextInput style={styles.input} placeholder="Nome squadra avversaria" placeholderTextColor={colors.textSecondary} value={matchOpponent} onChangeText={setMatchOpponent} />
+                                    <Text style={styles.fieldLabel}>Data e ora</Text>
+                                    <TextInput style={styles.input} placeholder="GG/MM/AAAA HH:MM" placeholderTextColor={colors.textSecondary} value={matchDateTime} onChangeText={setMatchDateTime} keyboardType="numbers-and-punctuation" />
+                                    <Text style={styles.searchHint}>Orario locale del dispositivo. Esempio: 18/01/2027 18:30.</Text>
+                                    <TextInput style={styles.input} placeholder="Impianto / luogo (opzionale)" placeholderTextColor={colors.textSecondary} value={matchVenue} onChangeText={setMatchVenue} />
+                                    <TextInput style={styles.input} placeholder="Competizione (opzionale)" placeholderTextColor={colors.textSecondary} value={matchCompetition} onChangeText={setMatchCompetition} />
+                                    <Text style={styles.fieldLabel}>Partita</Text>
+                                    <View style={styles.roleRow}>
+                                        {(['HOME', 'AWAY', 'NEUTRAL'] as const).map(value => (
+                                            <TouchableOpacity key={value} style={[styles.roleChip, matchHomeAway === value && styles.roleChipActive]} onPress={() => setMatchHomeAway(value)}>
+                                                <Text style={[styles.roleChipText, matchHomeAway === value && styles.roleChipTextActive]}>{value === 'HOME' ? 'Casa' : value === 'AWAY' ? 'Trasferta' : 'Neutrale'}</Text>
+                                            </TouchableOpacity>
+                                        ))}
+                                    </View>
                                 </>
                             ) : null}
                             {modal === 'editTeamProfile' ? (
@@ -585,7 +685,7 @@ export default function TeamsHomeScreen() {
                                     modal === 'team' ? submitTeam :
                                     modal === 'organizationMember' ? submitOrganizationMember :
                                     modal === 'editTeamMember' ? submitTeamMemberEdit :
-                                    modal === 'editTeamProfile' ? submitTeamProfileEdit : submitTeamMember
+                                    modal === 'editTeamProfile' ? submitTeamProfileEdit : modal === 'match' ? submitTeamMatch : submitTeamMember
                                 }
                             >
                                 {mutationBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>Conferma</Text>}
@@ -741,6 +841,42 @@ export default function TeamsHomeScreen() {
                 {selectedTeamId ? (
                     <View style={styles.membersCard}>
                         <View style={styles.sectionHeader}>
+                            <Text style={styles.sectionTitle}>Calendario partite</Text>
+                            {canManageSelectedTeam ? (
+                                <TouchableOpacity style={styles.smallButton} onPress={() => setModal('match')}>
+                                    <Text style={styles.smallButtonText}>+ Partita</Text>
+                                </TouchableOpacity>
+                            ) : null}
+                        </View>
+                        {teamMatchesQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+                        {teamMatchesQuery.isError ? <Text style={styles.errorText}>Non è stato possibile caricare il calendario.</Text> : null}
+                        {(teamMatchesQuery.data ?? []).map((match: TeamMatch) => (
+                            <View key={match.id} style={styles.matchRow}>
+                                <View style={styles.matchDate}>
+                                    <Text style={styles.matchDateDay}>{new Date(match.startsAt).toLocaleDateString('it-IT', { day: '2-digit', month: 'short' })}</Text>
+                                    <Text style={styles.matchDateTime}>{new Date(match.startsAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</Text>
+                                </View>
+                                <View style={styles.memberInfo}>
+                                    <Text style={styles.memberName}>{match.homeAway === 'AWAY' ? '@ ' : match.homeAway === 'HOME' ? 'vs ' : ''}{match.opponentName}</Text>
+                                    <Text style={styles.memberRole}>{match.venueName || 'Luogo da definire'}{match.competitionName ? ' · ' + match.competitionName : ''}</Text>
+                                    <Text style={styles.memberRole}>{match.status === 'CANCELLED' ? 'Annullata' : match.status === 'POSTPONED' ? 'Rinviata' : match.status === 'CONFIRMED' ? 'Confermata' : match.status === 'COMPLETED' ? 'Completata' : 'Programmata'}</Text>
+                                </View>
+                                {canManageSelectedTeam && match.status !== 'CANCELLED' && match.status !== 'COMPLETED' ? (
+                                    <TouchableOpacity style={styles.memberRemoveButton} onPress={() => confirmCancelMatch(match)}>
+                                        <Text style={styles.memberRemoveText}>Annulla</Text>
+                                    </TouchableOpacity>
+                                ) : null}
+                            </View>
+                        ))}
+                        {!teamMatchesQuery.isLoading && !teamMatchesQuery.isError && (teamMatchesQuery.data ?? []).length === 0 ? (
+                            <Text style={styles.emptyText}>Nessuna partita in calendario. Aggiungi la prima partita.</Text>
+                        ) : null}
+                    </View>
+                ) : null}
+
+                {selectedTeamId ? (
+                    <View style={styles.membersCard}>
+                        <View style={styles.sectionHeader}>
                             <Text style={styles.sectionTitle}>Membri squadra</Text>
                             {canManageSelectedTeam ? (
                                 <TouchableOpacity style={styles.smallButton} onPress={() => setModal('teamMember')}>
@@ -858,6 +994,10 @@ const styles = StyleSheet.create({
     teamIdentityRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 },
     teamIdentitySwatch: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: colors.cardBorder },
     teamProfileActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+    matchRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.cardBorder, gap: 10 },
+    matchDate: { width: 58, alignItems: 'center', backgroundColor: colors.background, borderRadius: 9, paddingVertical: 7 },
+    matchDateDay: { color: colors.primary, fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
+    matchDateTime: { color: colors.textSecondary, fontSize: 11, marginTop: 3 },
     membersCard: { backgroundColor: colors.cardElevated, borderRadius: 12, padding: 14, marginTop: 18 },
     memberRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
     memberAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
