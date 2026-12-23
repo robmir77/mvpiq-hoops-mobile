@@ -504,15 +504,19 @@ export default function TeamsHomeScreen() {
             showInfo('Dati mancanti', 'Inserisci avversario e data/ora della partita.')
             return
         }
-        const match = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})\\s+(\\d{2}):(\\d{2})$/.exec(matchDateTime.trim())
-        if (!match) {
+        const dateTimeParts = matchDateTime.trim().split(/\\s+/)
+        const dateParts = dateTimeParts[0]?.split('/').map(Number) ?? []
+        const timeParts = dateTimeParts[1]?.split(':').map(Number) ?? []
+        if (dateTimeParts.length !== 2 || dateParts.length !== 3 || timeParts.length !== 2 ||
+            [...dateParts, ...timeParts].some(value => !Number.isInteger(value))) {
             showInfo('Data non valida', 'Usa il formato GG/MM/AAAA HH:MM, ad esempio 18/01/2027 18:30.')
             return
         }
-        const [, day, month, year, hour, minute] = match
-        const localDate = new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute))
-        if (localDate.getFullYear() !== Number(year) || localDate.getMonth() !== Number(month) - 1 ||
-            localDate.getDate() !== Number(day) || localDate.getHours() !== Number(hour) || localDate.getMinutes() !== Number(minute)) {
+        const [day, month, year] = dateParts
+        const [hour, minute] = timeParts
+        const localDate = new Date(year, month - 1, day, hour, minute)
+        if (localDate.getFullYear() !== year || localDate.getMonth() !== month - 1 ||
+            localDate.getDate() !== day || localDate.getHours() !== hour || localDate.getMinutes() !== minute) {
             showInfo('Data non valida', 'Controlla giorno, mese e orario inseriti.')
             return
         }
