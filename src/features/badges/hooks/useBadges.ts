@@ -26,7 +26,6 @@ export const useBadges = () => {
       setBadges(await getUserBadges(auth.user.id))
     } catch {
       setError(true)
-      throw new Error('Impossibile caricare le medaglie')
     } finally {
       setLoading(false)
     }
