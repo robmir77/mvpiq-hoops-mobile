@@ -196,6 +196,9 @@ export default function NotificationsScreen() {
                 key={notification.id}
                 style={[styles.notificationCard, isUnread && styles.unreadCard]}
                 onPress={() => handleNotificationPress(notification)}
+                accessibilityRole="button"
+                accessibilityLabel={`${isUnread ? 'Notifica non letta' : 'Notifica letta'}: ${notification.title}. ${notification.body}. ${formatDate(notification.createdAt)}`}
+                accessibilityHint="Apri la sezione collegata alla notifica"
             >
                 <View style={styles.notificationHeader}>
                     <View style={styles.notificationIconContainer}>
@@ -237,7 +240,7 @@ export default function NotificationsScreen() {
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <Text style={styles.title}>Notifiche</Text>
+                <Text accessibilityRole="header" style={styles.title}>Notifiche</Text>
                 {unreadCount?.count && unreadCount.count > 0 && (
                     <View style={styles.badge}>
                         <Text style={styles.badgeText}>{unreadCount.count}</Text>
@@ -251,6 +254,8 @@ export default function NotificationsScreen() {
                         style={styles.actionButton}
                         onPress={handleMarkAllAsRead}
                         disabled={markAllAsReadMutation.isPending}
+                        accessibilityRole="button"
+                        accessibilityLabel="Segna tutte le notifiche come lette"
                     >
                         <Text style={styles.actionButtonText}>
                             {markAllAsReadMutation.isPending ? 'Elaborazione...' : 'Segna tutte come lette'}
@@ -263,6 +268,8 @@ export default function NotificationsScreen() {
                         style={[styles.actionButton, styles.deleteButton]}
                         onPress={handleDeleteAll}
                         disabled={deleteAllMutation.isPending}
+                        accessibilityRole="button"
+                        accessibilityLabel="Elimina tutte le notifiche"
                     >
                         <Text style={[styles.actionButtonText, styles.deleteButtonText]}>
                             {deleteAllMutation.isPending ? 'Eliminazione...' : 'Elimina tutte'}
@@ -281,7 +288,7 @@ export default function NotificationsScreen() {
                     <View style={styles.emptyState}>
                         <Text style={styles.emptyText}>Notifiche non disponibili</Text>
                         <Text style={styles.emptySubtext}>Non è stato possibile recuperare le notifiche. Controlla la connessione e riprova.</Text>
-                        <TouchableOpacity style={styles.actionButton} onPress={handleRefresh}>
+                        <TouchableOpacity style={styles.actionButton} onPress={handleRefresh} accessibilityRole="button" accessibilityLabel="Riprova a caricare le notifiche">
                             <Text style={styles.actionButtonText}>Riprova</Text>
                         </TouchableOpacity>
                     </View>
