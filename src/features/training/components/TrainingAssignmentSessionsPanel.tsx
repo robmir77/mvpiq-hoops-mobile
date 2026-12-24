@@ -83,6 +83,7 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ['training-assignment-sessions', assignmentId] })
+    await queryClient.invalidateQueries({ queryKey: ['training-sessions-calendar'] })
     await queryClient.invalidateQueries({ queryKey: ['my-training-program-assignments'] })
     await queryClient.invalidateQueries({ queryKey: ['trainer-program-assignments'] })
   }
@@ -150,10 +151,13 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
   const sessions = sessionsQuery.data || []
   const activeSessions = sessions.filter(session => session.status !== 'CANCELLED')
   const completedSessions = sessions.filter(session => session.status === 'COMPLETED')
+  const inProgressSessions = sessions.filter(session => session.status === 'IN_PROGRESS')
+  const overdueSessions = sessions.filter(session => session.status === 'PLANNED' && new Date(session.scheduledAt).getTime() < Date.now())
   const completionRate = activeSessions.length ? Math.round((completedSessions.length / activeSessions.length) * 100) : 0
   const completedMinutes = completedSessions.reduce((total, session) => total + (session.actualDurationMinutes || 0), 0)
-  const averageEffort = completedSessions.length
-    ? (completedSessions.reduce((total, session) => total + (session.perceivedEffort || 0), 0) / completedSessions.filter(session => session.perceivedEffort != null).length || 0)
+  const effortSessions = completedSessions.filter(session => session.perceivedEffort != null)
+  const averageEffort = effortSessions.length
+    ? effortSessions.reduce((total, session) => total + (session.perceivedEffort || 0), 0) / effortSessions.length
     : 0
   const busy = createMutation.isPending || startMutation.isPending || completeMutation.isPending || cancelMutation.isPending
   const formatDateTime = (value: string) => new Date(value).toLocaleString('it-IT', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -168,6 +172,11 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
         <View style={styles.progressTop}><Text style={styles.progressTitle}>Avanzamento</Text><Text style={styles.progressPercent}>{completionRate}%</Text></View>
         <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${completionRate}%` }]} /></View>
         <Text style={styles.muted}>{completedSessions.length} di {activeSessions.length} sessioni completate · {completedMinutes} min effettivi{averageEffort > 0 ? ` · sforzo medio ${averageEffort.toFixed(1)}/10` : ''}</Text>
+        <View style={styles.summaryCounts}>
+          <Text style={styles.summaryCount}>In corso: {inProgressSessions.length}</Text>
+          <Text style={styles.summaryCount}>Da svolgere: {sessions.filter(session => session.status === 'PLANNED').length}</Text>
+          {overdueSessions.length > 0 && <Text style={styles.overdueCount}>In ritardo: {overdueSessions.length}</Text>}
+        </View>
       </View>}
       {sessionsQuery.isLoading ? <ActivityIndicator color={colors.primary} /> :
         sessionsQuery.isError ? <TouchableOpacity onPress={() => void sessionsQuery.refetch()}><Text style={styles.muted}>Sessioni non disponibili · Riprova</Text></TouchableOpacity> :
@@ -178,7 +187,7 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
               <View style={{ flex: 1 }}>
                 <Text style={styles.sessionTitle}>{session.title}</Text>
                 <Text style={styles.muted}>{formatDateTime(session.scheduledAt)} · {session.plannedDurationMinutes || '—'} min</Text>
-                <Text style={styles.muted}>Settimana {session.weekNumber} · Sessione {session.sessionNumber} · {session.status === 'PLANNED' ? 'Pianificata' : session.status === 'IN_PROGRESS' ? 'In corso' : session.status === 'COMPLETED' ? 'Completata' : 'Annullata'}</Text>
+                <Text style={styles.muted}>Settimana {session.weekNumber} · Sessione {session.sessionNumber} · {session.status === 'PLANNED' ? (new Date(session.scheduledAt).getTime() < Date.now() ? 'In ritardo' : 'Pianificata') : session.status === 'IN_PROGRESS' ? 'In corso' : session.status === 'COMPLETED' ? 'Completata' : 'Annullata'}</Text>
               </View>
             </View>
             {(session.exercises || []).map((exercise: any, index: number) => (
@@ -256,6 +265,9 @@ const styles = StyleSheet.create({
   progressPercent: { color: colors.primary, fontSize: 14, fontWeight: '900' },
   progressTrack: { height: 7, backgroundColor: colors.cardBorder, borderRadius: 5, overflow: 'hidden', marginTop: 8 },
   progressFill: { height: 7, backgroundColor: colors.primary, borderRadius: 5 },
+  summaryCounts: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 7 },
+  summaryCount: { color: colors.textMuted, fontSize: 10, fontWeight: '700' },
+  overdueCount: { color: colors.warning, fontSize: 10, fontWeight: '800' },
   sessionCard: { backgroundColor: colors.surface, borderRadius: 10, padding: 11, marginTop: 8 },
   sessionTop: { flexDirection: 'row', alignItems: 'center' },
   sessionTitle: { color: colors.textPrimary, fontWeight: '800', fontSize: 13 },
