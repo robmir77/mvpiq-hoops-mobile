@@ -45,7 +45,11 @@ export default function NotificationsScreen() {
 
     const handleNotificationPress = (notification: Notification) => {
         handleMarkAsRead(notification.id)
-        if (notification.type === NotificationType.TEAM_MATCH_REPORT || notification.data?.action === 'OPEN_TEAM_MATCH_REPORT') {
+        const isReportNotification = notification.type === NotificationType.TEAM_MATCH_REPORT
+            || notification.data?.action === 'OPEN_TEAM_MATCH_REPORT'
+        const isCallupNotification = notification.type === NotificationType.TEAM_MATCH_CALLUP
+            || notification.data?.action === 'OPEN_TEAM_MATCH_CALLUP'
+        if (isReportNotification || isCallupNotification) {
             const teamId = notification.data?.teamId
             const matchId = notification.data?.matchId
             if (teamId && matchId) {
@@ -54,6 +58,7 @@ export default function NotificationsScreen() {
                     params: {
                         teamId,
                         matchId,
+                        focus: isCallupNotification ? 'callup' : 'report',
                         notificationId: notification.id,
                         openKey: notification.id + '-' + Date.now(),
                     },
@@ -122,6 +127,7 @@ export default function NotificationsScreen() {
             case NotificationType.FRIEND_REQUEST_ACCEPTED:
                 return '🤝'
             case NotificationType.TEAM_MATCH_REPORT:
+            case NotificationType.TEAM_MATCH_CALLUP:
                 return '🏀'
             default:
                 return '📬'

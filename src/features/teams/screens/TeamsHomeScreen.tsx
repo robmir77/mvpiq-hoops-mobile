@@ -69,10 +69,19 @@ export default function TeamsHomeScreen() {
     const [selectedOrganizationId, setSelectedOrganizationId] = useState<string | null>(null)
     const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null)
     const [initialReportMatchId, setInitialReportMatchId] = useState<string | null>(null)
+    const [initialCallupMatchId, setInitialCallupMatchId] = useState<string | null>(null)
     useEffect(() => {
         if (typeof routeParams.teamId === 'string') setSelectedTeamId(routeParams.teamId)
-        if (typeof routeParams.matchId === 'string') setInitialReportMatchId(routeParams.matchId)
-    }, [routeParams.openKey, routeParams.notificationId, routeParams.teamId, routeParams.matchId])
+        if (typeof routeParams.matchId === 'string') {
+            if (routeParams.focus === 'callup') {
+                setInitialCallupMatchId(routeParams.matchId)
+                setInitialReportMatchId(null)
+            } else {
+                setInitialReportMatchId(routeParams.matchId)
+                setInitialCallupMatchId(null)
+            }
+        }
+    }, [routeParams.openKey, routeParams.notificationId, routeParams.teamId, routeParams.matchId, routeParams.focus])
     const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
     const [editingMatch, setEditingMatch] = useState<TeamMatch | null>(null)
     const [modal, setModal] = useState<ModalKind>(null)
@@ -187,20 +196,21 @@ export default function TeamsHomeScreen() {
         enabled: !!selectedTeamId,
         retry: 1,
     })
+    const initialTeamMatchId = initialReportMatchId ?? initialCallupMatchId
     const notificationMatchLookupQuery = useQuery({
-        queryKey: ['teams', selectedTeamId, 'notification-match-lookup', initialReportMatchId],
+        queryKey: ['teams', selectedTeamId, 'notification-match-lookup', initialTeamMatchId],
         queryFn: () => getTeamMatches(selectedTeamId as string),
-        enabled: !!selectedTeamId && !!initialReportMatchId,
+        enabled: !!selectedTeamId && !!initialTeamMatchId,
         retry: false,
     })
     useEffect(() => {
-        const targetMatch = notificationMatchLookupQuery.data?.find(match => match.id === initialReportMatchId)
+        const targetMatch = notificationMatchLookupQuery.data?.find(match => match.id === initialTeamMatchId)
         if (!targetMatch) return
         const startsAt = new Date(targetMatch.startsAt)
         if (!Number.isNaN(startsAt.getTime())) {
             setCalendarMonth(new Date(startsAt.getFullYear(), startsAt.getMonth(), 1))
         }
-    }, [initialReportMatchId, notificationMatchLookupQuery.data])
+    }, [initialTeamMatchId, notificationMatchLookupQuery.data])
 
     const teamMembersQuery = useQuery({
         queryKey: ['teams', selectedTeamId, 'members'],
@@ -1033,6 +1043,8 @@ export default function TeamsHomeScreen() {
                         members={teamMembersQuery.data ?? []}
                         currentUserId={currentUserId}
                         canManage={canManageSelectedTeam}
+                        initialMatchId={initialCallupMatchId}
+                        initialMatchKey={routeParams.openKey ?? routeParams.notificationId ?? initialCallupMatchId}
                     />
                 ) : null}
 

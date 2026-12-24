@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { colors } from '@/shared/theme/colors'
@@ -24,12 +24,22 @@ type Props = {
     members: TeamMember[]
     currentUserId?: string
     canManage: boolean
+    initialMatchId?: string | null
+    initialMatchKey?: string | null
 }
 
-export default function TeamMatchCallupPanel({ teamId, matches, members, currentUserId, canManage }: Props) {
+export default function TeamMatchCallupPanel({ teamId, matches, members, currentUserId, canManage, initialMatchId, initialMatchKey }: Props) {
     const queryClient = useQueryClient()
     const { showSuccess, showError, showInfo, showWarning } = useGlobalAlert()
     const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null)
+    const handledInitialMatchKey = useRef<string | null>(null)
+    useEffect(() => {
+        if (!initialMatchId || !matches.some(match => match.id === initialMatchId)) return
+        const key = initialMatchKey ?? initialMatchId
+        if (handledInitialMatchKey.current === key) return
+        handledInitialMatchKey.current = key
+        setExpandedMatchId(initialMatchId)
+    }, [initialMatchId, initialMatchKey, matches])
     const [notes, setNotes] = useState('')
     const [selected, setSelected] = useState<Record<string, CallupLineupRole>>({})
 
