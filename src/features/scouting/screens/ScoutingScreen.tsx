@@ -12,29 +12,13 @@ import { searchTrainers, TrainerProfile, TrainerSpecialization } from '@/feature
 import { getGlobalRanking } from '@/features/ranking/api/ranking.api'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 
-type SearchFilters = {
-  ageRange: [number, number]
-  heightRange: [number, number]
-  position: string
-  location: string
-  minRating: number
-  hasVideos: boolean
-  isVerified: boolean
-}
+type SearchFilters = { position: string }
 
 export default function ScoutingScreen() {
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [filters, setFilters] = useState<SearchFilters>({
-    ageRange: [16, 35],
-    heightRange: [160, 220],
-    position: '',
-    location: '',
-    minRating: 0,
-    hasVideos: false,
-    isVerified: false,
-  })
+  const [filters, setFilters] = useState<SearchFilters>({ position: '' })
   const [results, setResults] = useState<any[]>([])
   const [showFilters, setShowFilters] = useState(false)
   const [searchType, setSearchType] = useState<'athletes' | 'trainers'>('athletes')
@@ -52,7 +36,6 @@ export default function ScoutingScreen() {
       const rankingData = await getGlobalRanking()
       setResults(rankingData.slice(0, 20))
     } catch (error) {
-      console.error('Error loading initial data:', error)
       setLoadError(true)
     } finally {
       setLoading(false)
@@ -71,18 +54,15 @@ export default function ScoutingScreen() {
       if (searchType === 'trainers') {
         const trainerFilters = {
           specialization: (filters.position as TrainerSpecialization) || undefined,
-          minRating: filters.minRating || undefined,
-          isVerified: filters.isVerified || undefined,
         }
         const trainerResults = await searchTrainers(trainerFilters)
         setResults(trainerResults)
       } else {
-        // Search athletes (mock implementation)
+        // Athlete search currently filters the global ranking, not a complete player directory.
         const athleteResults = await searchAthletes()
         setResults(athleteResults)
       }
     } catch (error) {
-      console.error('Error searching:', error)
       setLoadError(true)
       showError('Errore', 'Impossibile eseguire la ricerca')
     } finally {
@@ -103,31 +83,15 @@ export default function ScoutingScreen() {
   }
 
   const hasActiveFilters = () => {
-    return filters.position !== '' ||
-           filters.location !== '' ||
-           filters.minRating > 0 ||
-           filters.hasVideos ||
-           filters.isVerified ||
-           filters.ageRange[0] !== 16 ||
-           filters.ageRange[1] !== 35 ||
-           filters.heightRange[0] !== 160 ||
-           filters.heightRange[1] !== 220
+    return filters.position.trim() !== ''
   }
 
   const clearFilters = () => {
-    setFilters({
-      ageRange: [16, 35],
-      heightRange: [160, 220],
-      position: '',
-      location: '',
-      minRating: 0,
-      hasVideos: false,
-      isVerified: false,
-    })
+    setFilters({ position: '' })
   }
 
   const renderAthleteCard = (athlete: any) => (
-    <TouchableOpacity key={athlete.id} style={styles.athleteCard}>
+    <View key={athlete.playerId || athlete.id} style={styles.athleteCard}>
       <View style={styles.athleteHeader}>
         <View style={styles.athleteInfo}>
           <Text style={styles.athleteName}>{athlete.playerName}</Text>
@@ -141,19 +105,12 @@ export default function ScoutingScreen() {
         </View>
       </View>
       
-      <View style={styles.athleteActions}>
-        <TouchableOpacity style={styles.actionButton}>
-          <Text style={styles.actionButtonText}>Vedi Profilo</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.actionButtonSecondary}>
-          <Text style={styles.actionButtonTextSecondary}>Contatta</Text>
-        </TouchableOpacity>
-      </View>
-    </TouchableOpacity>
+      <Text style={styles.athleteDetails}>Scheda completa e contatto diretto non ancora disponibili.</Text>
+    </View>
   )
 
   const renderTrainerCard = (trainer: TrainerProfile) => (
-    <TouchableOpacity key={trainer.id} style={styles.trainerCard}>
+    <View key={trainer.id} style={styles.trainerCard}>
       <View style={styles.trainerHeader}>
         <View style={styles.trainerInfo}>
           <Text style={styles.trainerName}>{trainer.userId}</Text>
@@ -175,15 +132,8 @@ export default function ScoutingScreen() {
         )}
       </View>
       
-      <View style={styles.trainerActions}>
-        <TouchableOpacity style={styles.actionButton}>
-          <Text style={styles.actionButtonText}>Vedi Programmi</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.actionButtonSecondary}>
-          <Text style={styles.actionButtonTextSecondary}>Segui</Text>
-        </TouchableOpacity>
-      </View>
-    </TouchableOpacity>
+      <Text style={styles.trainerDetails}>Programmi e funzione Segui non ancora disponibili.</Text>
+    </View>
   )
 
   return (
@@ -200,7 +150,7 @@ export default function ScoutingScreen() {
                 styles.typeButton,
                 searchType === 'athletes' && styles.typeButtonActive
               ]}
-              onPress={() => setSearchType('athletes')}
+              onPress={() => { setSearchType('athletes'); setShowFilters(false); setFilters({ position: '' }) }}
             >
               <Text style={[
                 styles.typeButtonText,
@@ -217,7 +167,7 @@ export default function ScoutingScreen() {
                 styles.typeButton,
                 searchType === 'trainers' && styles.typeButtonActive
               ]}
-              onPress={() => setSearchType('trainers')}
+              onPress={() => { setSearchType('trainers'); setShowFilters(false) }}
             >
               <Text style={[
                 styles.typeButtonText,
@@ -240,36 +190,25 @@ export default function ScoutingScreen() {
           />
           
           <View style={styles.searchActions}>
-            <TouchableOpacity style={styles.filterButton} onPress={() => setShowFilters(!showFilters)}>
+            {searchType === 'trainers' ? <TouchableOpacity style={styles.filterButton} onPress={() => setShowFilters(!showFilters)} accessibilityRole="button" accessibilityLabel="Mostra o nascondi filtro specializzazione trainer" accessibilityState={{ expanded: showFilters }}>
               <Text style={styles.filterButtonText}>Filtri {hasActiveFilters() && '•'}</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> : null}
             <TouchableOpacity style={styles.searchButton} onPress={handleSearch} accessibilityRole="button" accessibilityLabel="Avvia ricerca">
               <Text style={styles.searchButtonText}>Cerca</Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        {showFilters && (
+        {showFilters && searchType === 'trainers' && (
           <View style={styles.filtersSection}>
             <View style={styles.filterRow}>
-              <Text style={styles.filterLabel}>Età: {filters.ageRange[0]}-{filters.ageRange[1]}</Text>
-              <Text style={styles.filterLabel}>Altezza: {filters.heightRange[0]}-{filters.heightRange[1]}cm</Text>
-            </View>
-            
-            <View style={styles.filterRow}>
               <TextInput
                 style={styles.filterInput}
-                placeholder="Posizione"
+                placeholder="Specializzazione trainer"
                 placeholderTextColor="#6B7280"
                 value={filters.position}
-                onChangeText={(text) => setFilters(prev => ({ ...prev, position: text }))}
-              />
-              <TextInput
-                style={styles.filterInput}
-                placeholder="Località"
-                placeholderTextColor="#6B7280"
-                value={filters.location}
-                onChangeText={(text) => setFilters(prev => ({ ...prev, location: text }))}
+                onChangeText={(text) => setFilters({ position: text })}
+                accessibilityLabel="Filtra trainer per specializzazione"
               />
             </View>
 
@@ -282,9 +221,10 @@ export default function ScoutingScreen() {
         )}
 
         <View style={styles.resultsSection}>
-          <Text style={styles.resultsTitle}>
+          <Text style={styles.resultsTitle} accessibilityRole="header">
             Risultati ({results.length})
           </Text>
+          {searchType === 'athletes' ? <Text style={styles.filterLabel}>La ricerca atleti filtra il ranking globale disponibile; non è ancora una ricerca completa nell’archivio dei giocatori.</Text> : null}
           
           {loadError && !loading ? <View style={styles.emptyState} accessibilityRole="alert"><Text style={styles.emptyText}>Caricamento o ricerca non riusciti.</Text><TouchableOpacity onPress={() => { void (searchQuery.trim() || hasActiveFilters() ? handleSearch() : loadInitialData()) }} accessibilityRole="button" accessibilityLabel="Riprova a caricare i risultati"><Text style={styles.actionButtonText}>Riprova</Text></TouchableOpacity></View> : null}
           {loading ? (
