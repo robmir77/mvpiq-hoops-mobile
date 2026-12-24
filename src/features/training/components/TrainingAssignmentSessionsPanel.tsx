@@ -148,6 +148,13 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
   })
 
   const sessions = sessionsQuery.data || []
+  const activeSessions = sessions.filter(session => session.status !== 'CANCELLED')
+  const completedSessions = sessions.filter(session => session.status === 'COMPLETED')
+  const completionRate = activeSessions.length ? Math.round((completedSessions.length / activeSessions.length) * 100) : 0
+  const completedMinutes = completedSessions.reduce((total, session) => total + (session.actualDurationMinutes || 0), 0)
+  const averageEffort = completedSessions.length
+    ? (completedSessions.reduce((total, session) => total + (session.perceivedEffort || 0), 0) / completedSessions.filter(session => session.perceivedEffort != null).length || 0)
+    : 0
   const busy = createMutation.isPending || startMutation.isPending || completeMutation.isPending || cancelMutation.isPending
   const formatDateTime = (value: string) => new Date(value).toLocaleString('it-IT', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -157,6 +164,11 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
         <Text style={styles.headingTitle}>Sessioni pianificate</Text>
         {mode === 'trainer' && <TouchableOpacity style={styles.addButton} onPress={openCreate}><Text style={styles.addText}>+ Pianifica</Text></TouchableOpacity>}
       </View>
+      {!sessionsQuery.isLoading && !sessionsQuery.isError && activeSessions.length > 0 && <View style={styles.progressSummary}>
+        <View style={styles.progressTop}><Text style={styles.progressTitle}>Avanzamento</Text><Text style={styles.progressPercent}>{completionRate}%</Text></View>
+        <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${completionRate}%` }]} /></View>
+        <Text style={styles.muted}>{completedSessions.length} di {activeSessions.length} sessioni completate · {completedMinutes} min effettivi{averageEffort > 0 ? ` · sforzo medio ${averageEffort.toFixed(1)}/10` : ''}</Text>
+      </View>}
       {sessionsQuery.isLoading ? <ActivityIndicator color={colors.primary} /> :
         sessionsQuery.isError ? <TouchableOpacity onPress={() => void sessionsQuery.refetch()}><Text style={styles.muted}>Sessioni non disponibili · Riprova</Text></TouchableOpacity> :
         sessions.length === 0 ? <Text style={styles.muted}>{mode === 'trainer' ? 'Non hai ancora pianificato sessioni.' : 'Il Trainer non ha ancora pianificato le sessioni.'}</Text> :
@@ -238,6 +250,12 @@ const styles = StyleSheet.create({
   addButton: { borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
   addText: { color: colors.primary, fontWeight: '800', fontSize: 11 },
   muted: { color: colors.textMuted, fontSize: 11, marginTop: 4 },
+  progressSummary: { backgroundColor: colors.surface, borderRadius: 10, padding: 11, marginBottom: 8 },
+  progressTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  progressTitle: { color: colors.textPrimary, fontSize: 12, fontWeight: '800' },
+  progressPercent: { color: colors.primary, fontSize: 14, fontWeight: '900' },
+  progressTrack: { height: 7, backgroundColor: colors.cardBorder, borderRadius: 5, overflow: 'hidden', marginTop: 8 },
+  progressFill: { height: 7, backgroundColor: colors.primary, borderRadius: 5 },
   sessionCard: { backgroundColor: colors.surface, borderRadius: 10, padding: 11, marginTop: 8 },
   sessionTop: { flexDirection: 'row', alignItems: 'center' },
   sessionTitle: { color: colors.textPrimary, fontWeight: '800', fontSize: 13 },
