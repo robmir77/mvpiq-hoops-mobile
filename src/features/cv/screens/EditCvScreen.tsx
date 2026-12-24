@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import {
     View,
     Text,
@@ -17,12 +18,15 @@ import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 export default function EditCvScreen() {
     const route = useRoute<any>()
 
-    console.log('ROUTE PARAMS', route.params)
-
-    const playerId = route.params.playerId
+    const playerId = route.params?.playerId
     const { alert, showError, showSuccess } = useCustomAlert()
 
 
+    const queryClient = useQueryClient()
+    const [isLoading, setIsLoading] = useState(true)
+    const [loadError, setLoadError] = useState(false)
+    const [isSaving, setIsSaving] = useState(false)
+    const [isAddingHighlight, setIsAddingHighlight] = useState(false)
     const [cv, setCv] = useState<PlayerCv>({
         teams: [],
     })
@@ -32,11 +36,9 @@ export default function EditCvScreen() {
     const [newHighlightUrl, setNewHighlightUrl] = useState('')
     const [newHighlightDescription, setNewHighlightDescription] = useState('')
 
-    useEffect(() => {
-        load()
-    }, [])
-
     const load = async () => {
+        setIsLoading(true)
+        setLoadError(false)
         try {
             const data = await getPlayerCv(playerId)
             setCv({
@@ -47,9 +49,16 @@ export default function EditCvScreen() {
             const highlightsData = await getCvHighlights(playerId)
             setHighlights(highlightsData)
         } catch {
-            showError('Errore', 'Impossibile caricare CV')
+            setLoadError(true)
+        } finally {
+            setIsLoading(false)
         }
     }
+
+    useEffect(() => {
+        if (playerId) void load()
+        else { setLoadError(true); setIsLoading(false) }
+    }, [playerId])
 
     const addTeam = () => {
         const newTeam: PlayerCvTeam = {
@@ -94,12 +103,16 @@ export default function EditCvScreen() {
                 showError('Errore', `Compila il nome della squadra ${i + 1}`)
                 return false
             }
-            if (!team.startYear) {
+            if (!Number.isInteger(team.startYear) || team.startYear! < 1900 || team.startYear! > new Date().getFullYear() + 10) {
                 showError('Errore', `Compila l'anno inizio della squadra ${i + 1}`)
                 return false
             }
-            if (!team.endYear) {
+            if (!Number.isInteger(team.endYear) || team.endYear! < 1900 || team.endYear! > new Date().getFullYear() + 10) {
                 showError('Errore', `Compila l'anno fine della squadra ${i + 1}`)
+                return false
+            }
+            if (team.endYear! < team.startYear!) {
+                showError('Errore', `L'anno fine della squadra ${i + 1} non può precedere l'anno di inizio`)
                 return false
             }
         }
@@ -111,11 +124,15 @@ export default function EditCvScreen() {
             return
         }
 
+        setIsSaving(true)
         try {
             await updatePlayerCv(playerId, cv)
+            await queryClient.invalidateQueries({ queryKey: ['cv', playerId] })
             showSuccess('Successo', 'CV aggiornato')
         } catch {
             showError('Errore', 'Errore salvataggio CV')
+        } finally {
+            setIsSaving(false)
         }
     }
 
@@ -129,16 +146,23 @@ export default function EditCvScreen() {
             return
         }
 
+        let parsedUrl: URL
+        try { parsedUrl = new URL(newHighlightUrl.trim()) } catch { showError('Errore', 'Inserisci un URL valido'); return }
+        if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') { showError('Errore', 'Sono consentiti soltanto link HTTP o HTTPS'); return }
+
+        setIsAddingHighlight(true)
         try {
-            await addExternalCvHighlight(playerId, newHighlightUrl, newHighlightTitle, newHighlightDescription)
+            await addExternalCvHighlight(playerId, parsedUrl.toString(), newHighlightTitle.trim(), newHighlightDescription.trim())
             showSuccess('Successo', 'Highlight aggiunto')
             setNewHighlightTitle('')
             setNewHighlightUrl('')
             setNewHighlightDescription('')
             setShowAddHighlightModal(false)
-            load() // Reload highlights
+            await load()
         } catch (error: any) {
             showError('Errore', error.message || 'Impossibile aggiungere highlight')
+        } finally {
+            setIsAddingHighlight(false)
         }
     }
 
@@ -155,7 +179,7 @@ export default function EditCvScreen() {
                         try {
                             await deleteCvHighlight(playerId, highlightId)
                             showSuccess('Successo', 'Highlight eliminato')
-                            load() // Reload highlights
+                            await load()
                         } catch (error: any) {
                             showError('Errore', error.message || 'Impossibile eliminare highlight')
                         }
@@ -165,9 +189,12 @@ export default function EditCvScreen() {
         )
     }
 
+    if (isLoading) return <View style={[globalStyles.container, { flex: 1, justifyContent: 'center', alignItems: 'center' }]}><Text style={{ color: '#FFFFFF' }}>Caricamento CV…</Text></View>
+    if (loadError) return <View style={[globalStyles.container, { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }]}><Text style={{ color: '#FFFFFF', textAlign: 'center', marginBottom: 14 }}>Impossibile caricare CV e highlights.</Text><TouchableOpacity onPress={() => { void load() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare il CV"><Text style={{ color: '#ff8c00', fontWeight: '700' }}>Riprova</Text></TouchableOpacity></View>
+
     return (
         <ScrollView style={globalStyles.container}>
-            <Text style={globalStyles.sectionTitle}>
+            <Text style={globalStyles.sectionTitle} accessibilityRole="header">
                 Profilo CV
             </Text>
 
@@ -264,13 +291,15 @@ export default function EditCvScreen() {
                     <TouchableOpacity
                         style={globalStyles.button}
                         onPress={() => removeTeam(index)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Rimuovi squadra ${index + 1} dal CV`}
                     >
                         <Text style={globalStyles.buttonText}>Rimuovi</Text>
                     </TouchableOpacity>
                 </View>
             ))}
 
-            <TouchableOpacity style={globalStyles.button} onPress={addTeam}>
+            <TouchableOpacity style={globalStyles.button} onPress={addTeam} accessibilityRole="button" accessibilityLabel="Aggiungi squadra al CV">
                 <Text style={globalStyles.buttonText}>Aggiungi squadra</Text>
             </TouchableOpacity>
 
@@ -299,6 +328,8 @@ export default function EditCvScreen() {
                     <TouchableOpacity
                         style={[globalStyles.button, { backgroundColor: '#dc3545', marginTop: 8 }]}
                         onPress={() => handleDeleteHighlight(highlight.id || '')}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Elimina highlight ${highlight.title || index + 1}`}
                     >
                         <Text style={globalStyles.buttonText}>Elimina</Text>
                     </TouchableOpacity>
@@ -308,13 +339,15 @@ export default function EditCvScreen() {
             <TouchableOpacity
                 style={[globalStyles.button, { backgroundColor: '#333', borderWidth: 1, borderColor: '#ff8c00' }]}
                 onPress={() => setShowAddHighlightModal(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Aggiungi link esterno agli highlights"
             >
                 <Text style={globalStyles.buttonText}>Aggiungi link esterno</Text>
             </TouchableOpacity>
 
             <View style={{ marginTop: 30 }}>
-                <TouchableOpacity style={globalStyles.button} onPress={save}>
-                    <Text style={globalStyles.buttonText}>Salva CV</Text>
+                <TouchableOpacity style={globalStyles.button} onPress={save} disabled={isSaving} accessibilityRole="button" accessibilityLabel="Salva CV">
+                    <Text style={globalStyles.buttonText}>{isSaving ? 'Salvataggio…' : 'Salva CV'}</Text>
                 </TouchableOpacity>
             </View>
             <CustomAlert {...alert} />
@@ -381,6 +414,9 @@ export default function EditCvScreen() {
                             <TouchableOpacity
                                 style={[globalStyles.button, { flex: 1 }]}
                                 onPress={handleAddExternalHighlight}
+                                disabled={isAddingHighlight}
+                                accessibilityRole="button"
+                                accessibilityLabel="Aggiungi highlight esterno"
                             >
                                 <Text style={globalStyles.buttonText}>Aggiungi</Text>
                             </TouchableOpacity>
