@@ -31,7 +31,9 @@ export default function MediaScreen() {
         staleTime: 60_000,
         retry: 1,
     })
-    const visibleItems = !isGuest && activeTab === 'MINE' ? (mediaQuery.data || []) : (publicQuery.data || [])
+    const activeQuery = !isGuest && activeTab === 'MINE' ? mediaQuery : publicQuery
+    const visibleItems = activeQuery.data || []
+    const refreshActive = async () => { await activeQuery.refetch() }
     const uploadMutation = useMutation({
         mutationFn: (asset: { uri: string; fileName?: string | null; mimeType?: string | null }) =>
             uploadMediaVideo(userId, asset, title.trim() || asset.fileName || 'Video allenamento', description.trim(), visibility),
@@ -45,6 +47,7 @@ export default function MediaScreen() {
     })
 
     const chooseVideo = async () => {
+        try {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
         if (!permission.granted) { showError('Permesso necessario', 'Consenti l’accesso alla libreria per selezionare un video.'); return }
         const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'] as any, allowsEditing: false, videoMaxDuration: 60, quality: 1 })
@@ -55,6 +58,9 @@ export default function MediaScreen() {
             return
         }
         uploadMutation.mutate({ uri: asset.uri, fileName: asset.fileName, mimeType: asset.mimeType })
+        } catch (error: any) {
+            showError('Libreria non disponibile', error?.message || 'Non è stato possibile selezionare il video.')
+        }
     }
 
     const confirmDelete = (item: MediaAsset) => Alert.alert('Elimina video', 'Vuoi eliminare definitivamente questo video?', [
@@ -85,10 +91,10 @@ export default function MediaScreen() {
                 keyExtractor={item => item.id}
                 renderItem={renderItem}
                 contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
-                refreshControl={<RefreshControl refreshing={activeTab === 'MINE' ? mediaQuery.isRefetching : publicQuery.isRefetching} onRefresh={() => activeTab === 'MINE' ? mediaQuery.refetch() : publicQuery.refetch()} tintColor={colors.primary} />}
+                refreshControl={<RefreshControl refreshing={activeQuery.isRefetching} onRefresh={() => { void refreshActive() }} tintColor={colors.primary} />}
                 ListHeaderComponent={
                     <View>
-                        <Text style={styles.heading}>{isGuest ? 'Scopri MVPiQ Hoops' : 'Media'}</Text>
+                        <Text style={styles.heading} accessibilityRole="header">{isGuest ? 'Scopri MVPiQ Hoops' : 'Media'}</Text>
                         <Text style={styles.subtitle}>{isGuest ? 'Esplora le squadre che hanno scelto di essere visibili e i contenuti pubblici della community.' : 'Raccogli i video delle tue sessioni e scopri i contenuti condivisi dagli altri atleti.'}</Text>
                         {isGuest && (
                             <View style={styles.publicTeamsPanel}>
@@ -104,7 +110,7 @@ export default function MediaScreen() {
                                     returnKeyType="search"
                                 />
                                 {publicTeamsQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
-                                {publicTeamsQuery.isError ? <Text style={styles.empty}>Non è stato possibile caricare le squadre. Riprova.</Text> : null}
+                                {publicTeamsQuery.isError ? <View accessibilityRole="alert"><Text style={styles.empty}>Non è stato possibile caricare le squadre.</Text><TouchableOpacity onPress={() => { void publicTeamsQuery.refetch() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare le squadre"><Text style={styles.action}>Riprova</Text></TouchableOpacity></View> : null}
                                 {!publicTeamsQuery.isLoading && !publicTeamsQuery.isError && (publicTeamsQuery.data ?? []).length === 0
                                     ? <Text style={styles.empty}>Nessuna squadra pubblica trovata.</Text>
                                     : null}
@@ -132,10 +138,11 @@ export default function MediaScreen() {
                             <Text style={styles.limit}>Solo video · massimo 60 secondi e 10 MB per caricamento.</Text>
                         </View>}
                         <Text style={styles.sectionTitle}>{activeTab === 'MINE' && !isGuest ? 'I miei contenuti' : 'Video pubblici della community'}</Text>
-                        {(activeTab === 'MINE' ? mediaQuery.isLoading : publicQuery.isLoading) && <ActivityIndicator color={colors.primary} />}
+                        {activeQuery.isLoading && <ActivityIndicator color={colors.primary} />}
+                        {activeQuery.isError && <View accessibilityRole="alert"><Text style={styles.empty}>Impossibile caricare i contenuti.</Text><TouchableOpacity onPress={() => { void refreshActive() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare i contenuti"><Text style={styles.action}>Riprova</Text></TouchableOpacity></View>}
                     </View>
                 }
-                ListEmptyComponent={!(activeTab === 'MINE' ? mediaQuery.isLoading : publicQuery.isLoading) ? <Text style={styles.empty}>{activeTab === 'MINE' && !isGuest ? 'Non hai ancora caricato video.' : 'Non ci sono ancora video pubblici.'}</Text> : null}
+                ListEmptyComponent={!activeQuery.isLoading && !activeQuery.isError ? <Text style={styles.empty}>{activeTab === 'MINE' && !isGuest ? 'Non hai ancora caricato video.' : 'Non ci sono ancora video pubblici.'}</Text> : null}
             />
         </View>
     )
