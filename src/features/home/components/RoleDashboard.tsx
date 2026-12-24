@@ -1,0 +1,208 @@
+import React from 'react'
+import { Text, TouchableOpacity, View, StyleSheet } from 'react-native'
+import { NavigationSection, UserRole } from '@/features/auth/types/auth.types'
+import { colors } from '@/shared/theme/colors'
+
+type DashboardAction = {
+    sectionIds: string[]
+    title: string
+    description: string
+}
+
+type RoleDashboardProps = {
+    role: UserRole
+    sections: NavigationSection[]
+    onNavigate: (route: string) => void
+}
+
+const ROLE_COPY: Record<UserRole, { eyebrow: string; title: string; description: string }> = {
+    [UserRole.PLAYER]: {
+        eyebrow: 'IL TUO PERCORSO',
+        title: 'La tua crescita, un passo alla volta.',
+        description: 'Allenamenti, progressi e attività della tua squadra in un unico spazio.',
+    },
+    [UserRole.TRAINER]: {
+        eyebrow: 'AREA TRAINER',
+        title: 'La tua squadra parte da qui.',
+        description: 'Gestisci atleti, programmi e attività delle squadre per cui sei autorizzato.',
+    },
+    [UserRole.SCOUT]: {
+        eyebrow: 'AREA SCOUT',
+        title: 'Scopri nuovi talenti.',
+        description: 'Cerca atleti e consulta classifiche e profili in base alle autorizzazioni disponibili.',
+    },
+    [UserRole.CREATOR]: {
+        eyebrow: 'AREA CREATOR',
+        title: 'Il tuo spazio editoriale.',
+        description: 'Qui troverai gli strumenti per organizzare e pubblicare contenuti autorizzati.',
+    },
+    [UserRole.ADMIN]: {
+        eyebrow: 'AREA AMMINISTRAZIONE',
+        title: 'Controllo e gestione della piattaforma.',
+        description: 'Accedi agli strumenti amministrativi consentiti dal tuo ruolo.',
+    },
+    [UserRole.GUEST]: {
+        eyebrow: 'SCOPRI MVPIQ HOOPS',
+        title: 'Entra nel mondo del basket.',
+        description: 'Esplora contenuti e profili pubblici, senza accedere a informazioni private.',
+    },
+}
+
+const ROLE_ACTIONS: Record<UserRole, DashboardAction[]> = {
+    [UserRole.PLAYER]: [
+        { sectionIds: ['player_workouts'], title: 'Workout', description: 'Sessioni e attività' },
+        { sectionIds: ['player_training'], title: 'Allenamenti', description: 'Percorsi di allenamento' },
+        { sectionIds: ['organizations_teams'], title: 'Squadre', description: 'Squadra, partite e convocazioni' },
+        { sectionIds: ['notifications'], title: 'Notifiche', description: 'Aggiornamenti e avvisi' },
+        { sectionIds: ['player_stats'], title: 'Statistiche', description: 'Progressi e prestazioni' },
+        { sectionIds: ['player_cv'], title: 'CV atleta', description: 'Il tuo profilo sportivo' },
+    ],
+    [UserRole.TRAINER]: [
+        { sectionIds: ['trainer_clients'], title: 'Atleti', description: 'Atleti e gruppi autorizzati' },
+        { sectionIds: ['trainer_programs'], title: 'Programmi', description: 'Programmi di allenamento' },
+        { sectionIds: ['trainer_exercises'], title: 'Esercizi', description: 'Catalogo e schede' },
+        { sectionIds: ['trainer_ai'], title: 'AI Training', description: 'Supporto alla preparazione' },
+        { sectionIds: ['organizations_teams'], title: 'Squadre', description: 'Roster, calendario e convocazioni' },
+        { sectionIds: ['notifications'], title: 'Notifiche', description: 'Aggiornamenti e risposte' },
+    ],
+    [UserRole.SCOUT]: [
+        { sectionIds: ['scout_search'], title: 'Cerca atleti', description: 'Discovery e filtri' },
+        { sectionIds: ['scout_rankings', 'ranking'], title: 'Ranking', description: 'Classifiche disponibili' },
+        { sectionIds: ['notifications'], title: 'Notifiche', description: 'Aggiornamenti e avvisi' },
+    ],
+    [UserRole.CREATOR]: [],
+    [UserRole.ADMIN]: [
+        { sectionIds: ['admin_users'], title: 'Utenti', description: 'Account e attività' },
+        { sectionIds: ['admin_subscriptions'], title: 'Abbonamenti', description: 'Gestione abbonamenti' },
+        { sectionIds: ['admin_notifications'], title: 'Notifiche', description: 'Gestione comunicazioni' },
+        { sectionIds: ['admin_checklist'], title: 'Checklist', description: 'Strumenti di controllo' },
+    ],
+    [UserRole.GUEST]: [
+        { sectionIds: ['player_events'], title: 'Eventi', description: 'Scopri gli eventi pubblici' },
+        { sectionIds: ['player_cv'], title: 'Profili pubblici', description: 'Scopri i profili condivisi' },
+        { sectionIds: ['player_media'], title: 'Media', description: 'Contenuti disponibili' },
+    ],
+}
+
+const getAvailableActions = (role: UserRole, sections: NavigationSection[]) =>
+    ROLE_ACTIONS[role].flatMap(action => {
+        const match = sections.find(section => action.sectionIds.includes(section.id) && section.accessible)
+        return match ? [{ ...action, route: match.id }] : []
+    })
+
+export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections, onNavigate }) => {
+    const actions = getAvailableActions(role, sections)
+    if (!actions.length) return null
+
+    return (
+        <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+                <View style={{ flex: 1 }}>
+                    <Text style={styles.sectionTitle}>Accesso rapido</Text>
+                    <Text style={styles.sectionSubtitle}>Le funzioni principali del tuo ruolo</Text>
+                </View>
+            </View>
+            <View style={styles.grid}>
+                {actions.map(action => (
+                    <TouchableOpacity
+                        key={action.route}
+                        style={styles.actionCard}
+                        onPress={() => onNavigate(action.route)}
+                        activeOpacity={0.75}
+                        accessibilityRole="button"
+                    >
+                        <Text style={styles.actionTitle}>{action.title}</Text>
+                        <Text style={styles.actionDescription}>{action.description}</Text>
+                        <Text style={styles.actionArrow}>›</Text>
+                    </TouchableOpacity>
+                ))}
+            </View>
+        </View>
+    )
+}
+
+export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, onNavigate }) => {
+    const copy = ROLE_COPY[role]
+    const actions = getAvailableActions(role, sections)
+    const hasEditorialTools = role === UserRole.CREATOR && actions.length > 0
+    const emptyMessage = role === UserRole.CREATOR
+        ? 'Gli strumenti editoriali non sono ancora disponibili in questa versione. Le funzioni non operative restano nascoste.'
+        : role === UserRole.GUEST
+            ? 'Al momento non sono disponibili sezioni pubbliche per questo profilo. I contenuti privati restano protetti.'
+            : 'Non risultano funzioni disponibili per il ruolo attivo. Verifica le autorizzazioni del tuo account.'
+
+    return (
+        <View style={styles.container}>
+            <View style={styles.hero}>
+                <Text style={styles.eyebrow}>{copy.eyebrow}</Text>
+                <Text style={styles.heroTitle}>{copy.title}</Text>
+                <Text style={styles.heroDescription}>{copy.description}</Text>
+            </View>
+            <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                    <View style={{ flex: 1 }}>
+                        <Text style={styles.sectionTitle}>Accesso rapido</Text>
+                        <Text style={styles.sectionSubtitle}>Solo funzioni abilitate per il ruolo attivo</Text>
+                    </View>
+                </View>
+                {actions.length ? (
+                    <View style={styles.grid}>
+                        {actions.map(action => (
+                            <TouchableOpacity
+                                key={action.route}
+                                style={styles.actionCard}
+                                onPress={() => onNavigate(action.route)}
+                                activeOpacity={0.75}
+                                accessibilityRole="button"
+                            >
+                                <Text style={styles.actionTitle}>{action.title}</Text>
+                                <Text style={styles.actionDescription}>{action.description}</Text>
+                                <Text style={styles.actionArrow}>›</Text>
+                            </TouchableOpacity>
+                        ))}
+                    </View>
+                ) : (
+                    <View style={styles.emptyCard}>
+                        <Text style={styles.emptyTitle}>{hasEditorialTools ? 'Area disponibile' : 'Stiamo preparando quest’area'}</Text>
+                        <Text style={styles.emptyText}>{emptyMessage}</Text>
+                    </View>
+                )}
+            </View>
+        </View>
+    )
+}
+
+const styles = StyleSheet.create({
+    container: { gap: 20 },
+    section: { marginBottom: 22 },
+    hero: {
+        backgroundColor: colors.cardElevated,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: colors.cardBorder,
+        padding: 20,
+        marginBottom: 2,
+    },
+    eyebrow: { color: colors.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.6, marginBottom: 9 },
+    heroTitle: { color: colors.textPrimary, fontSize: 22, fontWeight: '800', lineHeight: 28 },
+    heroDescription: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 8 },
+    sectionHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+    sectionTitle: { color: colors.textPrimary, fontSize: 18, fontWeight: '800' },
+    sectionSubtitle: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+    actionCard: {
+        width: '48%',
+        minHeight: 102,
+        backgroundColor: colors.card,
+        borderWidth: 1,
+        borderColor: colors.cardBorder,
+        borderRadius: 14,
+        padding: 14,
+    },
+    actionTitle: { color: colors.textPrimary, fontSize: 14, fontWeight: '800', marginBottom: 5 },
+    actionDescription: { color: colors.textSecondary, fontSize: 11, lineHeight: 16, paddingRight: 8 },
+    actionArrow: { color: colors.primary, fontSize: 22, fontWeight: '700', position: 'absolute', right: 12, bottom: 8 },
+    emptyCard: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, padding: 18 },
+    emptyTitle: { color: colors.textPrimary, fontSize: 15, fontWeight: '800', textAlign: 'center' },
+    emptyText: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 8 },
+})

@@ -15,6 +15,8 @@ import { useOnlineUsers } from '@/features/users/hooks/useOnlineUsers'
 import { MainStackParamList } from '@/app/navigation/types'
 import { useQueryClient } from '@tanstack/react-query'
 import { Goal } from '@/features/goals/types/goals.types'
+import { useNavigationSections } from '@/features/navigation/hooks/useNavigationSections'
+import { RoleDashboard, RoleQuickActions } from '@/features/home/components/RoleDashboard'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 const percent = (goal: Goal) => Math.max(0, Math.min(100, Number(goal.progressPercentage || 0)))
@@ -38,8 +40,10 @@ export default function HomeScreen() {
 
     const user = auth?.user
     const isAdmin = auth?.activeRole === UserRole.ADMIN
-    const { data: profile, isLoading: profileLoading } = useProfile(user?.id)
-    const { data: goals = [], isLoading: goalsLoading, isError: goalsError, refetch, isRefetching } = useGoals(isAdmin ? undefined : user?.id)
+    const isPlayer = auth?.activeRole === UserRole.PLAYER
+    const { accessibleSections, isLoading: navigationLoading } = useNavigationSections()
+    const { data: profile, isLoading: profileLoading } = useProfile(isPlayer ? user?.id : undefined)
+    const { data: goals = [], isLoading: goalsLoading, isError: goalsError, refetch, isRefetching } = useGoals(isPlayer ? user?.id : undefined)
     const { data: onlineUsers = [], isLoading: onlineUsersLoading } = useOnlineUsers(isAdmin ? 15 : undefined)
     const activeGoals = goals.filter(g => g.status === 'ACTIVE' && !g.completed)
     const completedGoals = goals.filter(g => g.completed || g.status === 'COMPLETED')
@@ -49,7 +53,7 @@ export default function HomeScreen() {
     const nextGoals = [...activeGoals].sort((a, b) =>
         priorityRank[a.priority] - priorityRank[b.priority] || percent(b) - percent(a)
     )
-    const loading = !auth || auth.isLoading || (!isAdmin && profileLoading) || (!isAdmin && goalsLoading)
+    const loading = !auth || auth.isLoading || (isPlayer && (profileLoading || goalsLoading)) || (!isPlayer && !isAdmin && navigationLoading)
 
     const changeGoalProgress = async (goal: Goal, delta: number) => {
         const next = Math.max(0, Math.min(100, percent(goal) + delta))
@@ -136,8 +140,9 @@ export default function HomeScreen() {
                 </TouchableOpacity>
             </View>
 
-            {!isAdmin ? (
+            {isPlayer ? (
                 <>
+                    <RoleQuickActions role={UserRole.PLAYER} sections={accessibleSections} onNavigate={(route) => navigation.navigate(route as never)} />
                     <View style={styles.hero}>
                         <View style={styles.heroTop}>
                             <View style={{ flex: 1 }}>
@@ -244,8 +249,9 @@ export default function HomeScreen() {
                         </View>
                     )}
                 </>
-            ) : (
+            ) : isAdmin ? (
                 <>
+                    <RoleQuickActions role={UserRole.ADMIN} sections={accessibleSections} onNavigate={(route) => navigation.navigate(route as never)} />
                     <View style={styles.adminCard}>
                         <Text style={styles.sectionTitle}>Panoramica piattaforma</Text>
                         <Text style={styles.sectionSubtitle}>Utenti attivi negli ultimi 15 minuti</Text>
@@ -265,6 +271,12 @@ export default function HomeScreen() {
                         {onlineUsers.length > 6 && <TouchableOpacity onPress={() => navigation.navigate('admin_users' as never)}><Text style={styles.link}>Vedi tutti ({onlineUsers.length})</Text></TouchableOpacity>}
                     </View>
                 </>
+            ) : (
+                <RoleDashboard
+                    role={auth.activeRole ?? UserRole.GUEST}
+                    sections={accessibleSections}
+                    onNavigate={(route) => navigation.navigate(route as never)}
+                />
             )}
         </ScrollView>
     )
