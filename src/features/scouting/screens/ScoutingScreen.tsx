@@ -1,4 +1,4 @@
-import React, {useState, useEffect} from 'react'
+import React, {useState, useEffect, useContext} from 'react'
 import {
   View,
   Text,
@@ -9,7 +9,9 @@ import {
   ActivityIndicator,
   Linking,
 } from 'react-native'
-import { getPublicTrainerProfile, searchTrainers, PublicTrainerProfile } from '@/features/trainer/api/trainer.api'
+import { getPublicTrainerProfile, searchTrainers, PublicTrainerProfile, followPlayer, unfollowPlayer, isFollowingPlayer } from '@/features/trainer/api/trainer.api'
+import { AuthContext } from '@/features/auth/context/AuthContext'
+import { UserRole } from '@/features/auth/types/auth.types'
 import { getScoutPlayerProfile, searchPlayers, ScoutPublicPlayer } from '../api/scouting.api'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 
@@ -23,6 +25,10 @@ export default function ScoutingScreen() {
   const [profileLoading, setProfileLoading] = useState(false)
   const [searchType, setSearchType] = useState<'athletes' | 'trainers'>('athletes')
   const { alert, showError } = useCustomAlert()
+  const auth = useContext(AuthContext)
+  const isTrainer = auth?.activeRole === UserRole.TRAINER
+  const [selectedPlayerFollowed, setSelectedPlayerFollowed] = useState(false)
+  const [followPending, setFollowPending] = useState(false)
 
   useEffect(() => {
     loadInitialData()
@@ -70,10 +76,36 @@ export default function ScoutingScreen() {
     try {
       const profile = await getScoutPlayerProfile(playerId)
       setSelectedAthlete(profile)
+      setSelectedPlayerFollowed(false)
+      if (isTrainer) {
+        try {
+          setSelectedPlayerFollowed(await isFollowingPlayer(playerId))
+        } catch {
+          // Profile remains readable if the optional follow-status lookup fails.
+        }
+      }
     } catch (error) {
       showError('Profilo non disponibile', 'Il profilo potrebbe non essere più pubblico.')
     } finally {
       setProfileLoading(false)
+    }
+  }
+
+  const togglePlayerFollow = async () => {
+    if (!selectedAthlete || !isTrainer || followPending) return
+    setFollowPending(true)
+    try {
+      if (selectedPlayerFollowed) {
+        await unfollowPlayer(selectedAthlete.playerId)
+        setSelectedPlayerFollowed(false)
+      } else {
+        await followPlayer(selectedAthlete.playerId)
+        setSelectedPlayerFollowed(true)
+      }
+    } catch {
+      showError('Operazione non riuscita', 'Non è stato possibile aggiornare il follow. Verifica che il profilo atleta sia ancora pubblico e riprova.')
+    } finally {
+      setFollowPending(false)
     }
   }
 
@@ -234,6 +266,20 @@ export default function ScoutingScreen() {
               {!!selectedAthlete.bio?.trim() && <Text style={styles.athleteDetails}>{selectedAthlete.bio.trim()}</Text>}
               <Text style={styles.athleteDetails}>{[selectedAthlete.position, selectedAthlete.level].filter(Boolean).join(' • ')}</Text>
               <Text style={styles.publicProfileNote}>Questa scheda contiene esclusivamente informazioni rese pubbliche dall’atleta.</Text>
+              {isTrainer ? (
+                <TouchableOpacity
+                  onPress={() => void togglePlayerFollow()}
+                  disabled={followPending}
+                  accessibilityRole="button"
+                  accessibilityLabel={selectedPlayerFollowed ? 'Smetti di seguire questo atleta' : 'Segui questo atleta'}
+                  accessibilityState={{ disabled: followPending }}
+                >
+                  <Text style={styles.profileButtonText}>
+                    {followPending ? 'Aggiornamento…' : selectedPlayerFollowed ? 'Smetti di seguire' : 'Segui atleta'}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+
               {selectedAthlete.publicCvUrl ? (
                 <TouchableOpacity onPress={() => void openPublicCv(selectedAthlete.publicCvUrl!)} accessibilityRole="link" accessibilityLabel="Apri il CV sportivo condiviso">
                   <Text style={styles.profileButtonText}>Apri CV sportivo condiviso</Text>
