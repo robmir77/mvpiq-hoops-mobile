@@ -94,3 +94,21 @@ export type TrainerReview = {
   isPublic: boolean
   createdAt: string
 }
+
+
+export type TrainingProgramAssignmentStatus = 'ASSIGNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'
+
+export type TrainingProgramAssignment = {
+  id: string
+  status: TrainingProgramAssignmentStatus
+  startsAt?: string | null
+  targetEndAt?: string | null
+  completedAt?: string | null
+  notes?: string | null
+  createdAt: string
+  trainerId: string
+  trainerDisplayName?: string | null
+  athleteId: string
+  athleteDisplayName?: string | null
+  program: TrainingProgram
+}
