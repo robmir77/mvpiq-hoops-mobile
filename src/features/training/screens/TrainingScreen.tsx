@@ -146,7 +146,7 @@ export default function TrainingScreen() {
                 ) : null}
 
                 <Text accessibilityRole="header" style={styles.sectionTitle}>Programmi</Text>
-                <Text style={styles.programsHint}>Qui trovi il catalogo. Per seguire e consuntivare un percorso assegnato, apri “I miei programmi assegnati” nella sezione AI Training.</Text>
+                <Text style={styles.programsHint}>Qui trovi il catalogo pubblico. Per richiedere informazioni su un programma, apri Scouting, seleziona Trainer e consulta il profilo pubblico. Le richieste accettate non diventano assegnazioni automaticamente.</Text>
 
                 {programsError ? (
                     <View style={styles.errorState}>
