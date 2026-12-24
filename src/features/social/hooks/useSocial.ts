@@ -5,6 +5,7 @@ import {
   unfollowUser,
   getUserFollowStats,
   getSocialFeed,
+  createCommunityPost,
   likeActivity,
   unlikeActivity,
   commentOnActivity,
@@ -29,6 +30,7 @@ export const useSocial = () => {
     hasMore: false
   })
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
 
   useEffect(() => {
     if (auth?.user?.id) {
@@ -39,6 +41,7 @@ export const useSocial = () => {
   const loadFeed = async (cursor?: string) => {
     try {
       setLoading(true)
+      setError(false)
       const feedData = await getSocialFeed(cursor)
       
       if (cursor) {
@@ -52,9 +55,16 @@ export const useSocial = () => {
       }
     } catch (error) {
       console.error('Error loading social feed:', error)
+      setError(true)
     } finally {
       setLoading(false)
     }
+  }
+
+  const createPost = async (post: { title: string; content: string; type: 'TIP' | 'QUESTION' | 'EXPERIENCE' | 'ACHIEVEMENT' | 'DISCUSSION'; tags?: string[] }) => {
+    const created = await createCommunityPost(post)
+    setFeed(prev => ({ ...prev, posts: [created, ...prev.posts] }))
+    return created
   }
 
   const loadMore = () => {
@@ -195,6 +205,8 @@ export const useSocial = () => {
   return {
     feed,
     loading,
+    error,
+    createPost,
     loadMore,
     followUser: handleFollowUser,
     unfollowUser: handleUnfollowUser,
