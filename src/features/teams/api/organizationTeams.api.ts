@@ -340,6 +340,9 @@ export interface TeamMatchReport {
     submittedAt?: string | null
     confirmedAt?: string | null
     history?: Array<{ eventType: string; details?: string | null; actorName?: string | null; createdAt: string }>
+    officialReportFileName?: string | null
+    officialReportMimeType?: string | null
+    officialReportSizeBytes?: number | null
 }
 const reportPath = (teamId: string, matchId: string) =>
     '/teams/' + teamId + '/matches/' + matchId + '/report'
@@ -353,3 +356,19 @@ export const submitTeamMatchReport = async (teamId: string, matchId: string) =>
     unwrap<TeamMatchReport>(await apiClient.post(reportPath(teamId, matchId) + '/submit'))
 export const confirmTeamMatchReport = async (teamId: string, matchId: string) =>
     unwrap<TeamMatchReport>(await apiClient.post(reportPath(teamId, matchId) + '/confirm'))
+
+export const uploadTeamMatchReportAttachment = async (
+    teamId: string,
+    matchId: string,
+    asset: { uri: string; name: string; mimeType: string }
+): Promise<TeamMatchReport> => {
+    const form = new FormData()
+    form.append('file', { uri: asset.uri, name: asset.name, type: asset.mimeType } as any)
+    form.append('contentType', asset.mimeType)
+    form.append('originalFileName', asset.name)
+    return unwrap<TeamMatchReport>(await apiClient.post(
+        reportPath(teamId, matchId) + '/attachment',
+        form,
+        { headers: { 'Content-Type': 'multipart/form-data' } }
+    ))
+}

@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react'
-import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, Linking, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import * as DocumentPicker from 'expo-document-picker'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { colors } from '@/shared/theme/colors'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import {
     TeamMatch, TeamMatchReport, getTeamMatchReport, createTeamMatchReport,
-    updateTeamMatchReport, submitTeamMatchReport, confirmTeamMatchReport,
+    updateTeamMatchReport, submitTeamMatchReport, confirmTeamMatchReport, uploadTeamMatchReportAttachment,
 } from '../api/organizationTeams.api'
 
 type Props = { teamId: string; matches: TeamMatch[]; canManage: boolean; canConfirm: boolean }
@@ -61,7 +62,38 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
         onError:e=>showError('Salvataggio non riuscito',(e as any)?.response?.data?.message||'Impossibile salvare il referto.') })
     const submit = useMutation({mutationFn:()=>submitTeamMatchReport(teamId,expanded as string),onSuccess:async()=>{await refresh();showSuccess('Referto inviato','Il referto è in attesa di conferma.')},onError:e=>showError('Invio non riuscito',(e as any)?.response?.data?.message||'Impossibile inviare il referto.')})
     const confirm = useMutation({mutationFn:()=>confirmTeamMatchReport(teamId,expanded as string),onSuccess:async()=>{await refresh();showSuccess('Referto confermato','Il risultato è stato confermato.')},onError:e=>showError('Conferma non riuscita',(e as any)?.response?.data?.message||'Impossibile confermare il referto.')})
-    const busy = save.isPending || submit.isPending || confirm.isPending
+    const attachment = useMutation({
+        mutationFn: (asset: { uri: string; name: string; mimeType: string }) =>
+            uploadTeamMatchReportAttachment(teamId, expanded as string, asset),
+        onSuccess: async () => {
+            await refresh()
+            showSuccess('Allegato caricato', 'Il referto ufficiale è stato archiviato in modo privato.')
+        },
+        onError: e => showError('Caricamento non riuscito', (e as any)?.response?.data?.message || 'Impossibile caricare il documento.')
+    })
+    const pickAttachment = async () => {
+        try {
+            const result = await DocumentPicker.getDocumentAsync({
+                type: ['application/pdf', 'image/jpeg', 'image/png'],
+                copyToCacheDirectory: true,
+                multiple: false,
+            })
+            if (result.canceled || !result.assets?.length) return
+            const file = result.assets[0]
+            if (!file.mimeType || !['application/pdf','image/jpeg','image/png'].includes(file.mimeType)) {
+                showError('Formato non supportato', 'Scegli un PDF, un’immagine JPEG o PNG.')
+                return
+            }
+            if (file.size != null && file.size > 10 * 1024 * 1024) {
+                showError('File troppo grande', 'Il limite per il referto è 10 MB.')
+                return
+            }
+            attachment.mutate({ uri: file.uri, name: file.name || 'referto', mimeType: file.mimeType })
+        } catch {
+            showError('Selezione non riuscita', 'Non è stato possibile aprire i documenti del dispositivo.')
+        }
+    }
+    const busy = save.isPending || submit.isPending || confirm.isPending || attachment.isPending
     const editable = canManage && (!report || report.status==='NOT_CREATED' || report.status==='DRAFT')
     return <View style={styles.card}>
         <Text style={styles.title}>Referti e risultati</Text>
@@ -101,7 +133,11 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
                         </View>)}
                         <Text style={styles.label}>Note e referto ufficiale</Text>
                         <TextInput style={[styles.input,styles.multiline]} multiline value={notes} onChangeText={setNotes} placeholder="Note sul referto" placeholderTextColor={colors.textMuted}/>
-                        <TextInput style={styles.input} value={officialUrl} onChangeText={setOfficialUrl} autoCapitalize="none" placeholder="Link al referto ufficiale (facoltativo)" placeholderTextColor={colors.textMuted}/>
+                        <TouchableOpacity style={styles.secondary} disabled={busy} onPress={pickAttachment}>
+                            <Text style={styles.buttonText}>{attachment.isPending ? 'Caricamento allegato…' : report.officialReportFileName ? 'Sostituisci allegato PDF/immagine' : 'Allega referto PDF/immagine'}</Text>
+                        </TouchableOpacity>
+                        {!!report.officialReportFileName ? <Text style={styles.hint}>Allegato: {report.officialReportFileName} · {report.officialReportMimeType || 'documento'}{report.officialReportSizeBytes ? ' · ' + (report.officialReportSizeBytes / 1024 / 1024).toFixed(2) + ' MB' : ''}</Text> : null}
+                        <TextInput style={styles.input} value={officialUrl} onChangeText={setOfficialUrl} autoCapitalize="none" placeholder="Link esterno (facoltativo)" placeholderTextColor={colors.textMuted}/>
                         <TouchableOpacity style={styles.secondary} disabled={busy} onPress={()=>save.mutate()}><Text style={styles.buttonText}>Salva bozza</Text></TouchableOpacity>
                         {report.status==='DRAFT' ? <TouchableOpacity style={styles.primary} disabled={busy} onPress={()=>showWarning('Inviare il referto?','Dopo l’invio non sarà più modificabile.',()=>submit.mutate())}><Text style={styles.buttonText}>Invia per conferma</Text></TouchableOpacity> : null}
                     </> : <>
@@ -120,7 +156,10 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
                             {report.history.map((event,i)=><Text key={i} style={styles.hint}>{event.eventType==='CREATED'?'Creato':event.eventType==='UPDATED'?'Modificato':event.eventType==='SUBMITTED'?'Inviato':'Confermato'} · {event.actorName || 'Responsabile'} · {new Date(event.createdAt).toLocaleString('it-IT')}</Text>)}
                         </View> : null}
                         {!!report.notes && <Text style={styles.hint}>{report.notes}</Text>}
-                        {!!report.officialReportUrl && <Text style={styles.hint}>Referto ufficiale: {report.officialReportUrl}</Text>}
+                        {!!report.officialReportFileName && <TouchableOpacity style={styles.secondary} onPress={() => report.officialReportUrl ? Linking.openURL(report.officialReportUrl) : undefined}>
+                            <Text style={styles.buttonText}>Apri allegato: {report.officialReportFileName}</Text>
+                        </TouchableOpacity>}
+                        {!!report.officialReportUrl && !report.officialReportFileName ? <TouchableOpacity onPress={() => Linking.openURL(report.officialReportUrl as string)}><Text style={styles.action}>Apri referto ufficiale</Text></TouchableOpacity> : null}
                     </>}
                     {canConfirm && report.status==='SUBMITTED' ? <TouchableOpacity style={styles.primary} disabled={busy} onPress={()=>showWarning('Confermare il risultato?','La conferma rende ufficiale il referto.',()=>confirm.mutate())}><Text style={styles.buttonText}>Conferma referto</Text></TouchableOpacity> : null}
                 </> : null}
