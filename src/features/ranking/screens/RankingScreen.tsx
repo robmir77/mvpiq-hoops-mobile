@@ -9,29 +9,25 @@ import {
     ActivityIndicator,
 } from 'react-native'
 
-import { useNavigation } from '@react-navigation/native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { useGlobalRanking, useRoleRanking } from '../hooks/useRanking'
-import { RankingItem } from '../types/ranking.types'
 
 export default function RankingScreen() {
-    const navigation = useNavigation<any>()
     const auth = useContext(AuthContext)
-    
-    if (!auth) return null
-
-    const { user } = auth
+    const user = auth?.user
     const [scope, setScope] = React.useState<'GLOBAL' | 'ROLE'>('GLOBAL')
     
-    const { data: globalRanking, isLoading: globalLoading, refetch: refetchGlobal } = useGlobalRanking()
-    const { data: roleRanking, isLoading: roleLoading, refetch: refetchRole } = useRoleRanking(user?.mainPosition)
+    const { data: globalRanking, isLoading: globalLoading, isFetching: globalFetching, isError: globalError, refetch: refetchGlobal } = useGlobalRanking()
+    const { data: roleRanking, isLoading: roleLoading, isFetching: roleFetching, isError: roleError, refetch: refetchRole } = useRoleRanking(user?.mainPosition)
     
     const isLoading = globalLoading || roleLoading
+    const isRefreshing = globalFetching || roleFetching
+    const hasError = scope === 'ROLE' ? roleError : globalError
     const ranking = scope === 'ROLE' ? (Array.isArray(roleRanking) ? roleRanking : []) : (Array.isArray(globalRanking) ? globalRanking : [])
     
     const handleRefresh = () => {
-        refetchGlobal()
-        refetchRole()
+        void refetchGlobal()
+        void refetchRole()
     }
 
     const hasRole = !!user?.mainPosition
@@ -49,14 +45,17 @@ export default function RankingScreen() {
             <ScrollView 
                 contentContainerStyle={{ padding: 20 }}
                 refreshControl={
-                    <RefreshControl refreshing={isLoading} onRefresh={handleRefresh} />
+                    <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
                 }
             >
-                <Text style={styles.title}>Ranking</Text>
+                <Text style={styles.title} accessibilityRole="header">Ranking</Text>
 
                 {/* Scope Switch */}
                 <View style={styles.switchRow}>
                     <TouchableOpacity
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: scope === 'GLOBAL' }}
+                        accessibilityLabel="Ranking globale"
                         style={[
                             styles.switchButton,
                             scope === 'GLOBAL' && styles.activeSwitch,
@@ -68,6 +67,9 @@ export default function RankingScreen() {
 
                     {hasRole && (
                         <TouchableOpacity
+                            accessibilityRole="tab"
+                            accessibilityState={{ selected: scope === 'ROLE' }}
+                            accessibilityLabel="Ranking del mio ruolo"
                             style={[
                                 styles.switchButton,
                                 scope === 'ROLE' && styles.activeSwitch,
@@ -79,8 +81,11 @@ export default function RankingScreen() {
                     )}
                 </View>
 
+                {hasError ? <View style={styles.emptyState} accessibilityRole="alert"><Text style={styles.emptyText}>Impossibile caricare il ranking.</Text><TouchableOpacity onPress={() => { void (scope === 'ROLE' ? refetchRole() : refetchGlobal()) }} accessibilityRole="button" accessibilityLabel="Riprova a caricare il ranking"><Text style={styles.switchText}>Riprova</Text></TouchableOpacity></View> : null}
+
                 {/* Ranking List */}
-                {ranking.map((item, index) => {
+                {!hasError && ranking.length === 0 ? <View style={styles.emptyState}><Text style={styles.emptyText}>Nessun dato disponibile per questo ranking.</Text></View> : null}
+                {!hasError && ranking.map((item, index) => {
                     const isCurrentUser = user ? item.playerId === user.id : false
 
                     return (
