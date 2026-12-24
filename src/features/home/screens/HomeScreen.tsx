@@ -390,7 +390,7 @@ export default function HomeScreen() {
                                 <Text style={styles.adminMetricLabel}>Notifiche da leggere</Text>
                             </View>
                         </View>
-                        {onlineUsersLoading ? <ActivityIndicator color="colors.primary" /> : onlineUsersError ? (
+                        {onlineUsersLoading ? <ActivityIndicator color={colors.primary} /> : onlineUsersError ? (
                             <View style={styles.adminEmpty}>
                                 <Text style={styles.emptyText}>Non è stato possibile caricare gli utenti attivi.</Text>
                                 <TouchableOpacity onPress={() => refetchOnlineUsers()}><Text style={styles.link}>Riprova</Text></TouchableOpacity>
