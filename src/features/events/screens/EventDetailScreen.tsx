@@ -7,6 +7,7 @@ import {
 import { colors } from '@/shared/theme/colors'
 import { globalStyles } from '@/shared/theme/globalStyles'
 import { AuthContext } from '@/features/auth/context/AuthContext'
+import { UserRole } from '@/features/auth/types/auth.types'
 import { useEvent, useJoinEvent, useLeaveEvent, useDeleteEvent, useUpdateRsvp } from '../hooks/useEvents'
 import { RsvpStatus, EventParticipant } from '../types/events.types'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
@@ -41,6 +42,7 @@ export default function EventDetailScreen({ route, navigation }: any) {
     const { id: eventId } = route.params
     const auth = useContext(AuthContext)
     const userId = auth?.user?.id ?? ''
+    const isGuest = auth?.activeRole === UserRole.GUEST
 
     const { data: event, isLoading, isError } = useEvent(eventId, userId)
     const joinMutation = useJoinEvent(userId)
@@ -75,7 +77,7 @@ export default function EventDetailScreen({ route, navigation }: any) {
     const isCreator = event.creatorId === userId
     const myParticipation = event.participants?.find(p => p.userId === userId)
     const isParticipant = !!myParticipation
-    const canJoin = !isParticipant && (event.status === 'OPEN' || (event.status === 'FULL' && event.allowWaitlist !== false))
+    const canJoin = !isGuest && !isParticipant && (event.status === 'OPEN' || (event.status === 'FULL' && event.allowWaitlist !== false))
 
     const startDate = new Date(event.startsAt)
     const dateLabel = startDate.toLocaleDateString('it-IT', {
@@ -244,7 +246,7 @@ export default function EventDetailScreen({ route, navigation }: any) {
                 ) : null}
 
                 {/* CTA principale */}
-                {!isCreator && (
+                {!isCreator && !isGuest && (
                     <View style={styles.ctaRow}>
                         {canJoin && (
                             <TouchableOpacity
@@ -274,7 +276,7 @@ export default function EventDetailScreen({ route, navigation }: any) {
                 )}
 
                 {/* RSVP update (se già iscritto) */}
-                {isParticipant && myParticipation && (
+                {!isGuest && isParticipant && myParticipation && (
                     <View style={styles.rsvpRow}>
                         <Text style={styles.sectionTitle}>Aggiorna RSVP</Text>
                         <View style={styles.rsvpButtons}>
