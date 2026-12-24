@@ -369,7 +369,7 @@ export default function HomeScreen() {
             ) : isAdmin ? (
                 <>
                     <RoleQuickActions role={UserRole.ADMIN} sections={accessibleSections} unreadCount={unreadCount} onNavigate={(route) => navigation.navigate(route as never)} />
-                    {canReadNotifications && <RoleRecentNotifications notifications={userNotifications} loading={notificationsLoading} error={notificationsError} onNavigate={() => notificationRoute && navigation.navigate(notificationRoute as never)} />}
+                    {canReadNotifications && <RoleRecentNotifications notifications={userNotifications} loading={notificationsLoading} error={notificationsError} onRetry={refresh} onNavigate={() => notificationRoute && navigation.navigate(notificationRoute as never)} />}
                     <View style={styles.adminCard}>
                         <View style={styles.adminHeader}>
                             <View style={{ flex: 1 }}>
