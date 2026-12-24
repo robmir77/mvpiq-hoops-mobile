@@ -59,7 +59,7 @@ export const getMessages = async (conversationId: string): Promise<Message[]> =>
     return response.data
   } catch (error) {
     console.error('Error fetching messages:', error)
-    return []
+    throw error
   }
 }
 
@@ -81,7 +81,7 @@ export const getUserConversations = async (userId: string): Promise<Conversation
     return response.data
   } catch (error) {
     console.error('Error fetching user conversations:', error)
-    return []
+    throw error
   }
 }
 
@@ -117,6 +117,7 @@ export const markMessagesAsRead = async (conversationId: string): Promise<void> 
     await apiClient.put(`/conversations/${conversationId}/read`)
   } catch (error) {
     console.error('Error marking messages as read:', error)
+    throw error
   }
 }
 
@@ -135,7 +136,7 @@ export const searchUsers = async (query: string): Promise<any[]> => {
     return response.data
   } catch (error) {
     console.error('Error searching users:', error)
-    return []
+    throw error
   }
 }
 
