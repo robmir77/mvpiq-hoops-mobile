@@ -4,6 +4,7 @@ import {
     TouchableOpacity, ActivityIndicator, Switch, Platform,
 } from 'react-native'
 import DateTimePicker from '@react-native-community/datetimepicker'
+import { Picker } from '@react-native-picker/picker'
 import { colors } from '@/shared/theme/colors'
 import { globalStyles } from '@/shared/theme/globalStyles'
 import { AuthContext } from '@/features/auth/context/AuthContext'
@@ -22,6 +23,38 @@ const VISIBILITY_OPTIONS: { value: EventVisibility; label: string; desc: string 
     { value: 'PUBLIC',  label: 'Pubblico',  desc: 'Visibile a tutti' },
     { value: 'PRIVATE', label: 'Privato',   desc: 'Solo invitati' },
 ]
+
+const updateCalendarDate = (current: Date, selected: Date) => {
+    const next = new Date(current)
+    next.setFullYear(selected.getFullYear(), selected.getMonth(), selected.getDate())
+    return next
+}
+
+const TimeSelectors: React.FC<{ value: Date; onChange: (next: Date) => void }> = ({ value, onChange }) => {
+    const updateTime = (part: 'hour' | 'minute', selected: number) => {
+        const next = new Date(value)
+        if (part === 'hour') next.setHours(selected)
+        else next.setMinutes(selected)
+        onChange(next)
+    }
+
+    return (
+        <View style={styles.timeRow}>
+            <View style={styles.timePickerCell}>
+                <Text style={styles.timePickerLabel}>Ora</Text>
+                <Picker selectedValue={value.getHours()} onValueChange={selected => updateTime('hour', Number(selected))} style={styles.timePicker} dropdownIconColor={colors.primary} accessibilityLabel="Seleziona l'ora">
+                    {Array.from({ length: 24 }, (_, hour) => <Picker.Item key={hour} label={String(hour).padStart(2, '0')} value={hour} />)}
+                </Picker>
+            </View>
+            <View style={styles.timePickerCell}>
+                <Text style={styles.timePickerLabel}>Minuti</Text>
+                <Picker selectedValue={value.getMinutes()} onValueChange={selected => updateTime('minute', Number(selected))} style={styles.timePicker} dropdownIconColor={colors.primary} accessibilityLabel="Seleziona i minuti">
+                    {Array.from({ length: 60 }, (_, minute) => <Picker.Item key={minute} label={String(minute).padStart(2, '0')} value={minute} />)}
+                </Picker>
+            </View>
+        </View>
+    )
+}
 
 export default function EventCreateScreen({ route, navigation }: any) {
     const editEventId: string | undefined = route?.params?.eventId
@@ -116,6 +149,10 @@ export default function EventCreateScreen({ route, navigation }: any) {
             showError('Quota non valida', 'Inserisci un importo valido maggiore o uguale a zero.')
             return
         }
+        if (hasEndDate && endsAt <= startsAt) {
+            showError('Data fine non valida', 'La data e l’ora di fine devono essere successive a quelle di inizio.')
+            return
+        }
         if (maxParticipants.trim() && parseInt(maxParticipants, 10) < 1) {
             showError('Posti non validi', 'Il numero massimo di partecipanti deve essere almeno 1.')
             return
@@ -153,8 +190,7 @@ export default function EventCreateScreen({ route, navigation }: any) {
     const isSaving = createMutation.isPending || updateMutation.isPending
 
     const formatDate = (d: Date) =>
-        d.toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' }) +
-        ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+        d.toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
 
     return (
         <View style={globalStyles.container}>
@@ -204,7 +240,7 @@ export default function EventCreateScreen({ route, navigation }: any) {
                 />
 
                 {/* Data inizio */}
-                <Text style={styles.label}>Data e ora inizio *</Text>
+                <Text style={styles.label}>Data inizio *</Text>
                 <TouchableOpacity
                     style={styles.datePicker}
                     onPress={() => setShowStartPicker(true)}
@@ -214,7 +250,7 @@ export default function EventCreateScreen({ route, navigation }: any) {
                 {showStartPicker && (
                     <DateTimePicker
                         value={startsAt}
-                        mode="datetime"
+                        mode="date"
                         display={Platform.OS === 'ios' ? 'inline' : 'default'}
                         minimumDate={new Date()}
                         onChange={(_, date) => {
@@ -223,10 +259,11 @@ export default function EventCreateScreen({ route, navigation }: any) {
                             } else {
                                 setShowStartPicker(false)
                             }
-                            if (date) setStartsAt(date)
+                            if (date) setStartsAt(current => updateCalendarDate(current, date))
                         }}
                     />
                 )}
+                <TimeSelectors value={startsAt} onChange={setStartsAt} />
 
                 {/* Data fine */}
                 <View style={styles.switchRow}>
@@ -249,7 +286,7 @@ export default function EventCreateScreen({ route, navigation }: any) {
                         {showEndPicker && (
                             <DateTimePicker
                                 value={endsAt}
-                                mode="datetime"
+                                mode="date"
                                 display={Platform.OS === 'ios' ? 'inline' : 'default'}
                                 minimumDate={startsAt}
                                 onChange={(_, date) => {
@@ -258,10 +295,11 @@ export default function EventCreateScreen({ route, navigation }: any) {
                                     } else {
                                         setShowEndPicker(false)
                                     }
-                                    if (date) setEndsAt(date)
+                                    if (date) setEndsAt(current => updateCalendarDate(current, date))
                                 }}
                             />
                         )}
+                        <TimeSelectors value={endsAt} onChange={setEndsAt} />
                     </>
                 )}
 
@@ -435,6 +473,10 @@ const styles = StyleSheet.create({
         color: colors.textPrimary,
         fontSize: 15,
     },
+    timeRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
+    timePickerCell: { flex: 1, backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 8 },
+    timePickerLabel: { color: colors.textSecondary, fontSize: 11, fontWeight: '700', paddingHorizontal: 8, paddingTop: 8 },
+    timePicker: { color: colors.textPrimary, height: 48, marginTop: -4 },
     switchRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
