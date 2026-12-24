@@ -92,12 +92,13 @@ export default function ProfileScreen() {
         >
             {/* Header */}
             <View style={styles.header}>
-                <Image
-                    source={{
-                        uri: data.avatarUrl || 'https://i.pravatar.cc/300',
-                    }}
-                    style={styles.avatar}
-                />
+                {data.avatarUrl ? (
+                    <Image source={{ uri: data.avatarUrl }} style={styles.avatar} accessibilityLabel={`Foto profilo di ${data.displayName || data.username || 'atleta'}`} />
+                ) : (
+                    <View style={[styles.avatar, { backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }]}>
+                        <Text style={{ color: colors.primary, fontSize: 44, fontWeight: '800' }}>{(data.displayName || data.username || 'A').trim().charAt(0).toUpperCase()}</Text>
+                    </View>
+                )}
 
                 <Text accessibilityRole="header" style={styles.name}>{data?.displayName || data?.username || 'Profilo'}</Text>
 
@@ -111,19 +112,18 @@ export default function ProfileScreen() {
                 <View style={styles.actionButtons}>
                     <TouchableOpacity
                         style={styles.editButton}
-                        onPress={() => {
-                            console.log('ProfileScreen - Navigating to EditProfile with playerId:', data.id);
-                            navigation.navigate('EditProfile', { playerId: data.id })
-                        }}
+                        onPress={() => navigation.navigate('EditProfile', { playerId: data.id })}
+                        accessibilityRole="button"
+                        accessibilityLabel="Modifica profilo atleta"
                     >
                         <Text style={styles.editButtonText}>Modifica Profilo</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
                         style={[styles.editButton, styles.cvButton]}
-                        onPress={() =>
-                            navigation.navigate('EditCv', { playerId: data.id })
-                        }
+                        onPress={() => navigation.navigate('EditCv', { playerId: data.id })}
+                        accessibilityRole="button"
+                        accessibilityLabel="Modifica CV sportivo"
                     >
                         <Text style={styles.editButtonText}>Modifica CV sportivo</Text>
                     </TouchableOpacity>
@@ -132,7 +132,7 @@ export default function ProfileScreen() {
 
             {/* Informazioni Base */}
             <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Informazioni Personali</Text>
+                <Text style={styles.sectionTitle} accessibilityRole="header">Informazioni Personali</Text>
                 
                 <View style={styles.infoRow}>
                     <Text style={styles.infoLabel}>👤 Nome</Text>
@@ -157,7 +157,7 @@ export default function ProfileScreen() {
 
             {/* Squadre e numeri di maglia */}
             <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Squadre e numeri di maglia</Text>
+                <Text style={styles.sectionTitle} accessibilityRole="header">Squadre e numeri di maglia</Text>
                 {teamsQuery.isLoading ? (
                     <ActivityIndicator color={colors.primary} />
                 ) : teamsQuery.isError ? (
@@ -189,7 +189,7 @@ export default function ProfileScreen() {
 
             {/* Statistiche Fisiche */}
             <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Statistiche Fisiche</Text>
+                <Text style={styles.sectionTitle} accessibilityRole="header">Statistiche Fisiche</Text>
                 
                 <View style={styles.statsGrid}>
                     <View style={styles.statItem}>
@@ -206,7 +206,7 @@ export default function ProfileScreen() {
 
             {/* Posizioni di Gioco */}
             <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Posizioni di Gioco</Text>
+                <Text style={styles.sectionTitle} accessibilityRole="header">Posizioni di Gioco</Text>
                 
                 {/* Posizione Principale */}
                 <Text style={styles.subsectionTitle}>Posizione Principale</Text>
