@@ -181,7 +181,7 @@ export const searchTrainers = async (filters: {
     return response.data
   } catch (error) {
     console.error('Error searching trainers:', error)
-    return []
+    throw error
   }
 }
 
