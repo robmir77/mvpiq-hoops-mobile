@@ -72,15 +72,11 @@ export const getSocialFeed = async (cursor?: string, limit = 20): Promise<Social
     return response.data
   } catch (error) {
     console.error('Error fetching social feed:', error)
-    return {
-      activities: [],
-      posts: [],
-      hasMore: false
-    }
+    throw error
   }
 }
 
-export const getUserActivity = async (userId: string, limit = 20): Promise<Activity[]> => {
+export const getUserActivity/ = async (userId: string, limit = 20): Promise<Activity[]> => {
   try {
     const response = await apiClient.get(`/social/users/${userId}/activity?limit=${limit}`)
     return response.data
