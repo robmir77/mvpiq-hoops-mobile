@@ -323,3 +323,32 @@ export const getPublicTeams = async (query?: string): Promise<PublicTeam[]> => {
     const params = query?.trim() ? { q: query.trim() } : undefined
     return unwrap<PublicTeam[]>(await apiClient.get('/teams/public', params ? { params } : undefined))
 }
+
+
+export type TeamMatchReportStatus = 'NOT_CREATED' | 'DRAFT' | 'SUBMITTED' | 'CONFIRMED'
+export interface TeamMatchReport {
+    id?: string
+    teamId: string
+    matchId: string
+    status: TeamMatchReportStatus
+    homeScore?: number | null
+    awayScore?: number | null
+    periodScores: Array<{ period: number; homeScore: number; awayScore: number }>
+    statistics: Record<string, unknown>
+    notes?: string | null
+    officialReportUrl?: string | null
+    submittedAt?: string | null
+    confirmedAt?: string | null
+}
+const reportPath = (teamId: string, matchId: string) =>
+    '/teams/' + teamId + '/matches/' + matchId + '/report'
+export const getTeamMatchReport = async (teamId: string, matchId: string): Promise<TeamMatchReport> =>
+    unwrap<TeamMatchReport>(await apiClient.get(reportPath(teamId, matchId)))
+export const createTeamMatchReport = async (teamId: string, matchId: string, payload: Partial<TeamMatchReport>) =>
+    unwrap<TeamMatchReport>(await apiClient.post(reportPath(teamId, matchId), payload))
+export const updateTeamMatchReport = async (teamId: string, matchId: string, payload: Partial<TeamMatchReport>) =>
+    unwrap<TeamMatchReport>(await apiClient.put(reportPath(teamId, matchId), payload))
+export const submitTeamMatchReport = async (teamId: string, matchId: string) =>
+    unwrap<TeamMatchReport>(await apiClient.post(reportPath(teamId, matchId) + '/submit'))
+export const confirmTeamMatchReport = async (teamId: string, matchId: string) =>
+    unwrap<TeamMatchReport>(await apiClient.post(reportPath(teamId, matchId) + '/confirm'))

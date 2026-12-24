@@ -49,6 +49,7 @@ import {
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { colors } from '@/shared/theme/colors'
 import TeamMatchCallupPanel from './TeamMatchCallupPanel'
+import TeamMatchReportPanel from './TeamMatchReportPanel'
 
 type ModalKind = 'organization' | 'team' | 'organizationMember' | 'teamMember' | 'editTeamMember' | 'editTeamProfile' | 'match' | 'editMatch' | null
 
@@ -1003,6 +1004,15 @@ export default function TeamsHomeScreen() {
                         members={teamMembersQuery.data ?? []}
                         currentUserId={currentUserId}
                         canManage={canManageSelectedTeam}
+                    />
+                ) : null}
+
+                {selectedTeamId ? (
+                    <TeamMatchReportPanel
+                        teamId={selectedTeamId}
+                        matches={teamMatchesQuery.data ?? []}
+                        canManage={canManageSelectedTeam}
+                        canConfirm={activeRole === 'ADMIN' || selectedOrganization?.membershipRole === 'OWNER' || selectedOrganization?.membershipRole === 'ADMIN'}
                     />
                 ) : null}
 
