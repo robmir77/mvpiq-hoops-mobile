@@ -184,6 +184,11 @@ export const searchTrainers = async (filters: { query?: string } = {}): Promise<
   }
 }
 
+export const getPublicTrainerProfile = async (trainerId: string): Promise<PublicTrainerProfile> => {
+  const response = await apiClient.get(`/trainer/public/${encodeURIComponent(trainerId)}`)
+  return unwrapApiResponse<PublicTrainerProfile>(response.data)
+}
+
 export const followTrainer = async (trainerId: string): Promise<void> => {
   try {
     await apiClient.post(`/trainer/follow`, { trainerId })
