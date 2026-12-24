@@ -334,7 +334,7 @@ export interface TeamMatchReport {
     homeScore?: number | null
     awayScore?: number | null
     periodScores: Array<{ period: number; homeScore: number; awayScore: number }>
-    statistics: Record<string, unknown>
+    statistics: { home?: Record<string, number>; away?: Record<string, number> }
     notes?: string | null
     officialReportUrl?: string | null
     submittedAt?: string | null
