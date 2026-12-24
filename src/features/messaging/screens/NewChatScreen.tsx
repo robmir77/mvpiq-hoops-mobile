@@ -30,6 +30,8 @@ export default function NewChatScreen() {
   const [results, setResults] = useState<SearchUser[]>([])
   const [loading, setLoading] = useState(false)
   const [creating, setCreating] = useState<string | null>(null) // userId in creazione
+  const [searchError, setSearchError] = useState(false)
+  const [createError, setCreateError] = useState(false)
 
   const handleSearch = async (text: string) => {
     setQuery(text)
@@ -38,12 +40,15 @@ export default function NewChatScreen() {
       return
     }
     setLoading(true)
+    setSearchError(false)
     try {
       const users = await searchUsers(text.trim())
       // Escludi l'utente corrente dai risultati
       setResults(users.filter((u: SearchUser) => u.id !== auth?.user?.id))
     } catch (e) {
       console.error('Ricerca utenti fallita:', e)
+      setSearchError(true)
+      setResults([])
     } finally {
       setLoading(false)
     }
@@ -52,6 +57,7 @@ export default function NewChatScreen() {
   const handleStartChat = async (user: SearchUser) => {
     if (!auth?.user?.id) return
     setCreating(user.id)
+    setCreateError(false)
     try {
       const conversation = await createConversation({
         title: user.displayName || user.username,
@@ -61,6 +67,7 @@ export default function NewChatScreen() {
       navigation.replace('ChatScreen', { conversationId: conversation.id })
     } catch (e) {
       console.error('Creazione conversazione fallita:', e)
+      setCreateError(true)
     } finally {
       setCreating(null)
     }
@@ -74,6 +81,8 @@ export default function NewChatScreen() {
         onPress={() => handleStartChat(item)}
         disabled={isCreating}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={`Avvia conversazione con ${item.displayName || item.username}`}
       >
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>
@@ -97,6 +106,7 @@ export default function NewChatScreen() {
 
   return (
     <View style={styles.container}>
+      {createError && <Text style={styles.emptyText} accessibilityRole="alert">Non è stato possibile creare la conversazione. Seleziona nuovamente l'utente per riprovare.</Text>}
       <View style={styles.searchContainer}>
         <TextInput
           style={styles.searchInput}
@@ -115,7 +125,8 @@ export default function NewChatScreen() {
         </View>
       )}
 
-      {!loading && query.length >= 2 && results.length === 0 && (
+      {!loading && searchError && <View style={styles.center} accessibilityRole="alert"><Text style={styles.emptyText}>Ricerca non disponibile.</Text><TouchableOpacity onPress={() => { void handleSearch(query) }} accessibilityRole="button" accessibilityLabel="Riprova la ricerca"><Text style={styles.arrow}>Riprova</Text></TouchableOpacity></View>}
+      {!loading && !searchError && query.length >= 2 && results.length === 0 && (
         <View style={styles.center}>
           <Text style={styles.emptyText}>Nessun utente trovato</Text>
         </View>
