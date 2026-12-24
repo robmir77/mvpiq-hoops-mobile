@@ -64,7 +64,13 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
         onError: error => showError('Salvataggio non riuscito', (error as any)?.response?.data?.message || 'Non è stato possibile salvare la bozza.'),
     })
     const publishMutation = useMutation({
-        mutationFn: () => publishTeamMatchCallup(teamId, expandedMatchId as string),
+        mutationFn: async () => {
+            await updateTeamMatchCallup(teamId, expandedMatchId as string, {
+                notes,
+                players: Object.entries(selected).map(([membershipId, lineupRole]) => ({ membershipId, lineupRole })),
+            })
+            return publishTeamMatchCallup(teamId, expandedMatchId as string)
+        },
         onSuccess: async () => { await refresh(); showSuccess('Convocazione pubblicata', 'I giocatori possono ora comunicare la propria disponibilità.') },
         onError: error => showError('Pubblicazione non riuscita', (error as any)?.response?.data?.message || 'Non è stato possibile pubblicare la convocazione.'),
     })
