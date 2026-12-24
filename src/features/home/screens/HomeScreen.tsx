@@ -16,9 +16,9 @@ import { MainStackParamList } from '@/app/navigation/types'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Goal } from '@/features/goals/types/goals.types'
 import { useNavigationSections } from '@/features/navigation/hooks/useNavigationSections'
-import { RoleDashboard, RoleQuickActions, RoleScheduleWidget } from '@/features/home/components/RoleDashboard'
+import { RoleDashboard, RoleQuickActions, RoleScheduleWidget, summarizeCallups } from '@/features/home/components/RoleDashboard'
 import { useUnreadNotificationsCount } from '@/features/notifications/hooks/useNotifications'
-import { getMyTeams, getTeamMatches } from '@/features/teams/api/organizationTeams.api'
+import { getMyTeams, getTeamMatches, getTeamMatchCallup } from '@/features/teams/api/organizationTeams.api'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 const percent = (goal: Goal) => Math.max(0, Math.min(100, Number(goal.progressPercentage || 0)))
@@ -79,6 +79,21 @@ export default function HomeScreen() {
     ).sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
     const matchesLoading = hasTeamCalendar && (myTeamsQuery.isLoading || matchQueries.some(query => query.isLoading))
     const matchesError = hasTeamCalendar && (myTeamsQuery.isError || matchQueries.some(query => query.isError))
+    const callupTargets = upcomingMatches.slice(0, 5)
+    const callupQueries = useQueries({
+        queries: callupTargets.map(match => ({
+            queryKey: ['dashboard-callup', user?.id, auth?.activeRole, match.teamId, match.id],
+            queryFn: () => getTeamMatchCallup(match.teamId, match.id),
+            enabled: hasTeamCalendar,
+            staleTime: 30_000,
+            retry: false,
+        })),
+    })
+    const callups = callupQueries.flatMap(query => query.data ? [query.data] : [])
+    const callupCounts = summarizeCallups(callups, user?.id ?? '')
+    const callupsLoading = hasTeamCalendar && callupQueries.some(query => query.isLoading)
+    const callupsError = hasTeamCalendar && callupQueries.some(query => query.isError)
+    const callupSummary = { ...callupCounts, loading: callupsLoading, error: callupsError }
     const { data: profile, isLoading: profileLoading } = useProfile(isPlayer ? user?.id : undefined)
     const { data: goals = [], isLoading: goalsLoading, isError: goalsError, refetch, isRefetching } = useGoals(isPlayer ? user?.id : undefined)
     const { data: onlineUsers = [], isLoading: onlineUsersLoading } = useOnlineUsers(isAdmin ? 15 : undefined)
@@ -180,7 +195,7 @@ export default function HomeScreen() {
             {isPlayer ? (
                 <>
                     <RoleQuickActions role={UserRole.PLAYER} sections={accessibleSections} unreadCount={unreadCount} onNavigate={(route) => navigation.navigate(route as never)} />
-                    {hasTeamCalendar && <RoleScheduleWidget role={UserRole.PLAYER} matches={upcomingMatches} loading={matchesLoading} error={matchesError} onNavigate={() => navigation.navigate('organizations_teams' as never)} />}
+                    {hasTeamCalendar && <RoleScheduleWidget role={UserRole.PLAYER} matches={upcomingMatches} callupSummary={callupSummary} loading={matchesLoading} error={matchesError} onNavigate={() => navigation.navigate('organizations_teams' as never)} />}
                     <View style={styles.hero}>
                         <View style={styles.heroTop}>
                             <View style={{ flex: 1 }}>
@@ -317,6 +332,7 @@ export default function HomeScreen() {
                     upcomingMatches={upcomingMatches}
                     matchesLoading={matchesLoading}
                     matchesError={matchesError}
+                    callupSummary={callupSummary}
                     onNavigate={(route) => navigation.navigate(route as never)}
                 />
             )}

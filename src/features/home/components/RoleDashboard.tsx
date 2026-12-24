@@ -1,8 +1,22 @@
 import React from 'react'
 import { ActivityIndicator, Text, TouchableOpacity, View, StyleSheet } from 'react-native'
 import { NavigationSection, UserRole } from '@/features/auth/types/auth.types'
-import { TeamMatch } from '@/features/teams/api/organizationTeams.api'
+import { TeamMatch, TeamMatchCallup } from '@/features/teams/api/organizationTeams.api'
 import { colors } from '@/shared/theme/colors'
+
+export type CallupDashboardSummary = {
+    playerPending: number
+    trainerDrafts: number
+    trainerPendingResponses: number
+    loading: boolean
+    error: boolean
+}
+
+export const summarizeCallups = (callups: TeamMatchCallup[], userId: string) => ({
+    playerPending: callups.filter(callup => callup.status === 'PUBLISHED' && callup.players.some(player => player.userId === userId && player.responseStatus === 'PENDING')).length,
+    trainerDrafts: callups.filter(callup => callup.status === 'DRAFT' || callup.status === 'NOT_CREATED').length,
+    trainerPendingResponses: callups.filter(callup => callup.status === 'PUBLISHED').reduce((total, callup) => total + callup.players.filter(player => player.responseStatus === 'PENDING').length, 0),
+})
 
 type DashboardAction = {
     sectionIds: string[]
@@ -17,6 +31,7 @@ type RoleDashboardProps = {
     upcomingMatches?: Array<TeamMatch & { teamName: string }>
     matchesLoading?: boolean
     matchesError?: boolean
+    callupSummary?: CallupDashboardSummary
     onNavigate: (route: string) => void
 }
 
@@ -126,7 +141,7 @@ export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections,
     )
 }
 
-export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, upcomingMatches = [], matchesLoading = false, matchesError = false, onNavigate }) => {
+export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, upcomingMatches = [], matchesLoading = false, matchesError = false, callupSummary, onNavigate }) => {
     const copy = ROLE_COPY[role]
     const actions = getAvailableActions(role, sections)
     const hasEditorialTools = role === UserRole.CREATOR && actions.length > 0
@@ -174,7 +189,7 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, un
                 )}
             </View>
             {role === UserRole.TRAINER && sections.some(section => section.id === 'organizations_teams') && (
-                <RoleScheduleWidget role={role} matches={upcomingMatches} loading={matchesLoading} error={matchesError} onNavigate={() => onNavigate('organizations_teams')} />
+                <RoleScheduleWidget role={role} matches={upcomingMatches} callupSummary={callupSummary} loading={matchesLoading} error={matchesError} onNavigate={() => onNavigate('organizations_teams')} />
             )}
         </View>
     )
@@ -183,10 +198,11 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, un
 export const RoleScheduleWidget: React.FC<{
     role: UserRole.PLAYER | UserRole.TRAINER
     matches: Array<TeamMatch & { teamName: string }>
+    callupSummary?: CallupDashboardSummary
     loading: boolean
     error: boolean
     onNavigate: () => void
-}> = ({ role, matches, loading, error, onNavigate }) => {
+}> = ({ role, matches, callupSummary, loading, error, onNavigate }) => {
     const title = role === UserRole.TRAINER ? 'Calendario delle squadre' : 'Le tue prossime partite'
     return (
         <View style={styles.section}>
@@ -220,6 +236,16 @@ export const RoleScheduleWidget: React.FC<{
                 <TouchableOpacity onPress={onNavigate} style={styles.scheduleLink} accessibilityRole="button">
                     <Text style={styles.scheduleLinkText}>Apri calendario e convocazioni</Text>
                 </TouchableOpacity>
+            </View>
+            <View style={styles.callupCard}>
+                <Text style={styles.callupTitle}>{role === UserRole.PLAYER ? 'Convocazioni da confermare' : 'Convocazioni da gestire'}</Text>
+                {callupSummary?.loading ? <ActivityIndicator color={colors.primary} /> : callupSummary?.error ? (
+                    <Text style={styles.emptyText}>Le informazioni sulle convocazioni non sono al momento disponibili.</Text>
+                ) : role === UserRole.PLAYER ? (
+                    <Text style={styles.callupText}>{callupSummary?.playerPending ? `Hai ${callupSummary.playerPending} convocazioni in attesa di risposta.` : 'Non hai convocazioni in attesa di risposta per le prossime partite.'}</Text>
+                ) : (
+                    <Text style={styles.callupText}>{callupSummary?.trainerDrafts || 0} da preparare · {callupSummary?.trainerPendingResponses || 0} risposte dei giocatori in attesa</Text>
+                )}
             </View>
         </View>
     )
@@ -265,4 +291,7 @@ const styles = StyleSheet.create({
     matchType: { color: colors.primary, fontSize: 9, fontWeight: '800', marginLeft: 8 },
     scheduleLink: { alignSelf: 'flex-start', paddingTop: 3 },
     scheduleLinkText: { color: colors.primary, fontSize: 12, fontWeight: '800' },
+    callupCard: { backgroundColor: colors.cardElevated, borderRadius: 14, borderWidth: 1, borderColor: colors.cardBorder, padding: 14, marginTop: 10, gap: 7 },
+    callupTitle: { color: colors.textPrimary, fontSize: 13, fontWeight: '800' },
+    callupText: { color: colors.textSecondary, fontSize: 12, lineHeight: 18 },
 })
