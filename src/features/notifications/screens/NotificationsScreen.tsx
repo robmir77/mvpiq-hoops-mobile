@@ -45,6 +45,10 @@ export default function NotificationsScreen() {
 
     const handleNotificationPress = (notification: Notification) => {
         handleMarkAsRead(notification.id)
+        if (notification.type === NotificationType.TEAM_MATCH_REPORT || notification.data?.action === 'OPEN_TEAM_MATCH_REPORT') {
+            navigation.navigate('Main', { screen: 'organizations_teams' })
+            return
+        }
         if (notification.type === NotificationType.FRIEND_REQUEST || notification.type === NotificationType.FRIEND_REQUEST_ACCEPTED) {
             navigation.navigate('Main', { screen: 'player_friends' })
             return
@@ -103,6 +107,8 @@ export default function NotificationsScreen() {
                 return '👋'
             case NotificationType.FRIEND_REQUEST_ACCEPTED:
                 return '🤝'
+            case NotificationType.TEAM_MATCH_REPORT:
+                return '🏀'
             default:
                 return '📬'
         }

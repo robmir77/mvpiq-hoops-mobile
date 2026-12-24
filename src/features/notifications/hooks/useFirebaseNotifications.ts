@@ -114,6 +114,9 @@ export const useFirebaseNotifications = () => {
             case 'FRIEND_REQUEST_ACCEPTED':
                 navigation.navigate('Main', { screen: 'player_friends' })
                 break
+            case 'TEAM_MATCH_REPORT':
+                navigation.navigate('Main', { screen: 'organizations_teams' })
+                break
             case 'PROFILE_UPDATED':
                 navigation.navigate('profile')
                 break
