@@ -298,7 +298,7 @@ export default function EditProfileScreen() {
             <Text style={globalStyles.label}>Data di nascita</Text>
             <TouchableOpacity
                 style={globalStyles.input}
-                onPress={() => setShowDatePicker(true)}
+                onPress={() => setShowDatePicker(true)} accessibilityRole="button" accessibilityLabel="Seleziona data di nascita" accessibilityHint="Apre il selettore di giorno, mese e anno."
             >
                 <Text style={{ color: birthDate ? '#FFFFFF' : '#94A3B8', fontSize: 16 }}>
                     {birthDate || 'Seleziona data di nascita'}
@@ -436,14 +436,14 @@ export default function EditProfileScreen() {
                         <View style={styles.pickerColumn}>
                             <Text style={styles.pickerLabel}>Giorno</Text>
                             <ScrollView style={styles.pickerScroll}>
-                                {Array.from({ length: 31 }, (_, i) => i + 1).map(day => (
+                                {Array.from({ length: new Date(selectedYear, selectedMonth, 0).getDate() }, (_, i) => i + 1).map(day => (
                                     <TouchableOpacity
                                         key={day}
                                         style={[
                                             styles.pickerItem,
                                             selectedDay === day && styles.pickerItemSelected
                                         ]}
-                                        onPress={() => setSelectedDay(day)}
+                                        onPress={() => setSelectedDay(day)} accessibilityRole="radio" accessibilityLabel={`Giorno ${day}`} accessibilityState={{ selected: selectedDay === day }}
                                     >
                                         <Text style={[
                                             styles.pickerItemText,
@@ -470,7 +470,7 @@ export default function EditProfileScreen() {
                                             styles.pickerItem,
                                             selectedMonth === index + 1 && styles.pickerItemSelected
                                         ]}
-                                        onPress={() => setSelectedMonth(index + 1)}
+                                        onPress={() => { setSelectedMonth(index + 1); setSelectedDay(current => Math.min(current, new Date(selectedYear, index + 1, 0).getDate())) }} accessibilityRole="radio" accessibilityLabel={month} accessibilityState={{ selected: selectedMonth === index + 1 }}
                                     >
                                         <Text style={[
                                             styles.pickerItemText,
@@ -487,14 +487,14 @@ export default function EditProfileScreen() {
                         <View style={styles.pickerColumn}>
                             <Text style={styles.pickerLabel}>Anno</Text>
                             <ScrollView style={styles.pickerScroll}>
-                                {Array.from({ length: 100 }, (_, i) => 2024 - i).map(year => (
+                                {Array.from({ length: 121 }, (_, i) => new Date().getFullYear() - i).map(year => (
                                     <TouchableOpacity
                                         key={year}
                                         style={[
                                             styles.pickerItem,
                                             selectedYear === year && styles.pickerItemSelected
                                         ]}
-                                        onPress={() => setSelectedYear(year)}
+                                        onPress={() => { setSelectedYear(year); setSelectedDay(current => Math.min(current, new Date(year, selectedMonth, 0).getDate())) }} accessibilityRole="radio" accessibilityLabel={`Anno ${year}`} accessibilityState={{ selected: selectedYear === year }}
                                     >
                                         <Text style={[
                                             styles.pickerItemText,
