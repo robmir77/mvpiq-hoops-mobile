@@ -118,8 +118,8 @@ export default function MediaScreen() {
                             </View>
                         )}
                         <View style={styles.tabs}>
-                            {!isGuest && <TouchableOpacity onPress={() => setActiveTab('MINE')} style={[styles.tab, activeTab === 'MINE' && styles.tabActive]}><Text style={[styles.tabText, activeTab === 'MINE' && styles.tabTextActive]}>I miei contenuti</Text></TouchableOpacity>}
-                            <TouchableOpacity onPress={() => setActiveTab('COMMUNITY')} style={[styles.tab, activeTab === 'COMMUNITY' && styles.tabActive]}><Text style={[styles.tabText, activeTab === 'COMMUNITY' && styles.tabTextActive]}>Community</Text></TouchableOpacity>
+                            {!isGuest && <TouchableOpacity onPress={() => setActiveTab('MINE')} accessibilityRole="tab" accessibilityState={{ selected: activeTab === 'MINE' }} style={[styles.tab, activeTab === 'MINE' && styles.tabActive]}><Text style={[styles.tabText, activeTab === 'MINE' && styles.tabTextActive]}>I miei contenuti</Text></TouchableOpacity>}
+                            <TouchableOpacity onPress={() => setActiveTab('COMMUNITY')} accessibilityRole="tab" accessibilityState={{ selected: activeTab === 'COMMUNITY' }} style={[styles.tab, activeTab === 'COMMUNITY' && styles.tabActive]}><Text style={[styles.tabText, activeTab === 'COMMUNITY' && styles.tabTextActive]}>Community</Text></TouchableOpacity>
                         </View>
                         {activeTab === 'MINE' && !isGuest && <View style={styles.uploadPanel}>
                             <Text style={styles.panelTitle}>Carica un video</Text>
@@ -127,7 +127,7 @@ export default function MediaScreen() {
                             <TextInput style={[styles.input, { minHeight: 70 }]} placeholder="Descrizione (facoltativa)" placeholderTextColor={colors.textSecondary} value={description} onChangeText={setDescription} multiline />
                             <View style={styles.visibilityRow}>
                                 {(['PRIVATE', 'PUBLIC'] as const).map(v => (
-                                    <TouchableOpacity key={v} onPress={() => setVisibility(v)} style={[styles.visibilityChip, visibility === v && styles.visibilityChipActive]}>
+                                    <TouchableOpacity key={v} onPress={() => setVisibility(v)} accessibilityRole="radio" accessibilityState={{ selected: visibility === v }} style={[styles.visibilityChip, visibility === v && styles.visibilityChipActive]}>
                                         <Text style={[styles.visibilityText, visibility === v && { color: '#fff' }]}>{v === 'PRIVATE' ? 'Privato' : 'Pubblico'}</Text>
                                     </TouchableOpacity>
                                 ))}
