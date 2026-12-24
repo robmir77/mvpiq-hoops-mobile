@@ -61,7 +61,7 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
         if (!callup) return
         setNotes(callup.notes ?? '')
         setSelected(Object.fromEntries(callup.players.map(player => [player.membershipId, player.lineupRole])))
-    }, [callup?.id, callup?.status, callup?.players?.length])
+    }, [callup?.id, callup?.status, callup?.players])
 
     const refresh = async () => {
         await queryClient.invalidateQueries({ queryKey: ['teams', teamId, 'matches'] })
