@@ -41,6 +41,9 @@ type RoleDashboardProps = {
     scoutRanking?: RankingItem[]
     scoutRankingLoading?: boolean
     scoutRankingError?: boolean
+    trainerClients?: any[]
+    trainerClientsLoading?: boolean
+    trainerClientsError?: boolean
     onNavigate: (route: string) => void
 }
 
@@ -153,7 +156,7 @@ export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections,
     )
 }
 
-export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, upcomingMatches = [], matchesLoading = false, matchesError = false, callupSummary, recentNotifications = [], notificationsLoading = false, notificationsError = false, notificationRoute, scoutRanking = [], scoutRankingLoading = false, scoutRankingError = false, onNavigate }) => {
+export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, upcomingMatches = [], matchesLoading = false, matchesError = false, callupSummary, recentNotifications = [], notificationsLoading = false, notificationsError = false, notificationRoute, scoutRanking = [], scoutRankingLoading = false, scoutRankingError = false, trainerClients = [], trainerClientsLoading = false, trainerClientsError = false, onNavigate }) => {
     const copy = ROLE_COPY[role]
     const actions = getAvailableActions(role, sections)
     const hasEditorialTools = role === UserRole.CREATOR && actions.length > 0
@@ -205,6 +208,9 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, un
             )}
             {(sections.some(section => section.id === 'notifications' || section.id === 'admin_notifications')) && notificationRoute && (
                 <RoleRecentNotifications notifications={recentNotifications} loading={notificationsLoading} error={notificationsError} onNavigate={() => onNavigate(notificationRoute)} />
+            )}
+            {role === UserRole.TRAINER && sections.some(section => section.id === 'trainer_clients') && (
+                <RoleTrainerClients items={trainerClients} loading={trainerClientsLoading} error={trainerClientsError} onNavigate={() => onNavigate('trainer_clients')} />
             )}
             {role === UserRole.TRAINER && sections.some(section => section.id === 'organizations_teams') && (
                 <RoleScheduleWidget role={role} matches={upcomingMatches} callupSummary={callupSummary} loading={matchesLoading} error={matchesError} onNavigate={() => onNavigate('organizations_teams')} />
@@ -293,6 +299,48 @@ export const RoleRecentNotifications: React.FC<{
         </View>
     )
 }
+
+export const RoleTrainerClients: React.FC<{
+    items: any[]
+    loading: boolean
+    error: boolean
+    onNavigate: () => void
+}> = ({ items, loading, error, onNavigate }) => (
+    <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+            <View style={{ flex: 1 }}>
+                <Text style={styles.sectionTitle}>I tuoi atleti</Text>
+                <Text style={styles.sectionSubtitle}>Atleti che segui e di cui monitori i progressi</Text>
+            </View>
+        </View>
+        <View style={styles.scheduleCard}>
+            {loading ? <ActivityIndicator color={colors.primary} /> : error ? (
+                <Text style={styles.emptyText}>Il riepilogo degli atleti non è al momento disponibile.</Text>
+            ) : items.length === 0 ? (
+                <Text style={styles.emptyText}>Non segui ancora atleti. Puoi iniziare dalla sezione Atleti.</Text>
+            ) : (
+                <>
+                    <Text style={styles.callupText}>{items.length} {items.length === 1 ? 'atleta seguito' : 'atleti seguiti'}</Text>
+                    {items.slice(0, 3).map((item, index) => {
+                        const name = item.displayName || item.playerName || item.username || 'Atleta'
+                        return (
+                            <View key={item.playerId || item.id || index} style={styles.matchRow}>
+                                <View style={{ flex: 1 }}>
+                                    <Text style={styles.matchOpponent}>{name}</Text>
+                                    <Text style={styles.matchMeta}>{item.preferredPosition || item.roleCode || 'Giocatore'}</Text>
+                                </View>
+                                <Text style={styles.matchType}>{item.totalSessions ?? item.sessionsCount ?? 0} sessioni</Text>
+                            </View>
+                        )
+                    })}
+                </>
+            )}
+            <TouchableOpacity onPress={onNavigate} style={styles.scheduleLink} accessibilityRole="button">
+                <Text style={styles.scheduleLinkText}>Apri gestione atleti</Text>
+            </TouchableOpacity>
+        </View>
+    </View>
+)
 
 export const RoleScheduleWidget: React.FC<{
     role: UserRole.PLAYER | UserRole.TRAINER
