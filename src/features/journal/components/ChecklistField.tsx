@@ -8,7 +8,9 @@ import {
     StyleSheet,
     Modal,
     ScrollView,
+    Platform,
 } from 'react-native'
+import DateTimePicker from '@react-native-community/datetimepicker'
 import { ChecklistTemplateItem, ChecklistTemplateItemOption } from '../types/journal.types'
 
 type Props = {
@@ -21,6 +23,29 @@ type Props = {
 export function ChecklistField({ item, value, onChange, dynamicOptions }: Props) {
     const [showComboBox, setShowComboBox] = useState(false)
     const [showMultiSelectModal, setShowMultiSelectModal] = useState(false)
+    const [showDatePicker, setShowDatePicker] = useState(false)
+    const [draftDate, setDraftDate] = useState(() => new Date())
+
+    const openDatePicker = () => {
+        if (typeof value === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+            const [year, month, day] = value.split('-').map(Number)
+            const parsed = new Date(year, month - 1, day, 12)
+            setDraftDate(Number.isNaN(parsed.getTime()) ? new Date() : parsed)
+        } else {
+            setDraftDate(new Date())
+        }
+        setShowDatePicker(true)
+    }
+
+    const formatDateValue = (date: Date) =>
+        `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
+    const formatDateLabel = (dateValue: string) => {
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateValue)) return dateValue
+        const [year, month, day] = dateValue.split('-').map(Number)
+        const parsed = new Date(year, month - 1, day, 12)
+        return Number.isNaN(parsed.getTime()) ? dateValue : parsed.toLocaleDateString('it-IT', { day: '2-digit', month: 'long', year: 'numeric' })
+    }
 
     const handleMultiSelectToggle = (valueCode: string) => {
         const currentValues = value || []
@@ -97,13 +122,50 @@ export function ChecklistField({ item, value, onChange, dynamicOptions }: Props)
             )}
 
             {item.dataType === 'DATE' && (
-                <TextInput
-                    style={styles.input}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor="#666"
-                    value={value ?? ''}
-                    onChangeText={onChange}
-                />
+                <View>
+                    <TouchableOpacity
+                        style={styles.input}
+                        onPress={openDatePicker}
+                        accessibilityRole="button"
+                        accessibilityLabel={item.label + ', ' + (value ? formatDateLabel(value) : 'nessuna data selezionata')}
+                        accessibilityHint="Apre il calendario per selezionare la data."
+                    >
+                        <Text style={{ color: value ? '#FFFFFF' : '#94A3B8', fontSize: 16 }}>
+                            {value ? formatDateLabel(value) : 'Seleziona una data'}
+                        </Text>
+                    </TouchableOpacity>
+                    {showDatePicker && Platform.OS === 'ios' && (
+                        <View style={styles.datePickerContainer}>
+                            <DateTimePicker
+                                value={draftDate}
+                                mode="date"
+                                display="spinner"
+                                onChange={(_, date) => { if (date) setDraftDate(date) }}
+                                accessibilityLabel={item.label}
+                            />
+                            <View style={styles.datePickerActions}>
+                                <TouchableOpacity onPress={() => setShowDatePicker(false)} accessibilityRole="button">
+                                    <Text style={styles.datePickerCancel}>Annulla</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity onPress={() => { onChange(formatDateValue(draftDate)); setShowDatePicker(false) }} accessibilityRole="button">
+                                    <Text style={styles.datePickerConfirm}>Conferma</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+                    )}
+                    {showDatePicker && Platform.OS !== 'ios' && (
+                        <DateTimePicker
+                            value={draftDate}
+                            mode="date"
+                            display="calendar"
+                            onChange={(event, date) => {
+                                setShowDatePicker(false)
+                                if (event.type !== 'dismissed' && date) onChange(formatDateValue(date))
+                            }}
+                            accessibilityLabel={item.label}
+                        />
+                    )}
+                </View>
             )}
 
             {item.dataType === 'SELECT' && (
@@ -242,6 +304,20 @@ const styles = StyleSheet.create({
         padding: 10,
         borderRadius: 8,
     },
+    datePickerContainer: {
+        backgroundColor: '#121826',
+        borderRadius: 8,
+        marginTop: 8,
+        padding: 8,
+    },
+    datePickerActions: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+    },
+    datePickerCancel: { color: '#CBD5E1', fontWeight: '600' },
+    datePickerConfirm: { color: '#ff8c00', fontWeight: '700' },
     numberContainer: {
         flexDirection: 'row',
         alignItems: 'center',
