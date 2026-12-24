@@ -8,7 +8,8 @@ import {
     getTeamMatches,
     createTeamMatch,
     updateTeamMatch,
-    cancelTeamMatch,\n    getTeamMatchCallup,\n    createTeamMatchCallup,\n    updateTeamMatchCallup,\n    publishTeamMatchCallup,\n    respondToTeamMatchCallup,
+    cancelTeamMatch,
+    getTeamMatchCallup,\n    createTeamMatchCallup,\n    updateTeamMatchCallup,\n    publishTeamMatchCallup,\n    respondToTeamMatchCallup,
 } from '../api/organizationTeams.api'
 
 jest.mock('@/shared/api/apiClient', () => ({
@@ -17,7 +18,8 @@ jest.mock('@/shared/api/apiClient', () => ({
         get: jest.fn(),
         post: jest.fn(),
         put: jest.fn(),
-        delete: jest.fn(),\n        patch: jest.fn(),
+        delete: jest.fn(),
+        patch: jest.fn(),
     },
 }))
 
