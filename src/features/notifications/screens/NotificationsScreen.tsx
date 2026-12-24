@@ -31,7 +31,7 @@ export default function NotificationsScreen() {
     const { user } = auth
     if (!user) return null
 
-    const { data: notifications, isLoading, refetch } = useUserNotifications(user.id)
+    const { data: notifications, isLoading, isFetching, isError, refetch } = useUserNotifications(user.id)
     const { data: unreadCount, refetch: refetchUnreadCount } = useUnreadNotificationsCount(user.id)
     
     const markAsReadMutation = useMarkNotificationAsRead()
@@ -218,9 +218,8 @@ export default function NotificationsScreen() {
         )
     }
 
-    const handleRefresh = () => {
-        refetch()
-        refetchUnreadCount()
+    const handleRefresh = async () => {
+        await Promise.all([refetch(), refetchUnreadCount()])
     }
 
     if (isLoading) {
@@ -271,10 +270,18 @@ export default function NotificationsScreen() {
             <ScrollView
                 contentContainerStyle={{ padding: 20 }}
                 refreshControl={
-                    <RefreshControl refreshing={isLoading} onRefresh={handleRefresh} />
+                    <RefreshControl refreshing={isFetching} onRefresh={handleRefresh} />
                 }
             >
-                {!notifications || notifications.length === 0 ? (
+                {isError ? (
+                    <View style={styles.emptyState}>
+                        <Text style={styles.emptyText}>Notifiche non disponibili</Text>
+                        <Text style={styles.emptySubtext}>Non è stato possibile recuperare le notifiche. Controlla la connessione e riprova.</Text>
+                        <TouchableOpacity style={styles.actionButton} onPress={handleRefresh}>
+                            <Text style={styles.actionButtonText}>Riprova</Text>
+                        </TouchableOpacity>
+                    </View>
+                ) : !notifications || notifications.length === 0 ? (
                     <View style={styles.emptyState}>
                         <Text style={styles.emptyText}>Nessuna notifica</Text>
                         <Text style={styles.emptySubtext}>Le tue notifiche appariranno qui</Text>
