@@ -209,7 +209,23 @@ export default function JournalCreateScreen({ route, navigation }: Props) {
     if (!template) {
         return (
             <View style={styles.center}>
-                <Text style={{ color: 'white' }}>Template non trovato</Text>
+                <Text style={{ color: 'white', textAlign: 'center', marginBottom: 16 }}>Template non disponibile.</Text>
+                <TouchableOpacity
+                    style={globalStyles.button}
+                    onPress={async () => { setLoading(true); await loadTemplate() }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Riprova caricamento template Journal"
+                >
+                    <Text style={globalStyles.buttonText}>Riprova</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                    style={{ marginTop: 16, padding: 10 }}
+                    onPress={() => navigation.goBack()}
+                    accessibilityRole="button"
+                    accessibilityLabel="Torna indietro"
+                >
+                    <Text style={{ color: 'white' }}>Indietro</Text>
+                </TouchableOpacity>
             </View>
         )
     }
