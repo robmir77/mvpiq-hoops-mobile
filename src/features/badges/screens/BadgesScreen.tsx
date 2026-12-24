@@ -11,22 +11,37 @@ import {
 import { useBadges } from '../hooks/useBadges'
 import { BadgeCard } from '../components/BadgeCard'
 import { UserBadge } from '../types/badges.types'
+import { colors } from '@/shared/theme/colors'
 
 export default function BadgesScreen() {
-  const { badges, loading, totalPoints, unlockedCount, refetch: loadBadges } = useBadges()
+  const { badges, loading, error, totalPoints, unlockedCount, refetch: loadBadges } = useBadges()
   const [filter, setFilter] = useState<'all' | 'unlocked' | 'locked'>('all')
   const [refreshing, setRefreshing] = useState(false)
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await loadBadges()
-    setRefreshing(false)
+    try {
+      await loadBadges()
+    } finally {
+      setRefreshing(false)
+    }
   }, [loadBadges])
 
   if (loading && !refreshing) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#F97316" />
+      </View>
+    )
+  }
+
+  if (error) {
+    return (
+      <View style={[styles.center, styles.errorState]}>
+        <Text style={styles.emptyText}>Non è stato possibile caricare le medaglie.</Text>
+        <TouchableOpacity style={styles.retryButton} onPress={onRefresh} accessibilityRole="button" accessibilityLabel="Riprova a caricare le medaglie">
+          <Text style={styles.retryText}>Riprova</Text>
+        </TouchableOpacity>
       </View>
     )
   }
@@ -45,7 +60,7 @@ export default function BadgesScreen() {
       }
     >
       <View style={styles.header}>
-        <Text style={styles.title}>Le Tue Medaglie</Text>
+        <Text accessibilityRole="header" style={styles.title}>Le Tue Medaglie</Text>
         <View style={styles.stats}>
           <View style={styles.stat}>
             <Text style={styles.statNumber}>{unlockedCount}</Text>
@@ -62,6 +77,9 @@ export default function BadgesScreen() {
         {(['all', 'unlocked', 'locked'] as const).map((filterType) => (
           <TouchableOpacity
             key={filterType}
+            accessibilityRole="radio"
+            accessibilityLabel={filterType === 'all' ? 'Tutte le medaglie' : filterType === 'unlocked' ? 'Medaglie sbloccate' : 'Medaglie bloccate'}
+            accessibilityState={{ selected: filter === filterType }}
             style={[
               styles.filterButton,
               filter === filterType && styles.filterButtonActive
@@ -174,6 +192,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 40,
   },
+  errorState: { paddingHorizontal: 24 },
+  retryButton: { marginTop: 16, backgroundColor: colors.primary, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 12 },
+  retryText: { color: '#fff', fontWeight: '700' },
   emptyText: {
     color: '#9CA3AF',
     fontSize: 16,
