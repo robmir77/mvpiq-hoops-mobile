@@ -35,7 +35,7 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
         if (!report) return
         setHome(report.homeScore == null ? '' : String(report.homeScore))
         setAway(report.awayScore == null ? '' : String(report.awayScore))
-        setNotes(report.notes || ''); setOfficialUrl(report.officialReportUrl || '')
+        setNotes(report.notes || '')
         const savedPeriods = report.periodScores || []
         setPeriods(Array.from({length:Math.max(4,...savedPeriods.map(x=>x.period))},(_,i)=> {
             const p=i+1;
@@ -48,6 +48,10 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
             away: savedStats.away?.[key] == null ? '' : String(savedStats.away[key]),
         }])))
     }, [report?.id, report?.status, report?.homeScore, report?.awayScore])
+    useEffect(() => {
+        if (!report) return
+        setOfficialUrl(report.officialReportFileName ? '' : report.officialReportUrl || '')
+    }, [report?.id, report?.officialReportFileName, report?.officialReportUrl])
     const refresh = async () => { await qc.invalidateQueries({queryKey:['teams',teamId,'matches',expanded,'report']}); await qc.invalidateQueries({queryKey:['teams',teamId,'matches']}) }
     const payload = (): Partial<TeamMatchReport> => ({
         homeScore: home.trim()==='' ? null : Number(home),
@@ -61,7 +65,7 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
             home: Object.fromEntries(Object.entries(statistics).filter(([,v])=>v.home!=='').map(([k,v])=>[k,Number(v.home)])),
             away: Object.fromEntries(Object.entries(statistics).filter(([,v])=>v.away!=='').map(([k,v])=>[k,Number(v.away)])),
         },
-        notes, officialReportUrl: officialUrl.trim() || null,
+        notes, officialReportUrl: report?.officialReportFileName ? null : officialUrl.trim() || null,
     })
     const save = useMutation({ mutationFn:()=>report?.status==='NOT_CREATED'
         ? createTeamMatchReport(teamId,expanded as string,payload())
