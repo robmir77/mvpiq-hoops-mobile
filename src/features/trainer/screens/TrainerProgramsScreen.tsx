@@ -264,8 +264,10 @@ export default function TrainerProgramsScreen() {
                             </View>
                             {(assignmentsQuery.data || []).filter(assignment => assignment.program?.id === program.id).map(assignment => (
                                 <View key={assignment.id} style={styles.assignmentRow}>
-                                    <Text style={styles.assignmentName}>{assignment.athleteDisplayName || 'Atleta'}</Text>
-                                    <Text style={styles.assignmentStatus}>{assignment.status.replace('_', ' ')}</Text>
+                                    <View style={styles.assignmentSummary}>
+                                        <Text style={styles.assignmentName}>{assignment.athleteDisplayName || 'Atleta'}</Text>
+                                        <Text style={styles.assignmentStatus}>{assignment.status.replace('_', ' ')}</Text>
+                                    </View>
                                     <TrainingAssignmentSessionsPanel assignmentId={assignment.id} mode="trainer" programJson={assignment.program?.programJson} />
                                 </View>
                             ))}
@@ -512,7 +514,8 @@ const styles = StyleSheet.create({
     programActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     assignButton: { backgroundColor: colors.primary, borderRadius: 9, paddingHorizontal: 13, paddingVertical: 7 },
     assignButtonText: { color: '#fff', fontWeight: '800', fontSize: 12 },
-    assignmentRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 10, marginTop: 10, borderTopWidth: 1, borderTopColor: colors.cardBorder },
+    assignmentRow: { flexDirection: 'column', paddingTop: 10, marginTop: 10, borderTopWidth: 1, borderTopColor: colors.cardBorder },
+    assignmentSummary: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     assignmentName: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
     assignmentStatus: { color: colors.textMuted, fontSize: 11 },
     assignmentOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', padding: 18 },
