@@ -30,14 +30,22 @@ export default function TrainingSessionsCalendar({ assignments, mode }: Props) {
     staleTime: 20_000,
   })
   const entries = query.data || []
-  const visibleEntries = entries.filter(entry => entry.session.status !== 'CANCELLED')
+  // A cancelled assignment must not leave orphaned sessions visible in the shared calendar.
+  // Ignore malformed timestamps as well, so one bad record cannot break the whole month grid.
+  const visibleEntries = entries.filter(entry =>
+    entry.assignment.status !== 'CANCELLED' &&
+    entry.session.status !== 'CANCELLED' &&
+    Number.isFinite(new Date(entry.session.scheduledAt).getTime())
+  )
   const byDay = useMemo(() => {
     const grouped: Record<string, CalendarEntry[]> = {}
     visibleEntries.forEach(entry => {
       const key = dateKey(new Date(entry.session.scheduledAt))
       ;(grouped[key] ||= []).push(entry)
     })
-    Object.values(grouped).forEach(items => items.sort((a,b) => a.session.scheduledAt.localeCompare(b.session.scheduledAt)))
+    Object.values(grouped).forEach(items => items.sort((a,b) =>
+      a.session.scheduledAt.localeCompare(b.session.scheduledAt) || a.session.title.localeCompare(b.session.title)
+    ))
     return grouped
   }, [visibleEntries])
   const monthStart = new Date(anchor.getFullYear(), anchor.getMonth(), 1)
@@ -61,7 +69,10 @@ export default function TrainingSessionsCalendar({ assignments, mode }: Props) {
       setAnchor(next)
     }
   }
-  const statusLabel = (status: string) => status === 'PLANNED' ? 'Pianificata' : status === 'IN_PROGRESS' ? 'In corso' : 'Completata'
+  const statusLabel = (session: TrainingAssignmentSession) => {
+    if (session.status === 'PLANNED' && new Date(session.scheduledAt).getTime() < Date.now()) return 'In ritardo'
+    return session.status === 'PLANNED' ? 'Pianificata' : session.status === 'IN_PROGRESS' ? 'In corso' : 'Completata'
+  }
 
   return <View style={styles.card}>
     <View style={styles.header}>
@@ -98,7 +109,8 @@ export default function TrainingSessionsCalendar({ assignments, mode }: Props) {
       <Text style={styles.agendaTitle}>{selectedDate.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</Text>
       <Text style={styles.count}>{selectedEntries.length} sessioni</Text>
     </View>
-    {query.isLoading ? <ActivityIndicator color={colors.primary} style={{margin:12}}/> :
+    {assignments.length === 0 ? <Text style={styles.empty}>{mode === 'trainer' ? 'Non hai ancora programmi assegnati da pianificare.' : 'Non hai ancora sessioni assegnate.'}</Text> :
+      query.isLoading ? <ActivityIndicator color={colors.primary} style={{margin:12}}/> :
       query.isError ? <Text style={styles.empty}>Calendario non disponibile. Riprova aggiornando la schermata.</Text> :
       selectedEntries.length===0 ? <Text style={styles.empty}>Nessuna sessione programmata per questo giorno.</Text> :
       selectedEntries.map(({session,assignment})=><View key={session.id} style={styles.event}>
@@ -106,7 +118,7 @@ export default function TrainingSessionsCalendar({ assignments, mode }: Props) {
         <View style={{flex:1}}>
           <Text style={styles.eventTitle}>{session.title}</Text>
           <Text style={styles.eventMeta}>{assignment.program?.title || 'Programma'} · {session.plannedDurationMinutes || '—'} min</Text>
-          <Text style={styles.eventMeta}>{mode==='trainer' ? assignment.athleteDisplayName || 'Atleta' : assignment.trainerDisplayName || 'Trainer'} · {statusLabel(session.status)}</Text>
+          <Text style={styles.eventMeta}>{mode==='trainer' ? assignment.athleteDisplayName || 'Atleta' : assignment.trainerDisplayName || 'Trainer'} · {statusLabel(session)}</Text>
         </View>
       </View>)
     }
