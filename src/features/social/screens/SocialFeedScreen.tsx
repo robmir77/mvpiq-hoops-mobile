@@ -15,7 +15,7 @@ import { ACTIVITY_TYPE_LABELS, POST_TYPE_LABELS, POST_TYPE_ICONS } from '../api/
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 
 export default function SocialFeedScreen() {
-  const { feed, loading, loadMore, likeActivity, unlikeActivity, likePost, unlikePost, refresh } = useSocial()
+  const { feed, loading, error, createPost, loadMore, likeActivity, unlikeActivity, likePost, unlikePost, refresh } = useSocial()
   const [refreshing, setRefreshing] = useState(false)
   const [newPost, setNewPost] = useState({ title: '', content: '', type: 'DISCUSSION' as const })
   const [showNewPost, setShowNewPost] = useState(false)
@@ -23,8 +23,7 @@ export default function SocialFeedScreen() {
 
   const handleRefresh = async () => {
     setRefreshing(true)
-    await refresh()
-    setRefreshing(false)
+    try { await refresh() } finally { setRefreshing(false) }
   }
 
   const handleCreatePost = async () => {
@@ -34,11 +33,10 @@ export default function SocialFeedScreen() {
     }
 
     try {
-      // Mock implementation - would call createCommunityPost
-      showSuccess('Successo', 'Post creato!')
+      await createPost(newPost)
+      showSuccess('Successo', 'Post pubblicato!')
       setNewPost({ title: '', content: '', type: 'DISCUSSION' })
       setShowNewPost(false)
-      refresh()
     } catch (error) {
       showError('Errore', 'Impossibile creare il post')
     }
@@ -200,10 +198,12 @@ export default function SocialFeedScreen() {
         }
       >
         <View style={styles.header}>
-          <Text style={styles.title}>Community</Text>
+          <Text style={styles.title} accessibilityRole="header">Community</Text>
           <TouchableOpacity 
             style={styles.createButton}
             onPress={() => setShowNewPost(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Crea un nuovo post"
           >
             <Text style={styles.createButtonText}>+</Text>
           </TouchableOpacity>
@@ -238,10 +238,21 @@ export default function SocialFeedScreen() {
               <TouchableOpacity 
                 style={styles.publishButton}
                 onPress={handleCreatePost}
+                accessibilityRole="button"
+                accessibilityLabel="Pubblica il post"
               >
                 <Text style={styles.publishButtonText}>Pubblica</Text>
               </TouchableOpacity>
             </View>
+          </View>
+        )}
+
+        {error && (
+          <View style={styles.emptyState} accessibilityRole="alert">
+            <Text style={styles.emptyText}>Impossibile caricare il feed.</Text>
+            <TouchableOpacity style={styles.loadMoreButton} onPress={() => { void refresh() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare il feed">
+              <Text style={styles.loadMoreText}>Riprova</Text>
+            </TouchableOpacity>
           </View>
         )}
 
