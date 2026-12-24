@@ -16,8 +16,8 @@ import { MainStackParamList } from '@/app/navigation/types'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Goal } from '@/features/goals/types/goals.types'
 import { useNavigationSections } from '@/features/navigation/hooks/useNavigationSections'
-import { RoleDashboard, RoleQuickActions, RoleScheduleWidget, summarizeCallups } from '@/features/home/components/RoleDashboard'
-import { useUnreadNotificationsCount } from '@/features/notifications/hooks/useNotifications'
+import { RoleDashboard, RoleQuickActions, RoleScheduleWidget, RoleRecentNotifications, summarizeCallups } from '@/features/home/components/RoleDashboard'
+import { useUnreadNotificationsCount, useUserNotifications } from '@/features/notifications/hooks/useNotifications'
 import { getMyTeams, getMyOrganizations, getOrganizationTeams, getTeamMatches, getTeamMatchCallup } from '@/features/teams/api/organizationTeams.api'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
@@ -47,6 +47,8 @@ export default function HomeScreen() {
     const { accessibleSections, isLoading: navigationLoading } = useNavigationSections()
     const canReadNotifications = accessibleSections.some(section => section.id === 'notifications' || section.id === 'admin_notifications')
     const { data: unreadNotifications } = useUnreadNotificationsCount(canReadNotifications ? user?.id : undefined)
+    const { data: userNotifications = [], isLoading: notificationsLoading, isError: notificationsError } = useUserNotifications(canReadNotifications ? user?.id : undefined)
+    const notificationRoute = accessibleSections.find(section => section.id === 'notifications' || section.id === 'admin_notifications')?.id
     const unreadCount = unreadNotifications?.count ?? 0
     const hasTeamCalendar = accessibleSections.some(section => section.id === 'organizations_teams') && (isPlayer || auth?.activeRole === UserRole.TRAINER)
     const scheduleWindow = useMemo(() => {
@@ -220,6 +222,7 @@ export default function HomeScreen() {
             {isPlayer ? (
                 <>
                     <RoleQuickActions role={UserRole.PLAYER} sections={accessibleSections} unreadCount={unreadCount} onNavigate={(route) => navigation.navigate(route as never)} />
+                    {canReadNotifications && <RoleRecentNotifications notifications={userNotifications} loading={notificationsLoading} error={notificationsError} onNavigate={() => notificationRoute && navigation.navigate(notificationRoute as never)} />}
                     {hasTeamCalendar && <RoleScheduleWidget role={UserRole.PLAYER} matches={upcomingMatches} callupSummary={callupSummary} loading={matchesLoading} error={matchesError} onNavigate={() => navigation.navigate('organizations_teams' as never)} />}
                     <View style={styles.hero}>
                         <View style={styles.heroTop}>
@@ -330,6 +333,7 @@ export default function HomeScreen() {
             ) : isAdmin ? (
                 <>
                     <RoleQuickActions role={UserRole.ADMIN} sections={accessibleSections} unreadCount={unreadCount} onNavigate={(route) => navigation.navigate(route as never)} />
+                    {canReadNotifications && <RoleRecentNotifications notifications={userNotifications} loading={notificationsLoading} error={notificationsError} onNavigate={() => notificationRoute && navigation.navigate(notificationRoute as never)} />}
                     <View style={styles.adminCard}>
                         <Text style={styles.sectionTitle}>Panoramica piattaforma</Text>
                         <Text style={styles.sectionSubtitle}>Utenti attivi negli ultimi 15 minuti</Text>
@@ -358,6 +362,10 @@ export default function HomeScreen() {
                     matchesLoading={matchesLoading}
                     matchesError={matchesError}
                     callupSummary={callupSummary}
+                    recentNotifications={userNotifications}
+                    notificationsLoading={notificationsLoading}
+                    notificationsError={notificationsError}
+                    notificationRoute={notificationRoute}
                     onNavigate={(route) => navigation.navigate(route as never)}
                 />
             )}

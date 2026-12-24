@@ -2,6 +2,7 @@ import React from 'react'
 import { ActivityIndicator, Text, TouchableOpacity, View, StyleSheet } from 'react-native'
 import { NavigationSection, UserRole } from '@/features/auth/types/auth.types'
 import { TeamMatch, TeamMatchCallup } from '@/features/teams/api/organizationTeams.api'
+import { Notification } from '@/features/notifications/types/notifications.types'
 import { colors } from '@/shared/theme/colors'
 
 export type CallupDashboardSummary = {
@@ -32,6 +33,10 @@ type RoleDashboardProps = {
     matchesLoading?: boolean
     matchesError?: boolean
     callupSummary?: CallupDashboardSummary
+    recentNotifications?: Notification[]
+    notificationsLoading?: boolean
+    notificationsError?: boolean
+    notificationRoute?: string
     onNavigate: (route: string) => void
 }
 
@@ -141,7 +146,7 @@ export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections,
     )
 }
 
-export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, upcomingMatches = [], matchesLoading = false, matchesError = false, callupSummary, onNavigate }) => {
+export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, upcomingMatches = [], matchesLoading = false, matchesError = false, callupSummary, recentNotifications = [], notificationsLoading = false, notificationsError = false, notificationRoute, onNavigate }) => {
     const copy = ROLE_COPY[role]
     const actions = getAvailableActions(role, sections)
     const hasEditorialTools = role === UserRole.CREATOR && actions.length > 0
@@ -188,9 +193,56 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, un
                     </View>
                 )}
             </View>
+            {(sections.some(section => section.id === 'notifications' || section.id === 'admin_notifications')) && notificationRoute && (
+                <RoleRecentNotifications notifications={recentNotifications} loading={notificationsLoading} error={notificationsError} onNavigate={() => onNavigate(notificationRoute)} />
+            )}
             {role === UserRole.TRAINER && sections.some(section => section.id === 'organizations_teams') && (
                 <RoleScheduleWidget role={role} matches={upcomingMatches} callupSummary={callupSummary} loading={matchesLoading} error={matchesError} onNavigate={() => onNavigate('organizations_teams')} />
             )}
+        </View>
+    )
+}
+
+export const RoleRecentNotifications: React.FC<{
+    notifications: Notification[]
+    loading: boolean
+    error: boolean
+    onNavigate: () => void
+}> = ({ notifications, loading, error, onNavigate }) => {
+    const recent = [...notifications].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 3)
+    return (
+        <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+                <View style={{ flex: 1 }}>
+                    <Text style={styles.sectionTitle}>Attività recenti</Text>
+                    <Text style={styles.sectionSubtitle}>Gli ultimi aggiornamenti del tuo account</Text>
+                </View>
+            </View>
+            <View style={styles.scheduleCard}>
+                {loading ? <ActivityIndicator color={colors.primary} /> : error ? (
+                    <Text style={styles.emptyText}>Le attività recenti non sono al momento disponibili.</Text>
+                ) : recent.length === 0 ? (
+                    <Text style={styles.emptyText}>Non ci sono aggiornamenti recenti.</Text>
+                ) : recent.map(notification => {
+                    const date = new Date(notification.createdAt)
+                    const dateLabel = Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' })
+                    return (
+                        <View key={notification.id} style={styles.matchRow}>
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.matchOpponent}>{notification.title}</Text>
+                                <Text style={styles.matchMeta} numberOfLines={2}>{notification.body}</Text>
+                            </View>
+                            <View style={styles.notificationMeta}>
+                                {!notification.isRead && <Text style={styles.notificationUnread}>NUOVA</Text>}
+                                <Text style={styles.matchMeta}>{dateLabel}</Text>
+                            </View>
+                        </View>
+                    )
+                })}
+                <TouchableOpacity onPress={onNavigate} style={styles.scheduleLink} accessibilityRole="button">
+                    <Text style={styles.scheduleLinkText}>Apri tutte le notifiche</Text>
+                </TouchableOpacity>
+            </View>
         </View>
     )
 }
@@ -291,6 +343,8 @@ const styles = StyleSheet.create({
     matchType: { color: colors.primary, fontSize: 9, fontWeight: '800', marginLeft: 8 },
     scheduleLink: { alignSelf: 'flex-start', paddingTop: 3 },
     scheduleLinkText: { color: colors.primary, fontSize: 12, fontWeight: '800' },
+    notificationMeta: { alignItems: 'flex-end', marginLeft: 8, gap: 5 },
+    notificationUnread: { color: colors.primary, fontSize: 8, fontWeight: '900', letterSpacing: 0.6 },
     callupCard: { backgroundColor: colors.cardElevated, borderRadius: 14, borderWidth: 1, borderColor: colors.cardBorder, padding: 14, marginTop: 10, gap: 7 },
     callupTitle: { color: colors.textPrimary, fontSize: 13, fontWeight: '800' },
     callupText: { color: colors.textSecondary, fontSize: 12, lineHeight: 18 },
