@@ -155,7 +155,7 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
                 {query.isError ? (
                     <View>
                         <Text style={styles.error}>Non è stato possibile caricare il referto. Verifica la connessione o i permessi.</Text>
-                        <TouchableOpacity style={styles.secondary} onPress={() => query.refetch()} disabled={query.isFetching}>
+                        <TouchableOpacity style={styles.secondary} onPress={() => query.refetch()} disabled={query.isFetching} accessibilityRole="button" accessibilityLabel="Riprova caricamento referto">
                             <Text style={styles.buttonText}>{query.isFetching ? 'Caricamento…' : 'Riprova'}</Text>
                         </TouchableOpacity>
                     </View>
@@ -176,7 +176,7 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
                             <Text style={styles.vs}>—</Text>
                             <TextInput style={styles.periodInput} value={p.away} onChangeText={v=>setPeriods(old=>old.map((x,j)=>j===i?{...x,away:v}:x))} keyboardType="number-pad" placeholder="Ospiti" placeholderTextColor={colors.textMuted} accessibilityLabel={`Punteggio ospiti ${i<4 ? "quarto " + (i+1) : "overtime " + (i-3)}`}/>
                         </View>)}
-                        <TouchableOpacity style={styles.addPeriod} disabled={periods.length>=8} onPress={()=>setPeriods(old=>[...old,{home:'',away:''}])}>
+                        <TouchableOpacity style={styles.addPeriod} disabled={periods.length>=8} onPress={()=>setPeriods(old=>[...old,{home:'',away:''}])} accessibilityRole="button" accessibilityLabel="Aggiungi periodo supplementare">
                             <Text style={styles.action}>+ Aggiungi overtime</Text>
                         </TouchableOpacity>
                         <Text style={styles.label}>Statistiche squadra</Text>
@@ -187,14 +187,14 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
                         </View>)}
                         <Text style={styles.label}>Note e referto ufficiale</Text>
                         <TextInput style={[styles.input,styles.multiline]} multiline value={notes} onChangeText={setNotes} placeholder="Note sul referto" placeholderTextColor={colors.textMuted} accessibilityLabel="Note sul referto"/>
-                        <TouchableOpacity style={styles.secondary} disabled={busy} onPress={pickAttachment}>
+                        <TouchableOpacity style={styles.secondary} disabled={busy} onPress={pickAttachment} accessibilityRole="button" accessibilityLabel={report.officialReportFileName ? "Sostituisci allegato referto" : "Allega referto ufficiale"}>
                             <Text style={styles.buttonText}>{attachment.isPending ? 'Caricamento allegato…' : report.officialReportFileName ? 'Sostituisci allegato PDF/immagine' : 'Allega referto PDF/immagine'}</Text>
                         </TouchableOpacity>
                         {!!report.officialReportFileName ? <Text style={styles.hint}>Allegato: {report.officialReportFileName} · {report.officialReportMimeType || 'documento'}{report.officialReportSizeBytes ? ' · ' + (report.officialReportSizeBytes / 1024 / 1024).toFixed(2) + ' MB' : ''}</Text> : null}
-                        {!!report.officialReportUrl ? <TouchableOpacity style={styles.secondary} onPress={openOfficialReport}><Text style={styles.buttonText}>Apri referto allegato</Text></TouchableOpacity> : null}
+                        {!!report.officialReportUrl ? <TouchableOpacity style={styles.secondary} onPress={openOfficialReport} accessibilityRole="button" accessibilityLabel="Apri referto allegato"><Text style={styles.buttonText}>Apri referto allegato</Text></TouchableOpacity> : null}
                         <TextInput style={styles.input} value={officialUrl} onChangeText={setOfficialUrl} autoCapitalize="none" placeholder="Link esterno (facoltativo)" placeholderTextColor={colors.textMuted} accessibilityLabel="Link esterno al referto ufficiale"/>
-                        <TouchableOpacity style={styles.secondary} disabled={busy} onPress={()=>save.mutate()}><Text style={styles.buttonText}>Salva bozza</Text></TouchableOpacity>
-                        {report.status==='DRAFT' ? <TouchableOpacity style={styles.primary} disabled={busy} onPress={()=>showWarning('Inviare il referto?','Dopo l’invio non sarà più modificabile.',()=>submit.mutate())}><Text style={styles.buttonText}>Invia per conferma</Text></TouchableOpacity> : null}
+                        <TouchableOpacity style={styles.secondary} disabled={busy} onPress={()=>save.mutate()} accessibilityRole="button" accessibilityLabel="Salva bozza referto"><Text style={styles.buttonText}>Salva bozza</Text></TouchableOpacity>
+                        {report.status==='DRAFT' ? <TouchableOpacity style={styles.primary} disabled={busy} onPress={()=>showWarning('Inviare il referto?','Dopo l’invio non sarà più modificabile.',()=>submit.mutate())} accessibilityRole="button" accessibilityLabel="Invia referto per conferma"><Text style={styles.buttonText}>Invia per conferma</Text></TouchableOpacity> : null}
                     </> : <>
                         <Text style={styles.finalScore}>{report.homeScore ?? '—'} : {report.awayScore ?? '—'}</Text>
                         {report.periodScores?.map(p=><Text key={p.period} style={styles.hint}>{p.period<=4?'Q'+p.period:'OT'+(p.period-4)}: {p.homeScore} – {p.awayScore}</Text>)}
@@ -215,7 +215,7 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
                             <Text style={styles.buttonText}>{report.officialReportFileName ? 'Apri allegato: ' + report.officialReportFileName : 'Apri referto ufficiale'}</Text>
                         </TouchableOpacity> : null}
                     </>}
-                    {canConfirm && report.status==='SUBMITTED' ? <TouchableOpacity style={styles.primary} disabled={busy} onPress={()=>showWarning('Confermare il risultato?','La conferma rende ufficiale il referto.',()=>confirm.mutate())}><Text style={styles.buttonText}>Conferma referto</Text></TouchableOpacity> : null}
+                    {canConfirm && report.status==='SUBMITTED' ? <TouchableOpacity style={styles.primary} disabled={busy} onPress={()=>showWarning('Confermare il risultato?','La conferma rende ufficiale il referto.',()=>confirm.mutate())} accessibilityRole="button" accessibilityLabel="Conferma referto ufficiale"><Text style={styles.buttonText}>Conferma referto</Text></TouchableOpacity> : null}
                 </> : null}
             </View>:null}
         </View>)}
