@@ -63,8 +63,12 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
     const submit = useMutation({mutationFn:()=>submitTeamMatchReport(teamId,expanded as string),onSuccess:async()=>{await refresh();showSuccess('Referto inviato','Il referto è in attesa di conferma.')},onError:e=>showError('Invio non riuscito',(e as any)?.response?.data?.message||'Impossibile inviare il referto.')})
     const confirm = useMutation({mutationFn:()=>confirmTeamMatchReport(teamId,expanded as string),onSuccess:async()=>{await refresh();showSuccess('Referto confermato','Il risultato è stato confermato.')},onError:e=>showError('Conferma non riuscita',(e as any)?.response?.data?.message||'Impossibile confermare il referto.')})
     const attachment = useMutation({
-        mutationFn: (asset: { uri: string; name: string; mimeType: string }) =>
-            uploadTeamMatchReportAttachment(teamId, expanded as string, asset),
+        mutationFn: async (asset: { uri: string; name: string; mimeType: string }) => {
+            if (report?.status === 'NOT_CREATED') {
+                await createTeamMatchReport(teamId, expanded as string, {})
+            }
+            return uploadTeamMatchReportAttachment(teamId, expanded as string, asset)
+        },
         onSuccess: async () => {
             await refresh()
             showSuccess('Allegato caricato', 'Il referto ufficiale è stato archiviato in modo privato.')
