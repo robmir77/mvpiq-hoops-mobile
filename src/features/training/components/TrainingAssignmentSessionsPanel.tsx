@@ -52,6 +52,21 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
     staleTime: 20_000,
   })
 
+  const closePlanner = () => { setPlannerVisible(false); setEditingSession(null) }
+
+  const openCreate = () => {
+    setEditingSession(null)
+    setTitle('')
+    setWeekNumber('1')
+    setSessionNumber('1')
+    setScheduledDate(new Date())
+    setHour(18)
+    setMinute(0)
+    setPlannedDuration('60')
+    setTrainerNotes('')
+    setPlannerVisible(true)
+  }
+
   const openEdit = (session: TrainingAssignmentSession) => {
     const scheduled = new Date(session.scheduledAt)
     setEditingSession(session)
@@ -85,7 +100,7 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
         title: title.trim(),
         scheduledAt: scheduled.toISOString(),
         plannedDurationMinutes: Math.max(1, Number(plannedDuration) || 60),
-        exercises: programExercises(programJson, week, session),
+        exercises: editingSession ? editingSession.exercises : programExercises(programJson, week, session),
         trainerNotes: trainerNotes.trim() || null,
       }
       return editingSession ? updateTrainingAssignmentSession(assignmentId, editingSession.id, input) : createTrainingAssignmentSession(assignmentId, input)
@@ -140,7 +155,7 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
     <View style={styles.wrapper}>
       <View style={styles.heading}>
         <Text style={styles.headingTitle}>Sessioni pianificate</Text>
-        {mode === 'trainer' && <TouchableOpacity style={styles.addButton} onPress={() => setPlannerVisible(true)}><Text style={styles.addText}>+ Pianifica</Text></TouchableOpacity>}
+        {mode === 'trainer' && <TouchableOpacity style={styles.addButton} onPress={openCreate}><Text style={styles.addText}>+ Pianifica</Text></TouchableOpacity>}
       </View>
       {sessionsQuery.isLoading ? <ActivityIndicator color={colors.primary} /> :
         sessionsQuery.isError ? <TouchableOpacity onPress={() => void sessionsQuery.refetch()}><Text style={styles.muted}>Sessioni non disponibili · Riprova</Text></TouchableOpacity> :
@@ -167,7 +182,7 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
         ))
       }
 
-      <Modal visible={plannerVisible} transparent animationType="slide" onRequestClose={() => setPlannerVisible(false)}>
+      <Modal visible={plannerVisible} transparent animationType="slide" onRequestClose={closePlanner}>
         <View style={styles.overlay}><View style={styles.modal}>
           <Text style={styles.modalTitle}>{editingSession ? 'Modifica sessione' : 'Pianifica sessione'}</Text>
           <Text style={styles.label}>Titolo</Text>
@@ -189,7 +204,7 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
           <Text style={styles.label}>Indicazioni per l’atleta</Text>
           <TextInput value={trainerNotes} onChangeText={setTrainerNotes} style={[styles.input, styles.multiline]} multiline maxLength={2000} placeholder="Note facoltative" placeholderTextColor={colors.textMuted} />
           <View style={styles.modalActions}>
-            <TouchableOpacity style={styles.secondaryButton} onPress={() => setPlannerVisible(false)}><Text style={styles.secondaryText}>Chiudi</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.secondaryButton} onPress={closePlanner}><Text style={styles.secondaryText}>Chiudi</Text></TouchableOpacity>
             <TouchableOpacity style={styles.actionButton} disabled={busy} onPress={() => createMutation.mutate()}>{createMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.actionText}>{editingSession ? 'Salva modifiche' : 'Salva sessione'}</Text>}</TouchableOpacity>
           </View>
         </View></View>
