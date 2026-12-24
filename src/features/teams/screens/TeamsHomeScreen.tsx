@@ -190,6 +190,8 @@ export default function TeamsHomeScreen() {
         !!selectedTeam?.organizationId &&
         selectedTeam.organizationId === selectedOrganizationId &&
         canManageOrganization
+    ) || (teamMembersQuery.data ?? []).some(member =>
+        member.userId === currentUserId && member.membershipRole === 'TRAINER' && member.status === 'ACTIVE'
     )
 
     const closeModal = () => {

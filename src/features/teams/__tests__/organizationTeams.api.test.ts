@@ -8,7 +8,7 @@ import {
     getTeamMatches,
     createTeamMatch,
     updateTeamMatch,
-    cancelTeamMatch,
+    cancelTeamMatch,\n    getTeamMatchCallup,\n    createTeamMatchCallup,\n    updateTeamMatchCallup,\n    publishTeamMatchCallup,\n    respondToTeamMatchCallup,
 } from '../api/organizationTeams.api'
 
 jest.mock('@/shared/api/apiClient', () => ({
@@ -17,7 +17,7 @@ jest.mock('@/shared/api/apiClient', () => ({
         get: jest.fn(),
         post: jest.fn(),
         put: jest.fn(),
-        delete: jest.fn(),
+        delete: jest.fn(),\n        patch: jest.fn(),
     },
 }))
 
@@ -68,6 +68,42 @@ describe('organizationTeams.api', () => {
 
         await expect(cancelTeamMatch('team-1', 'match-1')).resolves.toEqual(match)
         expect(mockedApi.delete).toHaveBeenCalledWith('/teams/team-1/matches/match-1')
+    })
+
+
+    it('loads a match call-up and creates its draft', async () => {
+        const callup = { id: null, teamId: 'team-1', matchId: 'match-1', status: 'NOT_CREATED', players: [] }
+        mockedApi.get.mockResolvedValueOnce({ data: callup } as any)
+        await expect(getTeamMatchCallup('team-1', 'match-1')).resolves.toEqual(callup)
+        expect(mockedApi.get).toHaveBeenCalledWith('/teams/team-1/matches/match-1/callup')
+
+        const draft = { ...callup, id: 'callup-1', status: 'DRAFT' }
+        mockedApi.post.mockResolvedValueOnce({ data: draft } as any)
+        await expect(createTeamMatchCallup('team-1', 'match-1', 'Ritrovo alle 17')).resolves.toEqual(draft)
+        expect(mockedApi.post).toHaveBeenCalledWith('/teams/team-1/matches/match-1/callup', { notes: 'Ritrovo alle 17' })
+    })
+
+    it('saves and publishes a draft call-up', async () => {
+        const payload = { notes: 'Ritrovo', players: [{ membershipId: 'membership-1', lineupRole: 'STARTER' as const }] }
+        const draft = { id: 'callup-1', teamId: 'team-1', matchId: 'match-1', status: 'DRAFT', players: [] }
+        mockedApi.put.mockResolvedValueOnce({ data: draft } as any)
+        await expect(updateTeamMatchCallup('team-1', 'match-1', payload)).resolves.toEqual(draft)
+        expect(mockedApi.put).toHaveBeenCalledWith('/teams/team-1/matches/match-1/callup', payload)
+
+        const published = { ...draft, status: 'PUBLISHED' }
+        mockedApi.post.mockResolvedValueOnce({ data: published } as any)
+        await expect(publishTeamMatchCallup('team-1', 'match-1')).resolves.toEqual(published)
+        expect(mockedApi.post).toHaveBeenCalledWith('/teams/team-1/matches/match-1/callup/publish')
+    })
+
+    it('submits the current player availability response', async () => {
+        const response = { id: 'entry-1', membershipId: 'membership-1', responseStatus: 'AVAILABLE' }
+        mockedApi.patch.mockResolvedValueOnce({ data: response } as any)
+        await expect(respondToTeamMatchCallup('team-1', 'match-1', 'AVAILABLE')).resolves.toEqual(response)
+        expect(mockedApi.patch).toHaveBeenCalledWith('/teams/team-1/matches/match-1/callup/response', {
+            responseStatus: 'AVAILABLE',
+            responseNote: undefined,
+        })
     })
 
     it('unwraps the standard ApiResponse envelope when listing organizations', async () => {
