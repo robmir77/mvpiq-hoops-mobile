@@ -118,7 +118,7 @@ export default function TrainingSessionsCalendar({ assignments, mode }: Props) {
     </View>
     {assignments.length === 0 ? <Text style={styles.empty}>{mode === 'trainer' ? 'Non hai ancora programmi assegnati da pianificare.' : 'Non hai ancora sessioni assegnate.'}</Text> :
       query.isLoading ? <ActivityIndicator color={colors.primary} style={{margin:12}}/> :
-      query.isError ? <TouchableOpacity onPress={() => void query.refetch()}><Text style={styles.empty}>Calendario non disponibile · Tocca per riprovare</Text></TouchableOpacity> :
+      query.isError ? <TouchableOpacity onPress={() => void query.refetch()} disabled={query.isFetching}><Text style={styles.empty}>{query.isFetching ? 'Caricamento calendario…' : 'Calendario non disponibile · Tocca per riprovare'}</Text></TouchableOpacity> :
       <>
       {failedCount > 0 && <TouchableOpacity onPress={() => void query.refetch()}><Text style={styles.partialWarning}>Alcuni programmi non sono disponibili ({failedCount}). Mostro le sessioni caricate · Tocca per aggiornare.</Text></TouchableOpacity>}
       {selectedEntries.length===0 ? <Text style={styles.empty}>Nessuna sessione programmata per questo giorno.</Text> :
