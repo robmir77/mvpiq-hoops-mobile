@@ -146,7 +146,7 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
         <Text style={styles.title}>Referti e risultati</Text>
         <Text style={styles.hint}>Inserisci il risultato finale e i parziali. L’invio richiede la conferma di un responsabile dell’organizzazione.</Text>
         {matches.filter(m=>m.status!=='CANCELLED').map(match=><View key={match.id} style={styles.match}>
-            <TouchableOpacity style={styles.row} onPress={()=>setExpanded(expanded===match.id?null:match.id)}>
+            <TouchableOpacity style={styles.row} onPress={()=>setExpanded(expanded===match.id?null:match.id)} accessibilityRole="button" accessibilityLabel={"Referto partita contro " + match.opponentName} accessibilityHint={expanded===match.id ? "Chiude il referto." : "Apre il referto e il risultato della partita."} accessibilityState={{ expanded: expanded===match.id }}>
                 <View style={{flex:1}}><Text style={styles.matchTitle}>{match.opponentName}</Text><Text style={styles.hint}>{new Date(match.startsAt).toLocaleDateString('it-IT')}</Text></View>
                 <Text style={styles.action}>{expanded===match.id?'Chiudi':'Apri referto'}</Text>
             </TouchableOpacity>
@@ -165,16 +165,16 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
                     {editable ? <>
                         <Text style={styles.label}>Risultato finale</Text>
                         <View style={styles.scoreRow}>
-                            <TextInput style={styles.score} value={home} onChangeText={setHome} keyboardType="number-pad" placeholder="Casa" placeholderTextColor={colors.textMuted}/>
+                            <TextInput style={styles.score} value={home} onChangeText={setHome} keyboardType="number-pad" placeholder="Casa" placeholderTextColor={colors.textMuted} accessibilityLabel="Punteggio finale squadra di casa"/>
                             <Text style={styles.vs}>—</Text>
-                            <TextInput style={styles.score} value={away} onChangeText={setAway} keyboardType="number-pad" placeholder="Ospiti" placeholderTextColor={colors.textMuted}/>
+                            <TextInput style={styles.score} value={away} onChangeText={setAway} keyboardType="number-pad" placeholder="Ospiti" placeholderTextColor={colors.textMuted} accessibilityLabel="Punteggio finale squadra ospite"/>
                         </View>
                         <Text style={styles.label}>Parziali per periodo</Text>
                         {periods.map((p,i)=><View key={i} style={styles.periodRow}>
                             <Text style={styles.periodLabel}>{i<4?'Q'+(i+1):'OT'+(i-3)}</Text>
-                            <TextInput style={styles.periodInput} value={p.home} onChangeText={v=>setPeriods(old=>old.map((x,j)=>j===i?{...x,home:v}:x))} keyboardType="number-pad" placeholder="Casa" placeholderTextColor={colors.textMuted}/>
+                            <TextInput style={styles.periodInput} value={p.home} onChangeText={v=>setPeriods(old=>old.map((x,j)=>j===i?{...x,home:v}:x))} keyboardType="number-pad" placeholder="Casa" placeholderTextColor={colors.textMuted} accessibilityLabel={`Punteggio casa ${i<4 ? "quarto " + (i+1) : "overtime " + (i-3)}`}/>
                             <Text style={styles.vs}>—</Text>
-                            <TextInput style={styles.periodInput} value={p.away} onChangeText={v=>setPeriods(old=>old.map((x,j)=>j===i?{...x,away:v}:x))} keyboardType="number-pad" placeholder="Ospiti" placeholderTextColor={colors.textMuted}/>
+                            <TextInput style={styles.periodInput} value={p.away} onChangeText={v=>setPeriods(old=>old.map((x,j)=>j===i?{...x,away:v}:x))} keyboardType="number-pad" placeholder="Ospiti" placeholderTextColor={colors.textMuted} accessibilityLabel={`Punteggio ospiti ${i<4 ? "quarto " + (i+1) : "overtime " + (i-3)}`}/>
                         </View>)}
                         <TouchableOpacity style={styles.addPeriod} disabled={periods.length>=8} onPress={()=>setPeriods(old=>[...old,{home:'',away:''}])}>
                             <Text style={styles.action}>+ Aggiungi overtime</Text>
@@ -182,17 +182,17 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
                         <Text style={styles.label}>Statistiche squadra</Text>
                         {Object.entries(statistics).map(([key,value])=><View key={key} style={styles.statRow}>
                             <Text style={styles.statLabel}>{({rebounds:'Rimbalzi',assists:'Assist',turnovers:'Palle perse',steals:'Palle recuperate',blocks:'Stoppate',fouls:'Falli'} as Record<string,string>)[key]}</Text>
-                            <TextInput style={styles.statInput} value={value.home} onChangeText={v=>setStatistics(old=>({...old,[key]:{...old[key],home:v}}))} keyboardType="number-pad" placeholder="Casa" placeholderTextColor={colors.textMuted}/>
-                            <TextInput style={styles.statInput} value={value.away} onChangeText={v=>setStatistics(old=>({...old,[key]:{...old[key],away:v}}))} keyboardType="number-pad" placeholder="Ospiti" placeholderTextColor={colors.textMuted}/>
+                            <TextInput style={styles.statInput} value={value.home} onChangeText={v=>setStatistics(old=>({...old,[key]:{...old[key],home:v}}))} keyboardType="number-pad" placeholder="Casa" placeholderTextColor={colors.textMuted} accessibilityLabel={`${key} squadra di casa`}/>
+                            <TextInput style={styles.statInput} value={value.away} onChangeText={v=>setStatistics(old=>({...old,[key]:{...old[key],away:v}}))} keyboardType="number-pad" placeholder="Ospiti" placeholderTextColor={colors.textMuted} accessibilityLabel={`${key} squadra ospite`}/>
                         </View>)}
                         <Text style={styles.label}>Note e referto ufficiale</Text>
-                        <TextInput style={[styles.input,styles.multiline]} multiline value={notes} onChangeText={setNotes} placeholder="Note sul referto" placeholderTextColor={colors.textMuted}/>
+                        <TextInput style={[styles.input,styles.multiline]} multiline value={notes} onChangeText={setNotes} placeholder="Note sul referto" placeholderTextColor={colors.textMuted} accessibilityLabel="Note sul referto"/>
                         <TouchableOpacity style={styles.secondary} disabled={busy} onPress={pickAttachment}>
                             <Text style={styles.buttonText}>{attachment.isPending ? 'Caricamento allegato…' : report.officialReportFileName ? 'Sostituisci allegato PDF/immagine' : 'Allega referto PDF/immagine'}</Text>
                         </TouchableOpacity>
                         {!!report.officialReportFileName ? <Text style={styles.hint}>Allegato: {report.officialReportFileName} · {report.officialReportMimeType || 'documento'}{report.officialReportSizeBytes ? ' · ' + (report.officialReportSizeBytes / 1024 / 1024).toFixed(2) + ' MB' : ''}</Text> : null}
                         {!!report.officialReportUrl ? <TouchableOpacity style={styles.secondary} onPress={openOfficialReport}><Text style={styles.buttonText}>Apri referto allegato</Text></TouchableOpacity> : null}
-                        <TextInput style={styles.input} value={officialUrl} onChangeText={setOfficialUrl} autoCapitalize="none" placeholder="Link esterno (facoltativo)" placeholderTextColor={colors.textMuted}/>
+                        <TextInput style={styles.input} value={officialUrl} onChangeText={setOfficialUrl} autoCapitalize="none" placeholder="Link esterno (facoltativo)" placeholderTextColor={colors.textMuted} accessibilityLabel="Link esterno al referto ufficiale"/>
                         <TouchableOpacity style={styles.secondary} disabled={busy} onPress={()=>save.mutate()}><Text style={styles.buttonText}>Salva bozza</Text></TouchableOpacity>
                         {report.status==='DRAFT' ? <TouchableOpacity style={styles.primary} disabled={busy} onPress={()=>showWarning('Inviare il referto?','Dopo l’invio non sarà più modificabile.',()=>submit.mutate())}><Text style={styles.buttonText}>Invia per conferma</Text></TouchableOpacity> : null}
                     </> : <>
