@@ -24,6 +24,7 @@ type SearchFilters = {
 
 export default function ScoutingScreen() {
   const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [filters, setFilters] = useState<SearchFilters>({
     ageRange: [16, 35],
@@ -47,10 +48,12 @@ export default function ScoutingScreen() {
     // Load top ranked athletes as default
     try {
       setLoading(true)
+      setLoadError(false)
       const rankingData = await getGlobalRanking()
       setResults(rankingData.slice(0, 20))
     } catch (error) {
       console.error('Error loading initial data:', error)
+      setLoadError(true)
     } finally {
       setLoading(false)
     }
@@ -63,6 +66,7 @@ export default function ScoutingScreen() {
     }
 
     setLoading(true)
+    setLoadError(false)
     try {
       if (searchType === 'trainers') {
         const trainerFilters = {
@@ -79,6 +83,7 @@ export default function ScoutingScreen() {
       }
     } catch (error) {
       console.error('Error searching:', error)
+      setLoadError(true)
       showError('Errore', 'Impossibile eseguire la ricerca')
     } finally {
       setLoading(false)
@@ -86,7 +91,7 @@ export default function ScoutingScreen() {
   }
 
   const searchAthletes = async (): Promise<any[]> => {
-    // Mock implementation - in real app this would call the backend
+    // Filtra il ranking globale disponibile; non esegue una ricerca anagrafica completa.
     const rankingData = await getGlobalRanking()
     return rankingData.filter(athlete => {
       const matchesQuery = !searchQuery || 
@@ -185,7 +190,7 @@ export default function ScoutingScreen() {
     <View style={styles.container}>
       <ScrollView>
         <View style={styles.header}>
-          <Text style={styles.title}>Scouting</Text>
+          <Text style={styles.title} accessibilityRole="header">Scouting</Text>
           <View style={styles.searchTypeToggle}>
             <TouchableOpacity
               style={[
@@ -225,13 +230,14 @@ export default function ScoutingScreen() {
             placeholderTextColor="#6B7280"
             value={searchQuery}
             onChangeText={setSearchQuery}
+            accessibilityLabel={`Cerca ${searchType === 'athletes' ? 'nel ranking atleti' : 'trainer'}`}
           />
           
           <View style={styles.searchActions}>
             <TouchableOpacity style={styles.filterButton} onPress={() => setShowFilters(!showFilters)}>
               <Text style={styles.filterButtonText}>Filtri {hasActiveFilters() && '•'}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.searchButton} onPress={handleSearch}>
+            <TouchableOpacity style={styles.searchButton} onPress={handleSearch} accessibilityRole="button" accessibilityLabel="Avvia ricerca">
               <Text style={styles.searchButtonText}>Cerca</Text>
             </TouchableOpacity>
           </View>
@@ -274,6 +280,7 @@ export default function ScoutingScreen() {
             Risultati ({results.length})
           </Text>
           
+          {loadError && !loading ? <View style={styles.emptyState} accessibilityRole="alert"><Text style={styles.emptyText}>Caricamento o ricerca non riusciti.</Text><TouchableOpacity onPress={() => { void (searchQuery.trim() || hasActiveFilters() ? handleSearch() : loadInitialData()) }} accessibilityRole="button" accessibilityLabel="Riprova a caricare i risultati"><Text style={styles.actionButtonText}>Riprova</Text></TouchableOpacity></View> : null}
           {loading ? (
             <View style={styles.loadingContainer}>
               <ActivityIndicator size="large" color="#F97316" />
