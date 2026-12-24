@@ -132,9 +132,10 @@ const LucideIcon: React.FC<LucideIconProps> = ({ name, size = 22, color = '#888'
 interface MoreTabProps {
     sections: NavigationSection[]
     previousTab: string
+    role: string
 }
 
-const MoreTabScreen: React.FC<MoreTabProps> = ({ sections, previousTab }) => {
+const MoreTabScreen: React.FC<MoreTabProps> = ({ sections, previousTab, role }) => {
     const navigation = useNavigation<any>()
 
     useEffect(() => {
