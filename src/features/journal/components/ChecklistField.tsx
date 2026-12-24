@@ -86,14 +86,14 @@ export function ChecklistField({ item, value, onChange, dynamicOptions }: Props)
             </Text>
 
             {item.dataType === 'BOOLEAN' && (
-                <Switch value={!!value} onValueChange={onChange} />
+                <Switch value={!!value} onValueChange={onChange} accessibilityLabel={item.label} accessibilityHint="Attiva o disattiva questo campo." />
             )}
 
             {item.dataType === 'NUMBER' && (
                 <View style={styles.numberContainer}>
                     <TouchableOpacity
                         style={styles.numberButton}
-                        onPress={() => onChange((value || 0) - 1)}
+                        onPress={() => onChange((value || 0) - 1)} accessibilityRole="button" accessibilityLabel={`Diminuisci ${item.label}`}
                     >
                         <Text style={styles.numberButtonText}>−</Text>
                     </TouchableOpacity>
@@ -102,10 +102,11 @@ export function ChecklistField({ item, value, onChange, dynamicOptions }: Props)
                         keyboardType="numeric"
                         value={value?.toString() ?? ''}
                         onChangeText={(t) => onChange(t ? Number(t) : null)}
+                        accessibilityLabel={item.label}
                     />
                     <TouchableOpacity
                         style={styles.numberButton}
-                        onPress={() => onChange((value || 0) + 1)}
+                        onPress={() => onChange((value || 0) + 1)} accessibilityRole="button" accessibilityLabel={`Aumenta ${item.label}`}
                     >
                         <Text style={styles.numberButtonText}>+</Text>
                     </TouchableOpacity>
@@ -118,6 +119,7 @@ export function ChecklistField({ item, value, onChange, dynamicOptions }: Props)
                     multiline
                     value={value ?? ''}
                     onChangeText={onChange}
+                    accessibilityLabel={item.label}
                 />
             )}
 
@@ -173,6 +175,10 @@ export function ChecklistField({ item, value, onChange, dynamicOptions }: Props)
                     <TouchableOpacity
                         style={styles.comboBoxButton}
                         onPress={() => setShowComboBox(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel={item.label + ", " + getSelectedLabel()}
+                        accessibilityHint="Apre l’elenco delle opzioni."
+                        accessibilityState={{ expanded: showComboBox }}
                     >
                         <Text style={styles.comboBoxText}>
                             {getSelectedLabel()}
@@ -197,6 +203,9 @@ export function ChecklistField({ item, value, onChange, dynamicOptions }: Props)
                                                 styles.modalOption,
                                                 value === opt.valueCode && styles.modalOptionSelected
                                             ]}
+                                            accessibilityRole="radio"
+                                            accessibilityLabel={opt.valueLabel}
+                                            accessibilityState={{ selected: value === opt.valueCode }}
                                             onPress={() => {
                                                 onChange(opt.valueCode)
                                                 setShowComboBox(false)
@@ -228,6 +237,10 @@ export function ChecklistField({ item, value, onChange, dynamicOptions }: Props)
                     <TouchableOpacity
                         style={styles.comboBoxButton}
                         onPress={() => setShowMultiSelectModal(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel={item.label + ", " + getMultiSelectLabel()}
+                        accessibilityHint="Apre l’elenco delle opzioni selezionabili."
+                        accessibilityState={{ expanded: showMultiSelectModal }}
                     >
                         <Text style={styles.comboBoxText}>
                             {getMultiSelectLabel()}
@@ -254,6 +267,9 @@ export function ChecklistField({ item, value, onChange, dynamicOptions }: Props)
                                                     styles.modalOption,
                                                     isSelected && styles.modalOptionSelected
                                                 ]}
+                                                accessibilityRole="checkbox"
+                                                accessibilityLabel={opt.valueLabel}
+                                                accessibilityState={{ checked: isSelected }}
                                                 onPress={() => handleMultiSelectToggle(opt.valueCode)}
                                             >
                                                 <View style={styles.multiSelectRow}>
