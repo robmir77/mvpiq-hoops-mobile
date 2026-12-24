@@ -107,7 +107,18 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
                     </> : <>
                         <Text style={styles.finalScore}>{report.homeScore ?? '—'} : {report.awayScore ?? '—'}</Text>
                         {report.periodScores?.map(p=><Text key={p.period} style={styles.hint}>{p.period<=4?'Q'+p.period:'OT'+(p.period-4)}: {p.homeScore} – {p.awayScore}</Text>)}
-                        {Object.keys(report.statistics?.home || {}).length>0 || Object.keys(report.statistics?.away || {}).length>0 ? <Text style={styles.hint}>Statistiche — Casa: {JSON.stringify(report.statistics.home)} · Ospiti: {JSON.stringify(report.statistics.away)}</Text> : null}
+                        {Object.keys(report.statistics?.home || {}).length>0 || Object.keys(report.statistics?.away || {}).length>0 ? <View style={{marginTop:8}}>
+                            <Text style={styles.label}>Statistiche</Text>
+                            {(['rebounds','assists','turnovers','steals','blocks','fouls'] as const).map(key => {
+                                const labels = {rebounds:'Rimbalzi',assists:'Assist',turnovers:'Palle perse',steals:'Recuperi',blocks:'Stoppate',fouls:'Falli'}
+                                const h = report.statistics?.home?.[key]; const a = report.statistics?.away?.[key]
+                                return h == null && a == null ? null : <Text key={key} style={styles.hint}>{labels[key]}: {h ?? '—'} – {a ?? '—'}</Text>
+                            })}
+                        </View> : null}
+                        {report.history?.length ? <View style={{marginTop:10}}>
+                            <Text style={styles.label}>Cronologia</Text>
+                            {report.history.map((event,i)=><Text key={i} style={styles.hint}>{event.eventType==='CREATED'?'Creato':event.eventType==='UPDATED'?'Modificato':event.eventType==='SUBMITTED'?'Inviato':'Confermato'} · {event.actorName || 'Responsabile'} · {new Date(event.createdAt).toLocaleString('it-IT')}</Text>)}
+                        </View> : null}
                         {!!report.notes && <Text style={styles.hint}>{report.notes}</Text>}
                         {!!report.officialReportUrl && <Text style={styles.hint}>Referto ufficiale: {report.officialReportUrl}</Text>}
                     </>}

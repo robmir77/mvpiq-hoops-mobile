@@ -339,6 +339,7 @@ export interface TeamMatchReport {
     officialReportUrl?: string | null
     submittedAt?: string | null
     confirmedAt?: string | null
+    history?: Array<{ eventType: string; details?: string | null; actorName?: string | null; createdAt: string }>
 }
 const reportPath = (teamId: string, matchId: string) =>
     '/teams/' + teamId + '/matches/' + matchId + '/report'
