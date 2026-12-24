@@ -99,15 +99,19 @@ export default function EventsHomeScreen({ navigation }: any) {
 
     const onRefresh = async () => {
         setRefreshing(true)
-        await qc.invalidateQueries({ queryKey: ['events'] })
-        setRefreshing(false)
+        try {
+            await qc.invalidateQueries({ queryKey: ['events'] })
+            await activeQuery.refetch()
+        } finally {
+            setRefreshing(false)
+        }
     }
 
     return (
         <View style={globalStyles.container}>
             {/* Header */}
             <View style={styles.header}>
-                <Text style={styles.headerTitle}>Eventi</Text>
+                <Text style={styles.headerTitle} accessibilityRole="header">Eventi</Text>
                 {!isGuest && <TouchableOpacity
                     style={styles.createButton}
                     onPress={() => navigation.navigate('EventCreate')}
@@ -159,7 +163,12 @@ export default function EventsHomeScreen({ navigation }: any) {
             {activeQuery.isLoading ? (
                 <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
             ) : activeQuery.isError ? (
-                <Text style={styles.errorText}>Impossibile caricare gli eventi.</Text>
+                <View style={styles.errorContainer} accessibilityRole="alert">
+                    <Text style={styles.errorText}>Impossibile caricare gli eventi.</Text>
+                    <TouchableOpacity onPress={() => { void activeQuery.refetch() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare gli eventi">
+                        <Text style={styles.errorText}>Riprova</Text>
+                    </TouchableOpacity>
+                </View>
             ) : (
                 <FlatList
                     data={events}
@@ -335,6 +344,7 @@ const styles = StyleSheet.create({
         marginTop: 48,
         fontSize: 15,
     },
+    errorContainer: { alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
     errorText: {
         color: '#ef4444',
         textAlign: 'center',
