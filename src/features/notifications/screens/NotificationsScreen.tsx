@@ -68,6 +68,14 @@ export default function NotificationsScreen() {
             }
             return
         }
+        if (notification.type === NotificationType.TRAINING_PROGRAM_ASSIGNED
+            || notification.data?.action === 'OPEN_TRAINING_ASSIGNMENT') {
+            navigation.navigate('Main', {
+                screen: 'player_training',
+                params: { screen: 'AssignedTrainingPrograms' },
+            })
+            return
+        }
         if (notification.type === NotificationType.FRIEND_REQUEST || notification.type === NotificationType.FRIEND_REQUEST_ACCEPTED) {
             navigation.navigate('Main', { screen: 'player_friends' })
             return
@@ -104,6 +112,8 @@ export default function NotificationsScreen() {
         switch (type) {
             case NotificationType.TRAINING_PROGRAM_GENERATED:
                 return '🏋️'
+            case NotificationType.TRAINING_PROGRAM_ASSIGNED:
+                return '📘'
             case NotificationType.TRAINING_REMINDER:
                 return '⏰'
             case NotificationType.GOAL_ACHIEVED:
@@ -137,6 +147,8 @@ export default function NotificationsScreen() {
     const getNotificationColor = (type: NotificationType) => {
         switch (type) {
             case NotificationType.TRAINING_PROGRAM_GENERATED:
+                return '#ff8c00'
+            case NotificationType.TRAINING_PROGRAM_ASSIGNED:
                 return '#ff8c00'
             case NotificationType.TRAINING_REMINDER:
                 return '#4CAF50'
