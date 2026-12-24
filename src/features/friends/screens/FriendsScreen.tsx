@@ -1,7 +1,7 @@
-import React, { useContext, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import {
     ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet,
-    Text, TextInput, TouchableOpacity, View,
+    Image, Text, TextInput, TouchableOpacity, View,
 } from 'react-native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigation } from '@react-navigation/native'
@@ -21,10 +21,15 @@ const displayName = (user: { displayName?: string | null; username: string }) =>
     user.displayName?.trim() || user.username
 
 function Avatar({ user }: { user: { displayName?: string | null; username: string; avatarUrl?: string | null } }) {
+    const [imageFailed, setImageFailed] = useState(false)
     const initial = displayName(user).charAt(0).toUpperCase() || '?'
+    const avatarUrl = user.avatarUrl?.trim()
+    const validAvatarUrl = avatarUrl && /^https?:\\/\\//i.test(avatarUrl) ? avatarUrl : null
     return (
         <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initial}</Text>
+            {validAvatarUrl && !imageFailed ? (
+                <Image source={{ uri: validAvatarUrl }} style={styles.avatarImage} onError={() => setImageFailed(true)} accessibilityLabel={`Immagine profilo di ${displayName(user)}`} />
+            ) : <Text style={styles.avatarText}>{initial}</Text>}
         </View>
     )
 }
@@ -51,20 +56,29 @@ export default function FriendsScreen() {
     const queryClient = useQueryClient()
     const [tab, setTab] = useState<FriendsTab>('friends')
     const [search, setSearch] = useState('')
+    const [debouncedSearch, setDebouncedSearch] = useState('')
     const [busyUserId, setBusyUserId] = useState<string | null>(null)
+
+    useEffect(() => {
+        const timeout = setTimeout(() => setDebouncedSearch(search.trim()), 300)
+        return () => clearTimeout(timeout)
+    }, [search])
 
     const friends = useQuery({ queryKey: ['friends', userId], queryFn: () => getFriends(userId), enabled: !!userId })
     const incoming = useQuery({ queryKey: ['friendRequestsIncoming', userId], queryFn: () => getIncomingFriendRequests(userId), enabled: !!userId })
     const outgoing = useQuery({ queryKey: ['friendRequestsOutgoing', userId], queryFn: () => getOutgoingFriendRequests(userId), enabled: !!userId })
     const suggestions = useQuery({
-        queryKey: ['friendSuggestions', userId, search.trim()],
-        queryFn: () => discoverFriends(userId, search),
-        enabled: !!userId && tab === 'discover' && (!search.trim() || search.trim().length >= 2),
+        queryKey: ['friendSuggestions', userId, debouncedSearch],
+        queryFn: () => discoverFriends(userId, debouncedSearch),
+        enabled: !!userId && tab === 'discover' && (!debouncedSearch || debouncedSearch.length >= 2),
     })
     const blocked = useQuery({ queryKey: ['friendsBlocked', userId], queryFn: () => getBlockedUsers(userId), enabled: !!userId && tab === 'blocked' })
 
-    const refreshAll = async () => {
-        await Promise.all([friends.refetch(), incoming.refetch(), outgoing.refetch(), suggestions.refetch(), blocked.refetch()])
+    const refreshCurrent = async () => {
+        if (tab === 'friends') await friends.refetch()
+        else if (tab === 'requests') await Promise.all([incoming.refetch(), outgoing.refetch()])
+        else if (tab === 'discover' && (!debouncedSearch || debouncedSearch.length >= 2)) await suggestions.refetch()
+        else if (tab === 'blocked') await blocked.refetch()
     }
     const invalidateAll = async () => {
         await Promise.all([
@@ -231,12 +245,12 @@ export default function FriendsScreen() {
             )}
             <ScrollView
                 contentContainerStyle={styles.list}
-                refreshControl={<RefreshControl refreshing={friends.isFetching || incoming.isFetching || outgoing.isFetching || suggestions.isFetching || blocked.isFetching} onRefresh={refreshAll} tintColor={colors.primary} />}
+                refreshControl={<RefreshControl refreshing={tab === 'friends' ? friends.isFetching : tab === 'requests' ? incoming.isFetching || outgoing.isFetching : tab === 'discover' ? suggestions.isFetching : blocked.isFetching} onRefresh={refreshCurrent} tintColor={colors.primary} />}
             >
                 {isLoading ? (
                     <View style={styles.center}><ActivityIndicator color={colors.primary} size="large" /><Text style={styles.helper}>Caricamento...</Text></View>
                 ) : hasError ? (
-                    <View style={styles.center}><Text style={styles.error}>Non riesco a caricare questa sezione.</Text><ActionButton label="Riprova" secondary onPress={() => void refreshAll()} /></View>
+                    <View style={styles.center}><Text style={styles.error}>Non riesco a caricare questa sezione.</Text><ActionButton label="Riprova" secondary onPress={() => void refreshCurrent()} /></View>
                 ) : tab === 'friends' ? (
                     friends.data?.length ? friends.data.map(renderFriend) : <EmptyState text={emptyText} />
                 ) : tab === 'requests' ? (
@@ -248,7 +262,7 @@ export default function FriendsScreen() {
                         {!incoming.data?.length && !outgoing.data?.length && <EmptyState text={emptyText} />}
                     </>
                 ) : tab === 'discover' ? (
-                    search.trim().length === 1 ? <EmptyState text="Inserisci almeno 2 caratteri per cercare." />
+                    debouncedSearch.length > 0 && debouncedSearch.length < 2 ? <EmptyState text="Inserisci almeno 2 caratteri per cercare." />
                     : suggestions.data?.length ? suggestions.data.map(renderSuggestion) : <EmptyState text={emptyText} />
                 ) : (
                     blocked.data?.length ? blocked.data.map(renderBlocked) : <EmptyState text={emptyText} />
@@ -278,6 +292,7 @@ const styles = StyleSheet.create({
     personCard: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 12, marginBottom: 9, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
     avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginRight: 11 },
     avatarText: { color: '#fff', fontSize: 18, fontWeight: '800' },
+    avatarImage: { width: '100%', height: '100%', borderRadius: 22 },
     personInfo: { flex: 1, minWidth: 0 },
     personName: { color: colors.textPrimary, fontWeight: '700', fontSize: 14 },
     username: { color: colors.textSecondary, fontSize: 11, marginTop: 3 },
