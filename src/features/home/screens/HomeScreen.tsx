@@ -241,6 +241,9 @@ export default function HomeScreen() {
                                     onPress={() => auth?.setActiveRole(role)}
                                     style={[styles.roleChip, auth?.activeRole === role && styles.roleChipActive]}
                                     activeOpacity={0.75}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Passa al profilo ${roleNames[role]}`}
+                                    accessibilityState={{ selected: auth?.activeRole === role }}
                                 >
                                     <Text style={[styles.roleChipText, auth?.activeRole === role && styles.roleChipTextActive]}>
                                         {roleNames[role]}
