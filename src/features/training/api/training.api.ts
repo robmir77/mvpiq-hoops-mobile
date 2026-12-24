@@ -46,7 +46,10 @@ export const getTrainingStats = async (
             return {
                 sessions: 0,
                 minutes: 0,
-                points: 0
+                points: 0,
+                programSessions: 0,
+                programMinutes: 0,
+                weeklyProgress: []
             }
         }
         

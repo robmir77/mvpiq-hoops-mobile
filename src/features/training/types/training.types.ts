@@ -1,7 +1,18 @@
+export interface TrainingWeeklyProgress {
+    weekStart: string
+    plannedSessions: number
+    completedSessions: number
+    plannedMinutes: number
+    actualMinutes: number
+}
+
 export interface TrainingStats {
     sessions: number
     minutes: number
     points: number
+    programSessions?: number
+    programMinutes?: number
+    weeklyProgress?: TrainingWeeklyProgress[]
 }
 
 export type TrainingDifficulty = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
