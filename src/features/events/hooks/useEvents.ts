@@ -43,11 +43,11 @@ export const useEventsByCreator = (userId: string) =>
         refetchOnWindowFocus: false,
     })
 
-export const useEventsByParticipant = (userId: string) =>
+export const useEventsByParticipant = (userId: string, enabled = true) =>
     useQuery({
         queryKey: ['events', 'participant', userId],
         queryFn: () => fetchEventsByParticipant(userId),
-        enabled: !!userId,
+        enabled: !!userId && enabled,
         retry: 1,
         refetchOnWindowFocus: false,
     })
