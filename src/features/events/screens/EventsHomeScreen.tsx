@@ -92,7 +92,7 @@ export default function EventsHomeScreen({ navigation }: any) {
     const typeParam = typeFilter === 'ALL' ? undefined : typeFilter
 
     const upcoming = useUpcomingEvents(typeParam)
-    const myEvents = useEventsByParticipant(isGuest ? '' : userId)
+    const myEvents = useEventsByParticipant(userId, !isGuest && activeTab === 'mine')
 
     const activeQuery = isGuest || activeTab === 'upcoming' ? upcoming : myEvents
     const events: Event[] = activeQuery.data ?? []
