@@ -373,7 +373,7 @@ export const RoleTrainerPrograms: React.FC<{
                         <View key={program.id} style={styles.matchRow}>
                             <View style={{ flex: 1 }}>
                                 <Text style={styles.matchOpponent}>{program.title}</Text>
-                                <Text style={styles.matchMeta}>{program.category || 'Generale'} · {program.difficulty || 'Livello non indicato'}</Text>
+                                <Text style={styles.matchMeta}>{program.tags?.[0] || 'Generale'} · {program.difficulty || 'Livello non indicato'}</Text>
                             </View>
                             <Text style={styles.matchType}>{program.isPublic ? 'PUBBLICO' : 'PRIVATO'}</Text>
                         </View>
