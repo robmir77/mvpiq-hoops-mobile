@@ -53,20 +53,39 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
         setOfficialUrl(report.officialReportFileName ? '' : report.officialReportUrl || '')
     }, [report?.id, report?.officialReportFileName, report?.officialReportUrl])
     const refresh = async () => { await qc.invalidateQueries({queryKey:['teams',teamId,'matches',expanded,'report']}); await qc.invalidateQueries({queryKey:['teams',teamId,'matches']}) }
-    const payload = (): Partial<TeamMatchReport> => ({
-        homeScore: home.trim()==='' ? null : Number(home),
-        awayScore: away.trim()==='' ? null : Number(away),
-        periodScores: periods.flatMap((p,i)=> {
-            if (p.home === '' && p.away === '') return []
-            if (p.home === '' || p.away === '') throw new Error('Completa entrambi i punteggi del periodo ' + (i+1))
-            return [{period:i+1,homeScore:Number(p.home),awayScore:Number(p.away)}]
-        }),
-        statistics: {
-            home: Object.fromEntries(Object.entries(statistics).filter(([,v])=>v.home!=='').map(([k,v])=>[k,Number(v.home)])),
-            away: Object.fromEntries(Object.entries(statistics).filter(([,v])=>v.away!=='').map(([k,v])=>[k,Number(v.away)])),
-        },
-        notes, officialReportUrl: report?.officialReportFileName ? null : officialUrl.trim() || null,
-    })
+    const parseNonNegativeInteger = (value: string, label: string): number | null => {
+        if (value.trim() === '') return null
+        if (!/^\\d+$/.test(value.trim())) throw new Error(label + ': inserisci un numero intero non negativo.')
+        const parsed = Number(value)
+        if (!Number.isSafeInteger(parsed)) throw new Error(label + ': valore non valido.')
+        return parsed
+    }
+    const payload = (): Partial<TeamMatchReport> => {
+        const homeScore = parseNonNegativeInteger(home, 'Punteggio casa')
+        const awayScore = parseNonNegativeInteger(away, 'Punteggio ospiti')
+        const periodScores = periods.flatMap((p,i)=> {
+            if (p.home.trim() === '' && p.away.trim() === '') return []
+            if (p.home.trim() === '' || p.away.trim() === '') throw new Error('Completa entrambi i punteggi del periodo ' + (i+1))
+            return [{
+                period: i+1,
+                homeScore: parseNonNegativeInteger(p.home, 'Periodo ' + (i+1) + ' casa') as number,
+                awayScore: parseNonNegativeInteger(p.away, 'Periodo ' + (i+1) + ' ospiti') as number,
+            }]
+        })
+        const homeStats: Record<string, number> = {}
+        const awayStats: Record<string, number> = {}
+        Object.entries(statistics).forEach(([key, value]) => {
+            const h = parseNonNegativeInteger(value.home, 'Statistica ' + key + ' casa')
+            const a = parseNonNegativeInteger(value.away, 'Statistica ' + key + ' ospiti')
+            if (h != null) homeStats[key] = h
+            if (a != null) awayStats[key] = a
+        })
+        return {
+            homeScore, awayScore, periodScores,
+            statistics: { home: homeStats, away: awayStats },
+            notes, officialReportUrl: report?.officialReportFileName ? null : officialUrl.trim() || null,
+        }
+    }
     const save = useMutation({ mutationFn:()=>report?.status==='NOT_CREATED'
         ? createTeamMatchReport(teamId,expanded as string,payload())
         : updateTeamMatchReport(teamId,expanded as string,payload()),
