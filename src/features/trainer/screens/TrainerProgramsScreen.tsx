@@ -290,7 +290,7 @@ export default function TrainerProgramsScreen() {
                         {assignmentSummary.overdue > 0 && <Text style={styles.overdueNotice}>{assignmentSummary.overdue} programmi oltre la data prevista</Text>}
                     </View>
                 )}
-                <TrainingSessionsCalendar assignments={assignmentsQuery.data || []} mode="trainer" />
+                <TrainingSessionsCalendar assignments={assignmentsQuery.data || []} mode="trainer" loading={assignmentsQuery.isLoading} />
 
                 {programsQuery.isLoading ? (
                     <ActivityIndicator color={colors.primary} size="large" style={styles.loader} />
