@@ -65,7 +65,7 @@ export default function JournalHomeScreen({ navigation }: any) {
         } else if (templateItem?.dataType === 'NUMBER') {
             value = answer.numberValue?.toString() || '-'
         } else if (templateItem?.dataType === 'DATE') {
-            value = answer.dateValue || '-'
+            value = answer.dateValue ? new Date(`${answer.dateValue}T12:00:00`).toLocaleDateString('it-IT', { day: '2-digit', month: 'long', year: 'numeric' }) : '-'
         } else {
             value = answer.textValue || '-'
         }
