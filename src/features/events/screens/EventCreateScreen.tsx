@@ -179,7 +179,7 @@ export default function EventCreateScreen({ route, navigation }: any) {
             if (isEdit) {
                 await updateMutation.mutateAsync(payload)
                 showSuccess('Salvato!', 'Evento aggiornato con successo.')
-                navigation.goBack()
+                setTimeout(() => navigation.goBack(), 800)
             } else {
                 const created = await createMutation.mutateAsync(payload)
                 navigation.replace('EventDetail', { id: created.id })
