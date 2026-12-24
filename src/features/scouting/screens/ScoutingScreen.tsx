@@ -31,12 +31,12 @@ export default function ScoutingScreen() {
   }, [])
 
   const loadInitialData = async () => {
-    // Load top ranked athletes as default
     try {
       setLoading(true)
       setLoadError(false)
-      const rankingData = await getGlobalRanking()
-      setResults(rankingData.slice(0, 20))
+      const publicPlayers = await searchPlayers({ limit: 30 })
+      setResults(publicPlayers)
+      setSelectedAthlete(null)
     } catch (error) {
       setLoadError(true)
     } finally {
