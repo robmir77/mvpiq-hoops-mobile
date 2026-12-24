@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from 'react'
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, ActivityIndicator, RefreshControl, Linking, Alert } from 'react-native'
+import { View, Text, Image, StyleSheet, FlatList, TouchableOpacity, TextInput, ActivityIndicator, RefreshControl, Linking, Alert } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AuthContext } from '@/features/auth/context/AuthContext'
