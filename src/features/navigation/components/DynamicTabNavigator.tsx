@@ -141,6 +141,7 @@ const MORE_GROUPS: Record<string, Array<{ title: string; ids: string[] }>> = {
     ],
     TRAINER: [
         { title: 'Gestione squadra', ids: ['organizations_teams', 'trainer_clients'] },
+        { title: 'Scouting', ids: ['scout_search'] },
         { title: 'Programmazione', ids: ['trainer_programs', 'trainer_exercises', 'trainer_ai'] },
         { title: 'Comunicazioni', ids: ['notifications', 'messages'] },
         { title: 'Account', ids: ['profile', 'settings'] },
@@ -265,7 +266,7 @@ const ROLE_SECTION_ORDER: Record<string, string[]> = {
     ],
     TRAINER: [
         'trainer_clients', 'trainer_programs', 'organizations_teams',
-        'trainer_exercises', 'trainer_ai', 'notifications', 'messages',
+        'trainer_exercises', 'trainer_ai', 'scout_search', 'notifications', 'messages',
         'player_stats', 'profile', 'settings',
     ],
     SCOUT: [
