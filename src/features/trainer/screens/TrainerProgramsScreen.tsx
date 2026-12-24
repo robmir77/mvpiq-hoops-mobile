@@ -133,18 +133,34 @@ export default function TrainerProgramsScreen() {
     const saveMutation = useMutation({
         mutationFn: async () => {
             const cleanTitle = title.trim()
+            const durationValue = Number(duration)
             if (!cleanTitle) throw new Error('Inserisci il titolo del programma.')
+            if (!Number.isInteger(durationValue) || durationValue < 1 || durationValue > 1440) {
+                throw new Error('La durata stimata deve essere compresa tra 1 e 1440 minuti.')
+            }
+            if (weeks.length < 1 || weeks.length > 12) throw new Error('Un programma deve contenere da 1 a 12 settimane.')
             const normalizedWeeks = weeks.map((weekDays, weekIndex) => {
+                if (weekDays.length < 1 || weekDays.length > 14) throw new Error(`La settimana ${weekIndex + 1} deve contenere da 1 a 14 sessioni.`)
                 const normalizedDays = weekDays.map((day, dayIndex) => {
-                const exercises = day.exercises
-                    .filter(exercise => exercise.name.trim())
-                    .map(exercise => ({
-                        name: exercise.name.trim(),
-                        durationMinutes: Math.max(1, Number(exercise.durationMinutes) || 1),
-                        repetitions: exercise.repetitions.trim() ? Math.max(1, Number(exercise.repetitions) || 1) : null,
-                        notes: exercise.notes.trim() || null,
-                    }))
-                if (!exercises.length) throw new Error(`Aggiungi almeno un esercizio alla ${day.title || `sessione ${dayIndex + 1}`}.`)
+                    const exercises = day.exercises
+                        .filter(exercise => exercise.name.trim())
+                        .map(exercise => {
+                            const exerciseDuration = Number(exercise.durationMinutes)
+                            const repetitions = exercise.repetitions.trim() ? Number(exercise.repetitions) : null
+                            if (!Number.isInteger(exerciseDuration) || exerciseDuration < 1 || exerciseDuration > 1440) {
+                                throw new Error(`Durata non valida per "${exercise.name.trim()}": usa un valore tra 1 e 1440 minuti.`)
+                            }
+                            if (repetitions !== null && (!Number.isInteger(repetitions) || repetitions < 1 || repetitions > 10000)) {
+                                throw new Error(`Ripetizioni non valide per "${exercise.name.trim()}": usa un valore tra 1 e 10000.`)
+                            }
+                            return {
+                                name: exercise.name.trim(),
+                                durationMinutes: exerciseDuration,
+                                repetitions,
+                                notes: exercise.notes.trim() || null,
+                            }
+                        })
+                    if (!exercises.length) throw new Error(`Aggiungi almeno un esercizio alla ${day.title || `sessione ${dayIndex + 1}`}.`)
                     return { day: dayIndex + 1, title: day.title.trim() || `Sessione ${dayIndex + 1}`, exercises }
                 })
                 return { week: weekIndex + 1, days: normalizedDays }
@@ -154,7 +170,7 @@ export default function TrainerProgramsScreen() {
                 description: description.trim(),
                 programJson: { weeks: normalizedWeeks },
                 isPublic,
-                estimatedDurationMinutes: Math.min(1440, Math.max(1, Number(duration) || 60)),
+                estimatedDurationMinutes: durationValue,
                 difficulty,
                 tags: tagsText.split(',').map(tag => tag.trim()).filter(Boolean).slice(0, 20),
             }
