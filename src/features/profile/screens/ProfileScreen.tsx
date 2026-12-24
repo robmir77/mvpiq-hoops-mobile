@@ -74,8 +74,11 @@ export default function ProfileScreen() {
 
     if (isError || !data) {
         return (
-            <View style={styles.center}>
+            <View style={styles.center} accessibilityRole="alert">
                 <Text style={{ color: 'white' }}>Errore caricamento profilo</Text>
+                <TouchableOpacity onPress={() => { void refetch() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare il profilo" style={styles.editButton}>
+                    <Text style={styles.editButtonText}>Riprova</Text>
+                </TouchableOpacity>
             </View>
         )
     }
@@ -96,7 +99,7 @@ export default function ProfileScreen() {
                     style={styles.avatar}
                 />
 
-                <Text style={styles.name}>{data?.displayName || data?.username || 'Profilo'}</Text>
+                <Text accessibilityRole="header" style={styles.name}>{data?.displayName || data?.username || 'Profilo'}</Text>
 
                 <Text style={styles.position}>
                     {data.mainPositionLabel
@@ -157,6 +160,13 @@ export default function ProfileScreen() {
                 <Text style={styles.sectionTitle}>Squadre e numeri di maglia</Text>
                 {teamsQuery.isLoading ? (
                     <ActivityIndicator color={colors.primary} />
+                ) : teamsQuery.isError ? (
+                    <View>
+                        <Text style={styles.teamEmpty}>Impossibile caricare le squadre.</Text>
+                        <TouchableOpacity onPress={() => { void teamsQuery.refetch() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare le squadre">
+                            <Text style={styles.teamEmpty}>Riprova</Text>
+                        </TouchableOpacity>
+                    </View>
                 ) : (teamsQuery.data ?? []).length === 0 ? (
                     <Text style={styles.teamEmpty}>Non hai ancora una squadra associata al tuo profilo.</Text>
                 ) : (
