@@ -38,7 +38,14 @@ function EventCard({ event, onPress }: { event: Event; onPress: () => void }) {
     const timeLabel = date.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
 
     return (
-        <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.75}>
+        <TouchableOpacity
+            style={styles.card}
+            onPress={onPress}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel={`${event.title}. ${TYPE_LABELS[event.type as TypeFilter] ?? event.type}. ${dateLabel} alle ${timeLabel}. ${event.participantCount} partecipanti. Stato ${event.status}.`}
+            accessibilityHint="Apre il dettaglio dell'evento."
+        >
             <View style={styles.cardHeader}>
                 <View style={styles.typeBadge}>
                     <Text style={styles.typeBadgeText}>{TYPE_LABELS[event.type as TypeFilter] ?? event.type}</Text>
@@ -117,6 +124,9 @@ export default function EventsHomeScreen({ navigation }: any) {
                         key={tab}
                         style={[styles.tab, activeTab === tab && styles.tabActive]}
                         onPress={() => setActiveTab(tab)}
+                        accessibilityRole="button"
+                        accessibilityLabel={tab === 'upcoming' ? 'Prossimi eventi' : 'I miei eventi'}
+                        accessibilityState={{ selected: activeTab === tab }}
                     >
                         <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
                             {tab === 'upcoming' ? 'Prossimi' : 'I miei'}
@@ -133,6 +143,9 @@ export default function EventsHomeScreen({ navigation }: any) {
                             key={t}
                             style={[styles.typeChip, typeFilter === t && styles.typeChipActive]}
                             onPress={() => setTypeFilter(t)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Filtra eventi: ${TYPE_LABELS[t]}`}
+                            accessibilityState={{ selected: typeFilter === t }}
                         >
                             <Text style={[styles.typeChipText, typeFilter === t && styles.typeChipTextActive]}>
                                 {TYPE_LABELS[t]}
