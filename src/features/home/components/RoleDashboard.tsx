@@ -212,7 +212,7 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, un
                     </View>
                 ) : (
                     <View style={styles.emptyCard}>
-                        <Text style={styles.emptyTitle}>{hasEditorialTools ? 'Area disponibile' : 'Stiamo preparando quest’area'}</Text>
+                        <Text style={styles.emptyTitle}>{role === UserRole.GUEST ? 'Scopri la community' : 'Nessuna funzione disponibile'}</Text>
                         <Text style={styles.emptyText}>{emptyMessage}</Text>
                     </View>
                 )}
