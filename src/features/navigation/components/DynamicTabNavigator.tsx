@@ -147,13 +147,31 @@ const MoreTabScreen: React.FC<MoreTabProps> = ({ sections, previousTab }) => {
         return unsubscribe
     }, [navigation, previousTab])
 
+    const groups = MORE_GROUPS[role.toUpperCase()] ?? []
+    const assigned = new Set<string>()
+    const groupedSections = groups.map(group => ({
+        title: group.title,
+        items: group.ids
+            .map(id => sections.find(section => section.id === id))
+            .filter((section): section is NavigationSection => {
+                if (!section || assigned.has(section.id)) return false
+                assigned.add(section.id)
+                return true
+            }),
+    })).filter(group => group.items.length > 0)
+    const remaining = sections.filter(section => !assigned.has(section.id))
+    if (remaining.length) groupedSections.push({ title: 'Altre funzioni', items: remaining })
+
     return (
         <View style={{ flex: 1, backgroundColor: colors.background, padding: 20 }}>
             <Text style={{ fontSize: 22, fontWeight: '700', color: colors.textPrimary, marginBottom: 16 }}>
-                Altre sezioni
+                Menu · {role === 'anonymous' ? 'Account' : role.charAt(0) + role.slice(1).toLowerCase()}
             </Text>
             <ScrollView showsVerticalScrollIndicator={false}>
-                {sections.map((section) => (
+                {groupedSections.map(group => (
+                    <View key={group.title} style={{ marginBottom: 18 }}>
+                        <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '800', letterSpacing: 1, marginBottom: 9, textTransform: 'uppercase' }}>{group.title}</Text>
+                        {group.items.map((section) => (
                     <TouchableOpacity
                         key={section.id}
                         style={{
@@ -184,6 +202,8 @@ const MoreTabScreen: React.FC<MoreTabProps> = ({ sections, previousTab }) => {
                         </View>
                         <Text style={{ fontSize: 18, color: colors.primary }}>›</Text>
                     </TouchableOpacity>
+                        ))}
+                    </View>
                 ))}
             </ScrollView>
         </View>
@@ -192,7 +212,7 @@ const MoreTabScreen: React.FC<MoreTabProps> = ({ sections, previousTab }) => {
 
 // ─── Navigator principale ─────────────────────────────────────
 const Tab = createBottomTabNavigator()
-const MAX_VISIBLE_TABS = 5
+const MAX_VISIBLE_TABS = 4
 
 // Priorità di navigazione per profilo: i permessi arrivano sempre dal backend;
 // questa mappa cambia soltanto la gerarchia e la posizione delle voci.
@@ -255,7 +275,7 @@ export const DynamicTabNavigator: React.FC = () => {
     // in coda secondo l'ordinamento configurato dal backend.
     const roleOrder = ROLE_SECTION_ORDER[String(activeRole).toUpperCase()] ?? []
     const rolePriority = new Map(roleOrder.map((id, index) => [id, index]))
-    const roleSections = accessibleSections
+    const sortedRoleSections = accessibleSections
         .filter((s: NavigationSection) =>
             s.id !== 'home' &&
             !!SCREEN_MAP[s.id] &&
@@ -267,6 +287,16 @@ export const DynamicTabNavigator: React.FC = () => {
             if (aPriority !== bPriority) return aPriority - bPriority
             return a.sortOrder - b.sortOrder
         })
+
+    // Evita doppie voci che puntano alla stessa schermata (es. ranking/ranking scout
+    // o profilo generico/profilo atleta), mantenendo la prima voce prioritaria.
+    const seenScreens = new Set<React.ComponentType<any>>()
+    const roleSections = sortedRoleSections.filter(section => {
+        const screen = SCREEN_MAP[section.id]
+        if (seenScreens.has(screen)) return false
+        seenScreens.add(screen)
+        return true
+    })
 
     const allTabs: NavigationSection[] = [HOME_SECTION, ...roleSections]
 
@@ -348,6 +378,7 @@ export const DynamicTabNavigator: React.FC = () => {
                         <MoreTabScreen
                             sections={hiddenTabs}
                             previousTab={previousTab}
+                            role={String(activeRole)}
                         />
                     )}
                 </Tab.Screen>
