@@ -180,6 +180,21 @@ export default function TrainerProgramsScreen() {
     }
 
     const formatDateOnly = (value: Date) => value.toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' })
+    const assignmentSummary = useMemo(() => {
+        const assignments = assignmentsQuery.data || []
+        const now = new Date()
+        return {
+            total: assignments.filter(item => item.status !== 'CANCELLED').length,
+            assigned: assignments.filter(item => item.status === 'ASSIGNED').length,
+            inProgress: assignments.filter(item => item.status === 'IN_PROGRESS').length,
+            completed: assignments.filter(item => item.status === 'COMPLETED').length,
+            overdue: assignments.filter(item =>
+                ['ASSIGNED', 'IN_PROGRESS'].includes(item.status)
+                && item.targetEndAt
+                && new Date(item.targetEndAt).getTime() < now.getTime()
+            ).length,
+        }
+    }, [assignmentsQuery.data])
 
     const openCreate = () => {
         setEditingProgram(null)
@@ -226,7 +241,7 @@ export default function TrainerProgramsScreen() {
         <View style={styles.container}>
             <ScrollView
                 contentContainerStyle={styles.content}
-                refreshControl={<RefreshControl refreshing={programsQuery.isFetching} onRefresh={() => void programsQuery.refetch()} tintColor={colors.primary} />}
+                refreshControl={<RefreshControl refreshing={programsQuery.isFetching || assignmentsQuery.isFetching || athletesQuery.isFetching} onRefresh={() => { void Promise.all([programsQuery.refetch(), assignmentsQuery.refetch(), athletesQuery.refetch()]) }} tintColor={colors.primary} />}
             >
                 <View style={styles.header}>
                     <View style={styles.headerCopy}>
@@ -238,6 +253,26 @@ export default function TrainerProgramsScreen() {
                     </TouchableOpacity>
                 </View>
 
+                {assignmentsQuery.isError ? (
+                    <View style={styles.stateCard}>
+                        <Text style={styles.stateTitle}>Assegnazioni non disponibili</Text>
+                        <Text style={styles.stateText}>Non è stato possibile aggiornare il riepilogo degli atleti e dei programmi assegnati.</Text>
+                        <TouchableOpacity onPress={() => void assignmentsQuery.refetch()}><Text style={styles.linkText}>Riprova</Text></TouchableOpacity>
+                    </View>
+                ) : (
+                    <View style={styles.assignmentOverview}>
+                        <View style={styles.overviewHeader}>
+                            <Text style={styles.overviewTitle}>Riepilogo atleti</Text>
+                            <Text style={styles.overviewTotal}>{assignmentSummary.total} attivi</Text>
+                        </View>
+                        <View style={styles.overviewGrid}>
+                            <View style={styles.overviewItem}><Text style={styles.overviewValue}>{assignmentSummary.assigned}</Text><Text style={styles.overviewLabel}>Assegnati</Text></View>
+                            <View style={styles.overviewItem}><Text style={styles.overviewValue}>{assignmentSummary.inProgress}</Text><Text style={styles.overviewLabel}>In corso</Text></View>
+                            <View style={styles.overviewItem}><Text style={styles.overviewValue}>{assignmentSummary.completed}</Text><Text style={styles.overviewLabel}>Completati</Text></View>
+                        </View>
+                        {assignmentSummary.overdue > 0 && <Text style={styles.overdueNotice}>{assignmentSummary.overdue} programmi oltre la data prevista</Text>}
+                    </View>
+                )}
                 <TrainingSessionsCalendar assignments={assignmentsQuery.data || []} mode="trainer" />
 
                 {programsQuery.isLoading ? (
@@ -455,6 +490,15 @@ export default function TrainerProgramsScreen() {
 }
 
 const styles = StyleSheet.create({
+    assignmentOverview: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 14, padding: 14, marginBottom: 14 },
+    overviewHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+    overviewTitle: { color: colors.textPrimary, fontSize: 14, fontWeight: '800' },
+    overviewTotal: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
+    overviewGrid: { flexDirection: 'row', gap: 8 },
+    overviewItem: { flex: 1, backgroundColor: colors.surface, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
+    overviewValue: { color: colors.primary, fontSize: 20, fontWeight: '900' },
+    overviewLabel: { color: colors.textSecondary, fontSize: 10, marginTop: 3 },
+    overdueNotice: { color: colors.warning, fontSize: 11, fontWeight: '700', marginTop: 10 },
     container: { flex: 1, backgroundColor: colors.background },
     content: { padding: 20, paddingBottom: 36 },
     header: { flexDirection: 'row', alignItems: 'center', marginBottom: 22, gap: 12 },
