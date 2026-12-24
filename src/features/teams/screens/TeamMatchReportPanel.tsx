@@ -152,7 +152,14 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
             </TouchableOpacity>
             {expanded===match.id ? <View>
                 {query.isLoading ? <ActivityIndicator color={colors.primary}/> : null}
-                {query.isError ? <Text style={styles.error}>Referto non disponibile o accesso non consentito.</Text> : null}
+                {query.isError ? (
+                    <View>
+                        <Text style={styles.error}>Non è stato possibile caricare il referto. Verifica la connessione o i permessi.</Text>
+                        <TouchableOpacity style={styles.secondary} onPress={() => query.refetch()} disabled={query.isFetching}>
+                            <Text style={styles.buttonText}>{query.isFetching ? 'Caricamento…' : 'Riprova'}</Text>
+                        </TouchableOpacity>
+                    </View>
+                ) : null}
                 {report ? <>
                     <Text style={styles.status}>Stato: {report.status==='NOT_CREATED'?'Da compilare':report.status==='DRAFT'?'Bozza':report.status==='SUBMITTED'?'Inviato':'Confermato'}</Text>
                     {editable ? <>
