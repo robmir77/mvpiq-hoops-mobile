@@ -185,7 +185,16 @@ export default function JournalHomeScreen({ navigation }: any) {
                 </View>
             ) : error ? (
                 <View style={styles.errorContainer}>
-                    <Text style={styles.errorText}>Errore nel caricamento</Text>
+                    <Text style={styles.errorText}>Errore nel caricamento del Journal.</Text>
+                    <TouchableOpacity
+                        style={styles.filterButton}
+                        onPress={onRefresh}
+                        disabled={refreshing}
+                        accessibilityRole="button"
+                        accessibilityLabel="Riprova caricamento Journal"
+                    >
+                        <Text style={styles.filterButtonText}>{refreshing ? 'Caricamento…' : 'Riprova'}</Text>
+                    </TouchableOpacity>
                 </View>
             ) : (
                 <FlatList
