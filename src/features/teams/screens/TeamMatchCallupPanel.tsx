@@ -154,7 +154,14 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
                         {expanded ? (
                             <View style={styles.body}>
                                 {callupQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
-                                {callupQuery.isError ? <Text style={styles.error}>Non è stato possibile caricare la convocazione.</Text> : null}
+                                {callupQuery.isError ? (
+                                    <View>
+                                        <Text style={styles.error}>Non è stato possibile caricare la convocazione.</Text>
+                                        <TouchableOpacity style={styles.secondary} onPress={() => callupQuery.refetch()} disabled={callupQuery.isFetching} accessibilityRole="button" accessibilityLabel="Riprova caricamento convocazione">
+                                            <Text style={styles.secondaryText}>{callupQuery.isFetching ? 'Caricamento…' : 'Riprova'}</Text>
+                                        </TouchableOpacity>
+                                    </View>
+                                ) : null}
                                 {callup && callup.status === 'NOT_CREATED' && canManage ? (
                                     <>
                                         <Text style={styles.meta}>Nessuna convocazione. Crea una bozza per iniziare.</Text>
@@ -218,6 +225,15 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
                                             <View style={styles.history}>
                                                 <Text style={styles.label}>Storico modifiche</Text>
                                                 {historyQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+                                                {historyQuery.isError ? (
+                                                    <View>
+                                                        <Text style={styles.error}>Storico modifiche non disponibile.</Text>
+                                                        <TouchableOpacity style={styles.secondary} onPress={() => historyQuery.refetch()} disabled={historyQuery.isFetching} accessibilityRole="button" accessibilityLabel="Riprova caricamento storico convocazione">
+                                                            <Text style={styles.secondaryText}>{historyQuery.isFetching ? 'Caricamento…' : 'Riprova'}</Text>
+                                                        </TouchableOpacity>
+                                                    </View>
+                                                ) : null}
+                                                {historyQuery.isSuccess && historyQuery.data?.length === 0 ? <Text style={styles.meta}>Nessuna modifica registrata.</Text> : null}
                                                 {(historyQuery.data || []).map(event => (
                                                     <Text key={event.id} style={styles.meta}>{new Date(event.createdAt).toLocaleString('it-IT')} · {event.eventType.replaceAll('_', ' ')}{event.actorName ? ' · ' + event.actorName : ''}</Text>
                                                 ))}
@@ -245,6 +261,15 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
                                             <View style={styles.history}>
                                                 <Text style={styles.label}>Storico modifiche</Text>
                                                 {historyQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+                                                {historyQuery.isError ? (
+                                                    <View>
+                                                        <Text style={styles.error}>Storico modifiche non disponibile.</Text>
+                                                        <TouchableOpacity style={styles.secondary} onPress={() => historyQuery.refetch()} disabled={historyQuery.isFetching} accessibilityRole="button" accessibilityLabel="Riprova caricamento storico convocazione">
+                                                            <Text style={styles.secondaryText}>{historyQuery.isFetching ? 'Caricamento…' : 'Riprova'}</Text>
+                                                        </TouchableOpacity>
+                                                    </View>
+                                                ) : null}
+                                                {historyQuery.isSuccess && historyQuery.data?.length === 0 ? <Text style={styles.meta}>Nessuna modifica registrata.</Text> : null}
                                                 {(historyQuery.data || []).map(event => (
                                                     <Text key={event.id} style={styles.meta}>{new Date(event.createdAt).toLocaleString('it-IT')} · {event.eventType.replace(/_/g, ' ')}{event.actorName ? ' · ' + event.actorName : ''}</Text>
                                                 ))}
