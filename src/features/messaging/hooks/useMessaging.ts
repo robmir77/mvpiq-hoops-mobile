@@ -30,7 +30,10 @@ export const useMessaging = () => {
 
     useEffect(() => {
         if (auth?.user?.id) {
-            loadConversations()
+            void loadConversations()
+        } else {
+            setConversations([])
+            setLoading(false)
         }
     }, [auth?.user?.id])
 
@@ -83,6 +86,9 @@ export const useMessaging = () => {
     const loadConversationById = async (conversationId: string) => {
         setConversationLoading(true)
         setConversationError(false)
+        setCurrentConversation(null)
+        setMessages([])
+        setMessagesError(false)
         try {
             const loaded = await getConversation(conversationId)
             let conv = loaded
@@ -111,18 +117,7 @@ export const useMessaging = () => {
     }
 
     const selectConversation = async (conversation: Conversation) => {
-        // Assicura che i partecipanti siano caricati
-        let conv = conversation
-        if (!conv.participants) {
-            try {
-                const parts: ConversationParticipant[] = await getConversationParticipants(conv.id)
-                conv = { ...conv, participants: parts }
-            } catch {
-                // procedi senza partecipanti
-            }
-        }
-
-        await loadConversationById(conv.id)
+        await loadConversationById(conversation.id)
     }
 
     const sendNewMessage = async (conversationId: string, payload: SendMessagePayload) => {
