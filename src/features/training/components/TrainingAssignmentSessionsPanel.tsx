@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useState } from 'react'
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { Picker } from '@react-native-picker/picker'
@@ -9,6 +9,7 @@ import {
   TrainingAssignmentSession,
   getTrainingAssignmentSessions,
   createTrainingAssignmentSession,
+  updateTrainingAssignmentSession,
   startTrainingAssignmentSession,
   completeTrainingAssignmentSession,
   cancelTrainingAssignmentSession,
@@ -31,6 +32,7 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
   const { alert, showError, showSuccess } = useCustomAlert()
   const [plannerVisible, setPlannerVisible] = useState(false)
   const [completionSession, setCompletionSession] = useState<TrainingAssignmentSession | null>(null)
+  const [editingSession, setEditingSession] = useState<TrainingAssignmentSession | null>(null)
   const [title, setTitle] = useState('')
   const [weekNumber, setWeekNumber] = useState('1')
   const [sessionNumber, setSessionNumber] = useState('1')
@@ -50,6 +52,20 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
     staleTime: 20_000,
   })
 
+  const openEdit = (session: TrainingAssignmentSession) => {
+    const scheduled = new Date(session.scheduledAt)
+    setEditingSession(session)
+    setTitle(session.title)
+    setWeekNumber(String(session.weekNumber))
+    setSessionNumber(String(session.sessionNumber))
+    setScheduledDate(scheduled)
+    setHour(scheduled.getHours())
+    setMinute(scheduled.getMinutes())
+    setPlannedDuration(String(session.plannedDurationMinutes || 60))
+    setTrainerNotes(session.trainerNotes || '')
+    setPlannerVisible(true)
+  }
+
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ['training-assignment-sessions', assignmentId] })
     await queryClient.invalidateQueries({ queryKey: ['my-training-program-assignments'] })
@@ -63,7 +79,7 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
       const scheduled = new Date(scheduledDate.getFullYear(), scheduledDate.getMonth(), scheduledDate.getDate(), hour, minute, 0)
       if (!title.trim()) throw new Error('Inserisci il nome della sessione.')
       if (scheduled.getTime() < Date.now() - 60_000) throw new Error('Scegli una data e un orario futuri.')
-      return createTrainingAssignmentSession(assignmentId, {
+      const input = {
         weekNumber: week,
         sessionNumber: session,
         title: title.trim(),
@@ -71,14 +87,17 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
         plannedDurationMinutes: Math.max(1, Number(plannedDuration) || 60),
         exercises: programExercises(programJson, week, session),
         trainerNotes: trainerNotes.trim() || null,
-      })
+      }
+      return editingSession ? updateTrainingAssignmentSession(assignmentId, editingSession.id, input) : createTrainingAssignmentSession(assignmentId, input)
     },
     onSuccess: async () => {
       await refresh()
       setPlannerVisible(false)
+      const wasEditing = Boolean(editingSession)
+      setEditingSession(null)
       setTitle('')
       setTrainerNotes('')
-      showSuccess('Sessione pianificata', 'La sessione è stata aggiunta al calendario dell’atleta.')
+      showSuccess(wasEditing ? 'Sessione aggiornata' : 'Sessione pianificata', wasEditing ? 'Le modifiche sono state salvate.' : 'La sessione è stata aggiunta al calendario dell’atleta.')
     },
     onError: (error: any) => showError('Pianificazione non riuscita', error?.message || 'Riprova.'),
   })
@@ -143,14 +162,14 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
             {session.status === 'COMPLETED' && <Text style={styles.muted}>Consuntivo: {session.actualDurationMinutes || '—'} min · Sforzo {session.perceivedEffort || '—'}/10</Text>}
             {mode === 'athlete' && session.status === 'PLANNED' && <TouchableOpacity style={styles.actionButton} disabled={busy} onPress={() => startMutation.mutate(session.id)}><Text style={styles.actionText}>Avvia sessione</Text></TouchableOpacity>}
             {mode === 'athlete' && session.status === 'IN_PROGRESS' && <TouchableOpacity style={styles.actionButton} disabled={busy} onPress={() => { setCompletionSession(session); setActualDuration(String(session.plannedDurationMinutes || 60)); setEffort(5) }}><Text style={styles.actionText}>Completa e registra consuntivo</Text></TouchableOpacity>}
-            {mode === 'trainer' && session.status === 'PLANNED' && <TouchableOpacity style={styles.cancelButton} disabled={busy} onPress={() => cancelMutation.mutate(session.id)}><Text style={styles.cancelText}>Annulla sessione</Text></TouchableOpacity>}
+            {mode === 'trainer' && session.status === 'PLANNED' && <View style={styles.trainerActions}><TouchableOpacity style={styles.editButton} disabled={busy} onPress={() => openEdit(session)}><Text style={styles.editText}>Modifica</Text></TouchableOpacity><TouchableOpacity style={styles.cancelButton} disabled={busy} onPress={() => cancelMutation.mutate(session.id)}><Text style={styles.cancelText}>Annulla</Text></TouchableOpacity></View>}
           </View>
         ))
       }
 
       <Modal visible={plannerVisible} transparent animationType="slide" onRequestClose={() => setPlannerVisible(false)}>
         <View style={styles.overlay}><View style={styles.modal}>
-          <Text style={styles.modalTitle}>Pianifica sessione</Text>
+          <Text style={styles.modalTitle}>{editingSession ? 'Modifica sessione' : 'Pianifica sessione'}</Text>
           <Text style={styles.label}>Titolo</Text>
           <TextInput value={title} onChangeText={setTitle} style={styles.input} placeholder="Es. Tiro e finalizzazione" placeholderTextColor={colors.textMuted} maxLength={200} />
           <View style={styles.twoCols}>
@@ -171,7 +190,7 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
           <TextInput value={trainerNotes} onChangeText={setTrainerNotes} style={[styles.input, styles.multiline]} multiline maxLength={2000} placeholder="Note facoltative" placeholderTextColor={colors.textMuted} />
           <View style={styles.modalActions}>
             <TouchableOpacity style={styles.secondaryButton} onPress={() => setPlannerVisible(false)}><Text style={styles.secondaryText}>Chiudi</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.actionButton} disabled={busy} onPress={() => createMutation.mutate()}>{createMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.actionText}>Salva sessione</Text>}</TouchableOpacity>
+            <TouchableOpacity style={styles.actionButton} disabled={busy} onPress={() => createMutation.mutate()}>{createMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.actionText}>{editingSession ? 'Salva modifiche' : 'Salva sessione'}</Text>}</TouchableOpacity>
           </View>
         </View></View>
       </Modal>
@@ -211,6 +230,9 @@ const styles = StyleSheet.create({
   note: { color: colors.textSecondary, fontSize: 11, marginTop: 7, fontStyle: 'italic' },
   actionButton: { backgroundColor: colors.primary, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', marginTop: 10, flex: 1 },
   actionText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  trainerActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  editButton: { borderWidth: 1, borderColor: colors.primary, borderRadius: 9, padding: 9, marginTop: 8, alignItems: 'center', flex: 1 },
+  editText: { color: colors.primary, fontWeight: '700', fontSize: 11 },
   cancelButton: { borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 9, padding: 9, marginTop: 8, alignItems: 'center' },
   cancelText: { color: colors.textSecondary, fontWeight: '700', fontSize: 11 },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', padding: 16 },

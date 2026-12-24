@@ -114,6 +114,15 @@ export const createTrainingAssignmentSession = async (
   return response.data
 }
 
+export const updateTrainingAssignmentSession = async (
+  assignmentId: string,
+  sessionId: string,
+  input: { weekNumber?: number; sessionNumber?: number; title?: string; scheduledAt?: string; plannedDurationMinutes?: number; exercises?: any[]; trainerNotes?: string | null }
+): Promise<TrainingAssignmentSession> => {
+  const response = await apiClient.put(`/training/assignments/${assignmentId}/sessions/${sessionId}`, input)
+  return response.data
+}
+
 export const startTrainingAssignmentSession = async (assignmentId: string, sessionId: string): Promise<TrainingAssignmentSession> => {
   const response = await apiClient.post(`/training/assignments/${assignmentId}/sessions/${sessionId}/start`)
   return response.data
