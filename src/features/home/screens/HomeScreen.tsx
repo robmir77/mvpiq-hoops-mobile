@@ -18,7 +18,7 @@ import { Goal } from '@/features/goals/types/goals.types'
 import { useNavigationSections } from '@/features/navigation/hooks/useNavigationSections'
 import { RoleDashboard, RoleQuickActions, RoleScheduleWidget, summarizeCallups } from '@/features/home/components/RoleDashboard'
 import { useUnreadNotificationsCount } from '@/features/notifications/hooks/useNotifications'
-import { getMyTeams, getTeamMatches, getTeamMatchCallup } from '@/features/teams/api/organizationTeams.api'
+import { getMyTeams, getMyOrganizations, getOrganizationTeams, getTeamMatches, getTeamMatchCallup } from '@/features/teams/api/organizationTeams.api'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 const percent = (goal: Goal) => Math.max(0, Math.min(100, Number(goal.progressPercentage || 0)))
@@ -43,6 +43,7 @@ export default function HomeScreen() {
     const user = auth?.user
     const isAdmin = auth?.activeRole === UserRole.ADMIN
     const isPlayer = auth?.activeRole === UserRole.PLAYER
+    const isTrainer = auth?.activeRole === UserRole.TRAINER
     const { accessibleSections, isLoading: navigationLoading } = useNavigationSections()
     const canReadNotifications = accessibleSections.some(section => section.id === 'notifications' || section.id === 'admin_notifications')
     const { data: unreadNotifications } = useUnreadNotificationsCount(canReadNotifications ? user?.id : undefined)
@@ -61,7 +62,31 @@ export default function HomeScreen() {
         staleTime: 60_000,
         retry: 1,
     })
-    const dashboardTeams = myTeamsQuery.data ?? []
+    const organizationsQuery = useQuery({
+        queryKey: ['dashboard-organizations', 'mine', user?.id, auth?.activeRole],
+        queryFn: getMyOrganizations,
+        enabled: hasTeamCalendar && isTrainer && !!user?.id,
+        staleTime: 60_000,
+        retry: 1,
+    })
+    const managedOrganizations = (organizationsQuery.data ?? []).filter(organization => organization.membershipRole === 'OWNER' || organization.membershipRole === 'ADMIN')
+    const organizationTeamQueries = useQueries({
+        queries: managedOrganizations.map(organization => ({
+            queryKey: ['dashboard-organization-teams', user?.id, auth?.activeRole, organization.id],
+            queryFn: () => getOrganizationTeams(organization.id),
+            enabled: hasTeamCalendar,
+            staleTime: 60_000,
+            retry: 1,
+        })),
+    })
+    const organizationTeams = organizationTeamQueries.flatMap(query => query.data ?? [])
+    const teamMap = new Map(organizationTeams.map(team => [team.id, team]))
+    ;(myTeamsQuery.data ?? []).forEach(team => teamMap.set(team.id, team))
+    const dashboardTeams = Array.from(teamMap.values())
+    const trainerManagedTeamIds = new Set([
+        ...organizationTeams.map(team => team.id),
+        ...dashboardTeams.filter(team => team.membershipRole === 'TRAINER').map(team => team.id),
+    ])
     const matchQueries = useQueries({
         queries: dashboardTeams.map(team => ({
             queryKey: ['dashboard-team-matches', user?.id, auth?.activeRole, team.id, scheduleWindow.key],
@@ -77,9 +102,9 @@ export default function HomeScreen() {
             .filter(match => (match.status === 'SCHEDULED' || match.status === 'CONFIRMED') && new Date(match.startsAt).getTime() >= now)
             .map(match => ({ ...match, teamName: dashboardTeams[index]?.name ?? 'Squadra' }))
     ).sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
-    const matchesLoading = hasTeamCalendar && (myTeamsQuery.isLoading || matchQueries.some(query => query.isLoading))
-    const matchesError = hasTeamCalendar && (myTeamsQuery.isError || matchQueries.some(query => query.isError))
-    const callupTargets = upcomingMatches.slice(0, 5)
+    const matchesLoading = hasTeamCalendar && (myTeamsQuery.isLoading || (isTrainer && organizationsQuery.isLoading) || organizationTeamQueries.some(query => query.isLoading) || matchQueries.some(query => query.isLoading))
+    const matchesError = hasTeamCalendar && (myTeamsQuery.isError || (isTrainer && organizationsQuery.isError) || organizationTeamQueries.some(query => query.isError) || matchQueries.some(query => query.isError))
+    const callupTargets = upcomingMatches.filter(match => isPlayer || trainerManagedTeamIds.has(match.teamId)).slice(0, 5)
     const callupQueries = useQueries({
         queries: callupTargets.map(match => ({
             queryKey: ['dashboard-callup', user?.id, auth?.activeRole, match.teamId, match.id],
