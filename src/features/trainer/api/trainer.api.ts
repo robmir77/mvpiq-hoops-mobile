@@ -189,22 +189,19 @@ export const getPublicTrainerProfile = async (trainerId: string): Promise<Public
   return unwrapApiResponse<PublicTrainerProfile>(response.data)
 }
 
-export const followTrainer = async (trainerId: string): Promise<void> => {
-  try {
-    await apiClient.post(`/trainer/follow`, { trainerId })
-  } catch (error) {
-    console.error('Error following trainer:', error)
-    throw error
-  }
+/** Trainer-only social follow of a public player profile. This grants no access to private athlete data. */
+export const followPlayer = async (playerId: string): Promise<void> => {
+  await apiClient.post('/trainer/follow', { playerId })
 }
 
-export const unfollowTrainer = async (trainerId: string): Promise<void> => {
-  try {
-    await apiClient.delete(`/trainer/follow?trainerId=${trainerId}`)
-  } catch (error) {
-    console.error('Error unfollowing trainer:', error)
-    throw error
-  }
+export const unfollowPlayer = async (playerId: string): Promise<void> => {
+  await apiClient.delete('/trainer/follow', { params: { playerId } })
+}
+
+export const isFollowingPlayer = async (playerId: string): Promise<boolean> => {
+  const response = await apiClient.get('/trainer/follow/check', { params: { playerId } })
+  const data = unwrapApiResponse<{ isFollowing: boolean }>(response.data)
+  return data.isFollowing === true
 }
 
 export const enrollInProgram = async (programId: string): Promise<void> => {
