@@ -35,6 +35,7 @@ import ManualWorkoutScreen from '@/features/workouts/screens/ManualWorkoutScreen
 import ScoreboardScreen from '@/features/workouts/screens/ScoreboardScreen'
 import BadgesScreen from '@/features/badges/screens/BadgesScreen'
 import TrainerClientsScreen from '@/features/trainer/screens/TrainerClientsScreen'
+import TrainerProgramsScreen from '@/features/trainer/screens/TrainerProgramsScreen'
 import TrainingScreen from '@/features/training/screens/TrainingScreen'
 import ExercisesScreen from '@/features/exercises/screens/ExercisesScreen'
 import SubscriptionsScreen from '@/features/subscriptions/screens/SubscriptionsScreen'
@@ -75,7 +76,7 @@ const SCREEN_MAP: Record<string, React.ComponentType<any>> = {
     scout_rankings:       RankingScreen,
     ranking:              RankingScreen,
     scout_reports:        ComingSoonScreen,
-    trainer_programs:     TrainingScreen,
+    trainer_programs:     TrainerProgramsScreen,
     trainer_clients:      TrainerClientsScreen,
     trainer_exercises:    ExercisesScreen,
     trainer_ai:           AiTrainingNavigator,
