@@ -9,10 +9,11 @@ import {
   ActivityIndicator,
   Linking,
 } from 'react-native'
-import { getPublicTrainerProfile, searchTrainers, PublicTrainerProfile } from '@/features/trainer/api/trainer.api'
+import { getPublicTrainerProfile, getPublicTrainerPrograms, getMyTrainingProgramInterestRequests, requestTrainingProgramInterest, searchTrainers, PublicTrainerProfile, TrainingProgram, TrainingProgramInterestStatus } from '@/features/trainer/api/trainer.api'
 import { followPlayer, unfollowPlayer, checkFollowStatus } from '@/features/trainerFollow/api/trainerFollow.api'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { UserRole } from '@/features/auth/types/auth.types'
+import { colors } from '@/shared/theme/colors'
 import { getScoutPlayerProfile, searchPlayers, ScoutPublicPlayer } from '../api/scouting.api'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 
@@ -25,11 +26,17 @@ export default function ScoutingScreen() {
   const [selectedTrainer, setSelectedTrainer] = useState<PublicTrainerProfile | null>(null)
   const [profileLoading, setProfileLoading] = useState(false)
   const [searchType, setSearchType] = useState<'athletes' | 'trainers'>('athletes')
-  const { alert, showError } = useCustomAlert()
+  const { alert, showError, showSuccess } = useCustomAlert()
   const auth = useContext(AuthContext)
   const isTrainer = auth?.activeRole === UserRole.TRAINER && !!auth?.user?.id
   const [selectedPlayerFollowed, setSelectedPlayerFollowed] = useState(false)
   const [followPending, setFollowPending] = useState(false)
+  const isPlayer = auth?.activeRole === UserRole.PLAYER && !!auth?.user?.id
+  const [trainerPrograms, setTrainerPrograms] = useState<TrainingProgram[]>([])
+  const [trainerProgramsLoading, setTrainerProgramsLoading] = useState(false)
+  const [trainerProgramsError, setTrainerProgramsError] = useState(false)
+  const [programInterestById, setProgramInterestById] = useState<Record<string, TrainingProgramInterestStatus>>({})
+  const [interestPendingProgramId, setInterestPendingProgramId] = useState<string | null>(null)
 
   useEffect(() => {
     loadInitialData()
@@ -124,13 +131,50 @@ export default function ScoutingScreen() {
 
   const openTrainerProfile = async (trainerId: string) => {
     setProfileLoading(true)
+    setTrainerPrograms([])
+    setTrainerProgramsError(false)
+    setProgramInterestById({})
     try {
       const profile = await getPublicTrainerProfile(trainerId)
       setSelectedTrainer(profile)
+      setTrainerProgramsLoading(true)
+      const programsPromise = getPublicTrainerPrograms(trainerId)
+      const requestsPromise = isPlayer
+        ? getMyTrainingProgramInterestRequests()
+        : Promise.resolve([])
+      const [programsResult, requestsResult] = await Promise.allSettled([programsPromise, requestsPromise])
+      if (programsResult.status === 'fulfilled') {
+        setTrainerPrograms(programsResult.value || [])
+      } else {
+        setTrainerProgramsError(true)
+      }
+      if (requestsResult.status === 'fulfilled') {
+        const statuses: Record<string, TrainingProgramInterestStatus> = {}
+        requestsResult.value
+          .filter(request => request.trainerId === trainerId)
+          .forEach(request => { statuses[request.programId] = request.status })
+        setProgramInterestById(statuses)
+      }
     } catch (error) {
       showError('Profilo non disponibile', 'Il trainer potrebbe aver disattivato la visibilità pubblica.')
+      setSelectedTrainer(null)
     } finally {
+      setTrainerProgramsLoading(false)
       setProfileLoading(false)
+    }
+  }
+
+  const sendProgramInterest = async (program: TrainingProgram) => {
+    if (!isPlayer || interestPendingProgramId) return
+    setInterestPendingProgramId(program.id)
+    try {
+      const request = await requestTrainingProgramInterest(program.id)
+      setProgramInterestById(current => ({ ...current, [program.id]: request.status }))
+      showSuccess('Richiesta inviata', 'Il Trainer riceverà la tua richiesta. Non è ancora un’assegnazione né autorizza l’accesso ai dati privati.')
+    } catch (error: any) {
+      showError('Richiesta non riuscita', error?.message || 'Non è stato possibile inviare la richiesta.')
+    } finally {
+      setInterestPendingProgramId(null)
     }
   }
 
@@ -258,6 +302,51 @@ export default function ScoutingScreen() {
               {!!selectedTrainer.bio?.trim() && <Text style={styles.athleteDetails}>{selectedTrainer.bio.trim()}</Text>}
               {selectedTrainer.isVerified ? <Text style={styles.verifiedText}>✓ Profilo verificato</Text> : null}
               <Text style={styles.publicProfileNote}>Scheda limitata ai dati pubblicati dal trainer.</Text>
+              <Text style={styles.publicProfileTitle}>Programmi pubblici</Text>
+              {trainerProgramsLoading ? <ActivityIndicator size="small" color={colors.primary} /> : null}
+              {trainerProgramsError ? (
+                <View style={styles.programInterestCard}>
+                  <Text style={styles.athleteDetails}>Non è stato possibile caricare i programmi pubblici.</Text>
+                  <TouchableOpacity onPress={() => void openTrainerProfile(selectedTrainer.id)} accessibilityRole="button" accessibilityLabel="Riprova a caricare i programmi pubblici">
+                    <Text style={styles.profileButtonText}>Riprova</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+              {!trainerProgramsLoading && !trainerProgramsError && trainerPrograms.length === 0 ? (
+                <Text style={styles.athleteDetails}>Questo Trainer non ha ancora pubblicato programmi.</Text>
+              ) : null}
+              {trainerPrograms.map(program => {
+                const requestStatus = programInterestById[program.id]
+                const requestLabel = requestStatus === 'PENDING' ? 'Richiesta inviata'
+                  : requestStatus === 'ACCEPTED' ? 'Richiesta accettata'
+                  : requestStatus === 'DECLINED' ? 'Richiedi di nuovo'
+                  : requestStatus === 'WITHDRAWN' ? 'Invia richiesta'
+                  : 'Richiedi informazioni'
+                return (
+                  <View key={program.id} style={styles.programInterestCard}>
+                    <Text style={styles.programInterestTitle}>{program.title}</Text>
+                    {!!program.description && <Text style={styles.athleteDetails}>{program.description}</Text>}
+                    <Text style={styles.athleteDetails}>
+                      {[program.difficulty, program.estimatedDurationMinutes ? `${program.estimatedDurationMinutes} min` : null, ...(program.tags || [])].filter(Boolean).join(' · ') || 'Dettagli non specificati'}
+                    </Text>
+                    {isPlayer ? (
+                      <TouchableOpacity
+                        style={styles.profileButton}
+                        onPress={() => void sendProgramInterest(program)}
+                        disabled={interestPendingProgramId === program.id || requestStatus === 'PENDING' || requestStatus === 'ACCEPTED'}
+                        accessibilityRole="button"
+                        accessibilityLabel={requestLabel + ' per ' + program.title}
+                        accessibilityState={{ disabled: interestPendingProgramId === program.id || requestStatus === 'PENDING' || requestStatus === 'ACCEPTED' }}
+                      >
+                        <Text style={styles.profileButtonText}>
+                          {interestPendingProgramId === program.id ? 'Invio…' : requestLabel}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
+                    {requestStatus === 'ACCEPTED' ? <Text style={styles.publicProfileNote}>Il Trainer ha accettato il tuo interesse. Per un programma assegnato e l’accesso ai dati serve comunque un incarico attivo e il consenso previsto.</Text> : null}
+                  </View>
+                )
+              })}
               <TouchableOpacity onPress={() => setSelectedTrainer(null)} accessibilityRole="button" accessibilityLabel="Chiudi profilo trainer"><Text style={styles.profileButtonText}>Chiudi scheda</Text></TouchableOpacity>
             </View>
           ) : null}
@@ -445,6 +534,8 @@ const styles = StyleSheet.create({
   },
   publicProfileCard: { backgroundColor: '#121826', borderColor: '#F97316', borderWidth: 1, padding: 16, borderRadius: 12, marginBottom: 16, gap: 8 },
   publicProfileTitle: { color: 'white', fontSize: 18, fontWeight: '700' },
+  programInterestCard: { backgroundColor: '#121826', borderWidth: 1, borderColor: '#1F2A3D', borderRadius: 10, padding: 12, marginTop: 10 },
+  programInterestTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', marginBottom: 5 },
   publicProfileNote: { color: '#9CA3AF', fontSize: 12 },
   profileButton: { marginTop: 10, paddingVertical: 10, alignItems: 'flex-start' },
   profileButtonText: { color: '#FF8C00', fontWeight: '700' },
