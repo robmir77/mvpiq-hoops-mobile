@@ -53,6 +53,7 @@ export const getCvHighlights = async (playerId: string): Promise<PlayerCvHighlig
         const response = await apiClient.get<PlayerCvHighlight[]>(`/players/${playerId}/cv/highlights`)
         return response.data
     } catch (error: any) {
+        if (error?.response?.status === 404) return []
         throw new Error(error?.response?.data?.message || 'Errore caricamento highlights')
     }
 }
