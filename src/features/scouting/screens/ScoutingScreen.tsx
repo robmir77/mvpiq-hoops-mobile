@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
+  Linking,
 } from 'react-native'
 import { getPublicTrainerProfile, searchTrainers, PublicTrainerProfile } from '@/features/trainer/api/trainer.api'
 import { getScoutPlayerProfile, searchPlayers, ScoutPublicPlayer } from '../api/scouting.api'
@@ -73,6 +74,18 @@ export default function ScoutingScreen() {
       showError('Profilo non disponibile', 'Il profilo potrebbe non essere più pubblico.')
     } finally {
       setProfileLoading(false)
+    }
+  }
+
+  const openPublicCv = async (url: string) => {
+    if (!/^https?:\/\//i.test(url)) {
+      showError('Link non valido', 'Il collegamento al CV pubblico non è valido.')
+      return
+    }
+    try {
+      await Linking.openURL(url)
+    } catch (error) {
+      showError('CV non disponibile', 'Impossibile aprire il CV condiviso.')
     }
   }
 
@@ -221,6 +234,11 @@ export default function ScoutingScreen() {
               {!!selectedAthlete.bio?.trim() && <Text style={styles.athleteDetails}>{selectedAthlete.bio.trim()}</Text>}
               <Text style={styles.athleteDetails}>{[selectedAthlete.position, selectedAthlete.level].filter(Boolean).join(' • ')}</Text>
               <Text style={styles.publicProfileNote}>Questa scheda contiene esclusivamente informazioni rese pubbliche dall’atleta.</Text>
+              {selectedAthlete.publicCvUrl ? (
+                <TouchableOpacity onPress={() => void openPublicCv(selectedAthlete.publicCvUrl!)} accessibilityRole="link" accessibilityLabel="Apri il CV sportivo condiviso">
+                  <Text style={styles.profileButtonText}>Apri CV sportivo condiviso</Text>
+                </TouchableOpacity>
+              ) : null}
               <TouchableOpacity onPress={() => setSelectedAthlete(null)} accessibilityRole="button" accessibilityLabel="Chiudi profilo pubblico"><Text style={styles.profileButtonText}>Chiudi scheda</Text></TouchableOpacity>
             </View>
           ) : null}
