@@ -10,6 +10,9 @@ import {
     updateTrainingProgramAssignmentStatus,
     TrainingProgramAssignment,
     TrainingProgramAssignmentStatus,
+    getMyTrainingProgramInterestRequests,
+    withdrawTrainingProgramInterestRequest,
+    TrainingProgramInterestRequest,
 } from '@/features/trainer/api/trainer.api'
 
 const STATUS_LABELS: Record<TrainingProgramAssignmentStatus, string> = {
@@ -40,6 +43,21 @@ export default function AssignedTrainingProgramsScreen() {
         staleTime: 30_000,
     })
 
+    const interestRequestsQuery = useQuery({
+        queryKey: ['my-training-program-interest-requests'],
+        queryFn: getMyTrainingProgramInterestRequests,
+        staleTime: 30_000,
+    })
+
+    const withdrawInterestMutation = useMutation({
+        mutationFn: withdrawTrainingProgramInterestRequest,
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['my-training-program-interest-requests'] })
+            showSuccess('Richiesta ritirata', 'La richiesta non è più in attesa del Trainer.')
+        },
+        onError: (error: any) => showError('Ritiro non riuscito', error?.message || 'Impossibile ritirare la richiesta.'),
+    })
+
     const statusMutation = useMutation({
         mutationFn: ({ id, status }: { id: string; status: TrainingProgramAssignmentStatus }) =>
             updateTrainingProgramAssignmentStatus(id, status),
@@ -67,10 +85,56 @@ export default function AssignedTrainingProgramsScreen() {
         <View style={styles.container}>
             <ScrollView
                 contentContainerStyle={styles.content}
-                refreshControl={<RefreshControl refreshing={assignmentsQuery.isFetching} onRefresh={() => void assignmentsQuery.refetch()} tintColor={colors.primary} />}
+                refreshControl={<RefreshControl refreshing={assignmentsQuery.isFetching || interestRequestsQuery.isFetching} onRefresh={() => { void Promise.all([assignmentsQuery.refetch(), interestRequestsQuery.refetch()]) }} tintColor={colors.primary} />}
             >
                 <Text accessibilityRole="header" style={styles.title}>Programmi assegnati</Text>
                 <Text style={styles.subtitle}>I programmi condivisi con te dai Trainer autorizzati.</Text>
+
+                <View style={styles.interestSection}>
+                    <Text style={styles.overviewTitle}>Le tue richieste ai Trainer</Text>
+                    {interestRequestsQuery.isLoading ? (
+                        <ActivityIndicator size="small" color={colors.primary} />
+                    ) : interestRequestsQuery.isError ? (
+                        <View>
+                            <Text style={styles.stateText}>Non è stato possibile caricare le richieste.</Text>
+                            <TouchableOpacity onPress={() => void interestRequestsQuery.refetch()} accessibilityRole="button">
+                                <Text style={styles.linkText}>Riprova</Text>
+                            </TouchableOpacity>
+                        </View>
+                    ) : interestRequestsQuery.data?.length ? (
+                        interestRequestsQuery.data.map(request => (
+                            <View key={request.id} style={styles.interestCard}>
+                                <Text style={styles.programTitle}>{request.programTitle}</Text>
+                                <Text style={styles.meta}>Trainer: {request.trainerDisplayName || 'Trainer'}</Text>
+                                <Text style={styles.meta}>
+                                    Stato: {{
+                                        PENDING: 'In attesa',
+                                        ACCEPTED: 'Accettata',
+                                        DECLINED: 'Rifiutata',
+                                        WITHDRAWN: 'Ritirata',
+                                    }[request.status]}
+                                </Text>
+                                {request.status === 'PENDING' ? (
+                                    <TouchableOpacity
+                                        onPress={() => withdrawInterestMutation.mutate(request.id)}
+                                        disabled={withdrawInterestMutation.isPending}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Ritira la richiesta per ${request.programTitle}`}
+                                    >
+                                        <Text style={styles.linkText}>
+                                            {withdrawInterestMutation.isPending ? 'Ritiro…' : 'Ritira richiesta'}
+                                        </Text>
+                                    </TouchableOpacity>
+                                ) : null}
+                                {request.status === 'ACCEPTED' ? (
+                                    <Text style={styles.meta}>Il Trainer è disponibile a proseguire il contatto. L’assegnazione e il consenso per i dati sono passaggi separati.</Text>
+                                ) : null}
+                            </View>
+                        ))
+                    ) : (
+                        <Text style={styles.meta}>Non hai ancora inviato richieste di interesse.</Text>
+                    )}
+                </View>
 
                 {!assignmentsQuery.isLoading && !assignmentsQuery.isError && assignmentsQuery.data?.length ? (
                     <View style={styles.overviewCard}>
@@ -161,6 +225,8 @@ const styles = StyleSheet.create({
     content: { padding: 20, paddingBottom: 40 },
     title: { color: colors.textPrimary, fontSize: 24, fontWeight: '800' },
     subtitle: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 6, marginBottom: 20 },
+    interestSection: { backgroundColor: colors.surface, borderColor: colors.cardBorder, borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 16 },
+    interestCard: { backgroundColor: colors.background, borderColor: colors.cardBorder, borderWidth: 1, borderRadius: 10, padding: 12, marginTop: 10 },
     overviewCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 14, padding: 14, marginBottom: 16 },
     overviewTitle: { color: colors.textPrimary, fontSize: 15, fontWeight: '800', marginBottom: 12 },
     overviewGrid: { flexDirection: 'row', justifyContent: 'space-between' },
