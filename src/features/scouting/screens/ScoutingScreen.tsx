@@ -43,7 +43,7 @@ export default function ScoutingScreen() {
   }
 
   const handleSearch = async () => {
-    if (!searchQuery.trim() && !hasActiveFilters()) {
+    if (searchType === 'athletes' && !searchQuery.trim() && !hasActiveFilters()) {
       showError('Attenzione', 'Inserisci una query di ricerca o seleziona dei filtri')
       return
     }
