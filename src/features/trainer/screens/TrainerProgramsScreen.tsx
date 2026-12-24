@@ -345,7 +345,7 @@ export default function TrainerProgramsScreen() {
                                                 {!!assignment.targetEndAt && <Text style={[styles.assignmentDate, isOverdue && styles.assignmentDateOverdue]}>Scadenza: {new Date(assignment.targetEndAt).toLocaleDateString('it-IT')}{isOverdue ? ' · In ritardo' : ''}</Text>}
                                             </View>
                                         </View>
-                                        <TrainingAssignmentSessionsPanel assignmentId={assignment.id} mode="trainer" programJson={assignment.program?.programJson} />
+                                        <TrainingAssignmentSessionsPanel assignmentId={assignment.id} mode="trainer" assignmentStatus={assignment.status} programJson={assignment.program?.programJson} />
                                     </View>
                                 )
                             })}
