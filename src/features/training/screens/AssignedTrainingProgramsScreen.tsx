@@ -70,6 +70,9 @@ export default function AssignedTrainingProgramsScreen() {
                         const days = getProgramDays(assignment)
                         const canStart = assignment.status === 'ASSIGNED'
                         const canComplete = assignment.status === 'IN_PROGRESS'
+                        const targetDate = assignment.targetEndAt ? new Date(assignment.targetEndAt) : null
+                        const targetDateEnd = targetDate ? new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 23, 59, 59, 999) : null
+                        const isOverdue = !!targetDateEnd && targetDateEnd.getTime() < Date.now() && ['ASSIGNED', 'IN_PROGRESS'].includes(assignment.status)
                         return (
                             <View key={assignment.id} style={styles.card}>
                                 <View style={styles.cardTop}>
@@ -84,7 +87,7 @@ export default function AssignedTrainingProgramsScreen() {
                                 {!!program?.description && <Text style={styles.description}>{program.description}</Text>}
                                 <Text style={styles.meta}>{program?.difficulty || 'Livello non indicato'} · {program?.estimatedDurationMinutes || '—'} min stimati</Text>
                                 {!!assignment.startsAt && <Text style={styles.meta}>Inizio: {new Date(assignment.startsAt).toLocaleDateString('it-IT')}</Text>}
-                                {!!assignment.targetEndAt && <Text style={styles.meta}>Da completare entro: {new Date(assignment.targetEndAt).toLocaleDateString('it-IT')}</Text>}
+                                {!!assignment.targetEndAt && <Text style={[styles.meta, isOverdue && styles.overdueMeta]}>Da completare entro: {new Date(assignment.targetEndAt).toLocaleDateString('it-IT')}{isOverdue ? ' · Scadenza superata' : ''}</Text>}
                                 {days.map((day: any, index: number) => (
                                     <View key={day?.day ?? index} style={styles.dayCard}>
                                         <Text style={styles.dayTitle}>{day?.title || `Sessione ${index + 1}`}</Text>
@@ -144,6 +147,7 @@ const styles = StyleSheet.create({
     statusText: { color: '#fff', fontSize: 10, fontWeight: '800' },
     description: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 10 },
     meta: { color: colors.textMuted, fontSize: 11, marginTop: 6 },
+    overdueMeta: { color: colors.warning, fontWeight: '800' },
     dayCard: { backgroundColor: colors.surface, borderRadius: 11, padding: 12, marginTop: 12 },
     dayTitle: { color: colors.primary, fontWeight: '800', marginBottom: 7 },
     exerciseRow: { paddingVertical: 7, borderTopWidth: 1, borderTopColor: colors.cardBorder },
