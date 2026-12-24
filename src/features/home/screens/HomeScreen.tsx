@@ -1,4 +1,4 @@
-import React, { useContext } from 'react'
+import React, { useContext, useMemo } from 'react'
 import {
     View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator,
     RefreshControl,
@@ -13,11 +13,13 @@ import { useProfile } from '@/features/profile/hooks/useProfile'
 import { useGoals, useUpdateGoal, useDeleteGoal } from '@/features/goals/hooks/useGoals'
 import { useOnlineUsers } from '@/features/users/hooks/useOnlineUsers'
 import { MainStackParamList } from '@/app/navigation/types'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Goal } from '@/features/goals/types/goals.types'
 import { useNavigationSections } from '@/features/navigation/hooks/useNavigationSections'
 import { RoleDashboard, RoleQuickActions } from '@/features/home/components/RoleDashboard'
 import { useUnreadNotificationsCount } from '@/features/notifications/hooks/useNotifications'
+import { getMyTeams, getTeamMatches } from '@/features/teams/api/organizationTeams.api'
+import { RoleScheduleWidget } from '@/features/home/components/RoleDashboard'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 const percent = (goal: Goal) => Math.max(0, Math.min(100, Number(goal.progressPercentage || 0)))
@@ -46,6 +48,38 @@ export default function HomeScreen() {
     const canReadNotifications = accessibleSections.some(section => section.id === 'notifications' || section.id === 'admin_notifications')
     const { data: unreadNotifications } = useUnreadNotificationsCount(canReadNotifications ? user?.id : undefined)
     const unreadCount = unreadNotifications?.count ?? 0
+    const hasTeamCalendar = accessibleSections.some(section => section.id === 'organizations_teams') && (isPlayer || auth?.activeRole === UserRole.TRAINER)
+    const scheduleWindow = useMemo(() => {
+        const today = new Date()
+        const from = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+        const to = new Date(today.getFullYear(), today.getMonth() + 2, 0, 23, 59, 59, 999)
+        return { from: from.toISOString(), to: to.toISOString(), key: `${today.getFullYear()}-${today.getMonth()}` }
+    }, [user?.id, auth?.activeRole])
+    const myTeamsQuery = useQuery({
+        queryKey: ['teams', 'mine'],
+        queryFn: getMyTeams,
+        enabled: hasTeamCalendar && !!user?.id,
+        staleTime: 60_000,
+        retry: 1,
+    })
+    const dashboardTeams = myTeamsQuery.data ?? []
+    const matchQueries = useQueries({
+        queries: dashboardTeams.map(team => ({
+            queryKey: ['dashboard-team-matches', user?.id, auth?.activeRole, team.id, scheduleWindow.key],
+            queryFn: () => getTeamMatches(team.id, scheduleWindow.from, scheduleWindow.to),
+            enabled: hasTeamCalendar,
+            staleTime: 60_000,
+            retry: 1,
+        })),
+    })
+    const now = Date.now()
+    const upcomingMatches = matchQueries.flatMap((query, index) =>
+        (query.data ?? [])
+            .filter(match => (match.status === 'SCHEDULED' || match.status === 'CONFIRMED') && new Date(match.startsAt).getTime() >= now)
+            .map(match => ({ ...match, teamName: dashboardTeams[index]?.name ?? 'Squadra' }))
+    ).sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
+    const matchesLoading = hasTeamCalendar && (myTeamsQuery.isLoading || matchQueries.some(query => query.isLoading))
+    const matchesError = hasTeamCalendar && (myTeamsQuery.isError || matchQueries.some(query => query.isError))
     const { data: profile, isLoading: profileLoading } = useProfile(isPlayer ? user?.id : undefined)
     const { data: goals = [], isLoading: goalsLoading, isError: goalsError, refetch, isRefetching } = useGoals(isPlayer ? user?.id : undefined)
     const { data: onlineUsers = [], isLoading: onlineUsersLoading } = useOnlineUsers(isAdmin ? 15 : undefined)
@@ -147,6 +181,7 @@ export default function HomeScreen() {
             {isPlayer ? (
                 <>
                     <RoleQuickActions role={UserRole.PLAYER} sections={accessibleSections} unreadCount={unreadCount} onNavigate={(route) => navigation.navigate(route as never)} />
+                    <RoleScheduleWidget role={UserRole.PLAYER} matches={upcomingMatches} loading={matchesLoading} error={matchesError} onNavigate={() => navigation.navigate('organizations_teams' as never)} />
                     <View style={styles.hero}>
                         <View style={styles.heroTop}>
                             <View style={{ flex: 1 }}>
@@ -280,6 +315,9 @@ export default function HomeScreen() {
                     role={auth.activeRole ?? UserRole.GUEST}
                     sections={accessibleSections}
                     unreadCount={unreadCount}
+                    upcomingMatches={upcomingMatches}
+                    matchesLoading={matchesLoading}
+                    matchesError={matchesError}
                     onNavigate={(route) => navigation.navigate(route as never)}
                 />
             )}

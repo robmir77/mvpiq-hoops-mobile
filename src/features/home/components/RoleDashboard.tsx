@@ -1,6 +1,7 @@
 import React from 'react'
-import { Text, TouchableOpacity, View, StyleSheet } from 'react-native'
+import { ActivityIndicator, Text, TouchableOpacity, View, StyleSheet } from 'react-native'
 import { NavigationSection, UserRole } from '@/features/auth/types/auth.types'
+import { TeamMatch } from '@/features/teams/api/organizationTeams.api'
 import { colors } from '@/shared/theme/colors'
 
 type DashboardAction = {
@@ -13,6 +14,9 @@ type RoleDashboardProps = {
     role: UserRole
     sections: NavigationSection[]
     unreadCount?: number
+    upcomingMatches?: Array<TeamMatch & { teamName: string }>
+    matchesLoading?: boolean
+    matchesError?: boolean
     onNavigate: (route: string) => void
 }
 
@@ -122,7 +126,7 @@ export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections,
     )
 }
 
-export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, onNavigate }) => {
+export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, upcomingMatches = [], matchesLoading = false, matchesError = false, onNavigate }) => {
     const copy = ROLE_COPY[role]
     const actions = getAvailableActions(role, sections)
     const hasEditorialTools = role === UserRole.CREATOR && actions.length > 0
@@ -169,6 +173,54 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, un
                     </View>
                 )}
             </View>
+            {role === UserRole.TRAINER && (
+                <RoleScheduleWidget role={role} matches={upcomingMatches} loading={matchesLoading} error={matchesError} onNavigate={onNavigate} />
+            )}
+        </View>
+    )
+}
+
+export const RoleScheduleWidget: React.FC<{
+    role: UserRole.PLAYER | UserRole.TRAINER
+    matches: Array<TeamMatch & { teamName: string }>
+    loading: boolean
+    error: boolean
+    onNavigate: () => void
+}> = ({ role, matches, loading, error, onNavigate }) => {
+    const title = role === UserRole.TRAINER ? 'Calendario delle squadre' : 'Le tue prossime partite'
+    return (
+        <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+                <View style={{ flex: 1 }}>
+                    <Text style={styles.sectionTitle}>{title}</Text>
+                    <Text style={styles.sectionSubtitle}>Partite programmate nei prossimi due mesi</Text>
+                </View>
+                <TouchableOpacity onPress={onNavigate} accessibilityRole="button">
+                    <Text style={styles.actionArrow}>›</Text>
+                </TouchableOpacity>
+            </View>
+            <View style={styles.scheduleCard}>
+                {loading ? <ActivityIndicator color={colors.primary} /> : error ? (
+                    <Text style={styles.emptyText}>Il calendario non è al momento disponibile. Apri Squadre per riprovare.</Text>
+                ) : matches.length === 0 ? (
+                    <Text style={styles.emptyText}>Non ci sono partite programmate in questo periodo.</Text>
+                ) : matches.slice(0, 3).map(match => {
+                    const date = new Date(match.startsAt)
+                    const dateLabel = Number.isNaN(date.getTime()) ? 'Data da verificare' : `${date.toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: 'short' })} · ${date.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`
+                    return (
+                        <View key={match.id} style={styles.matchRow}>
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.matchOpponent}>vs {match.opponentName}</Text>
+                                <Text style={styles.matchMeta}>{match.teamName} · {dateLabel}</Text>
+                            </View>
+                            <Text style={styles.matchType}>{match.homeAway === 'HOME' ? 'CASA' : match.homeAway === 'AWAY' ? 'FUORI' : 'NEUTRALE'}</Text>
+                        </View>
+                    )
+                })}
+                <TouchableOpacity onPress={onNavigate} style={styles.scheduleLink} accessibilityRole="button">
+                    <Text style={styles.scheduleLinkText}>Apri calendario e convocazioni</Text>
+                </TouchableOpacity>
+            </View>
         </View>
     )
 }
@@ -206,4 +258,11 @@ const styles = StyleSheet.create({
     emptyCard: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, padding: 18 },
     emptyTitle: { color: colors.textPrimary, fontSize: 15, fontWeight: '800', textAlign: 'center' },
     emptyText: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 8 },
+    scheduleCard: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, padding: 14, gap: 10 },
+    matchRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
+    matchOpponent: { color: colors.textPrimary, fontSize: 14, fontWeight: '800' },
+    matchMeta: { color: colors.textSecondary, fontSize: 11, marginTop: 4 },
+    matchType: { color: colors.primary, fontSize: 9, fontWeight: '800', marginLeft: 8 },
+    scheduleLink: { alignSelf: 'flex-start', paddingTop: 3 },
+    scheduleLinkText: { color: colors.primary, fontSize: 12, fontWeight: '800' },
 })
