@@ -93,8 +93,8 @@ export default function TeamsHomeScreen() {
     const [teamEditName, setTeamEditName] = useState('')
     const [teamEditAgeGroup, setTeamEditAgeGroup] = useState('')
     const [teamEditGenderCategory, setTeamEditGenderCategory] = useState('')
-    const [teamEditPrimaryColor, setTeamEditPrimaryColor] = useState('#FF8C00')
-    const [teamEditSecondaryColor, setTeamEditSecondaryColor] = useState('#0B0F1A')
+    const [teamEditPrimaryColor, setTeamEditPrimaryColor] = useState(colors.primary)
+    const [teamEditSecondaryColor, setTeamEditSecondaryColor] = useState(colors.background)
     const [teamEditPubliclyDiscoverable, setTeamEditPubliclyDiscoverable] = useState(false)
     const [sportCode, setSportCode] = useState('BASKETBALL')
     const [ageGroup, setAgeGroup] = useState('')
@@ -307,8 +307,8 @@ export default function TeamsHomeScreen() {
             setTeamName('')
             setAgeGroup('')
             setGenderCategory('')
-            setPrimaryColor('#FF8C00')
-            setSecondaryColor('#0B0F1A')
+            setPrimaryColor(colors.primary)
+            setSecondaryColor(colors.background)
             setSelectedTeamId(team.id)
             closeModal()
             showSuccess('Squadra creata', 'La squadra è pronta. Puoi selezionarla per visualizzare e gestire i membri.')
@@ -493,8 +493,8 @@ export default function TeamsHomeScreen() {
         setTeamEditName(team.name)
         setTeamEditAgeGroup(team.ageGroup ?? '')
         setTeamEditGenderCategory(team.genderCategory ?? '')
-        setTeamEditPrimaryColor(team.primaryColor || '#FF8C00')
-        setTeamEditSecondaryColor(team.secondaryColor || '#0B0F1A')
+        setTeamEditPrimaryColor(team.primaryColor || colors.primary)
+        setTeamEditSecondaryColor(team.secondaryColor || colors.background)
         setTeamEditPubliclyDiscoverable(team.publiclyDiscoverable === true)
         setModal('editTeamProfile')
     }
@@ -785,7 +785,7 @@ export default function TeamsHomeScreen() {
                                         autoCapitalize="none"
                                         autoCorrect={false}
                                     /> : null}
-                                    {modal !== 'editTeamMember' && memberSearch.trim().length >= 2 && memberSearchQuery.isFetching ? <ActivityIndicator color="#F97316" /> : null}
+                                    {modal !== 'editTeamMember' && memberSearch.trim().length >= 2 && memberSearchQuery.isFetching ? <ActivityIndicator color={colors.primary} /> : null}
                                     {modal !== 'editTeamMember' && memberSearch.trim().length >= 2 && !memberSearchQuery.isFetching && (memberSearchQuery.data ?? []).length === 0 ? (
                                         <Text style={styles.searchHint}>Nessun profilo pubblico trovato. Controlla il nome o prova lo username.</Text>
                                     ) : null}
@@ -858,7 +858,7 @@ export default function TeamsHomeScreen() {
         <View style={styles.container}>
             <ScrollView
                 contentContainerStyle={styles.content}
-                refreshControl={<RefreshControl refreshing={organizationsQuery.isFetching || myTeamsQuery.isFetching || organizationTeamsQuery.isFetching} onRefresh={refreshAll} tintColor="#F97316" />}
+                refreshControl={<RefreshControl refreshing={organizationsQuery.isFetching || myTeamsQuery.isFetching || organizationTeamsQuery.isFetching} onRefresh={refreshAll} tintColor={colors.primary} />}
             >
                 <Text style={styles.title}>Organizzazioni e squadre</Text>
                 <Text style={styles.subtitle}>Gestisci le appartenenze e le squadre collegate agli sport.</Text>
@@ -951,7 +951,7 @@ export default function TeamsHomeScreen() {
                 {selectedTeamId ? (
                     <View style={styles.teamProfileCard}>
                         {selectedTeamProfileQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
-                        {selectedTeamProfileQuery.isError ? <Text style={styles.errorText}>Non è stato possibile caricare il profilo squadra.</Text> : null}
+                        {selectedTeamProfileQuery.isError ? <View><Text style={styles.errorText}>Non è stato possibile caricare il profilo squadra.</Text><TouchableOpacity onPress={() => void selectedTeamProfileQuery.refetch()} disabled={selectedTeamProfileQuery.isFetching}><Text style={styles.smallButtonText}>{selectedTeamProfileQuery.isFetching ? 'Caricamento…' : 'Riprova'}</Text></TouchableOpacity></View> : null}
                         {selectedTeamProfileQuery.data ? (
                             <>
                                 <View style={styles.teamProfileHeader}>
@@ -1006,7 +1006,7 @@ export default function TeamsHomeScreen() {
                             <TouchableOpacity style={styles.calendarNavButton} onPress={() => changeCalendarMonth(1)}><Text style={styles.calendarNavText}>›</Text></TouchableOpacity>
                         </View>
                         {teamMatchesQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
-                        {teamMatchesQuery.isError ? <Text style={styles.errorText}>Non è stato possibile caricare il calendario.</Text> : null}
+                        {teamMatchesQuery.isError ? <View><Text style={styles.errorText}>Non è stato possibile caricare il calendario.</Text><TouchableOpacity onPress={() => void teamMatchesQuery.refetch()} disabled={teamMatchesQuery.isFetching}><Text style={styles.smallButtonText}>{teamMatchesQuery.isFetching ? 'Caricamento…' : 'Riprova'}</Text></TouchableOpacity></View> : null}
                         {(teamMatchesQuery.data ?? []).map((match: TeamMatch) => (
                             <View key={match.id} style={styles.matchRow}>
                                 <View style={styles.matchDate}>
@@ -1070,7 +1070,7 @@ export default function TeamsHomeScreen() {
                             ) : null}
                         </View>
                         {teamMembersQuery.isLoading ? <ActivityIndicator color="#F97316" /> : null}
-                        {teamMembersQuery.isError ? <Text style={styles.errorText}>Non hai i permessi per visualizzare i membri o si è verificato un errore.</Text> : null}
+                        {teamMembersQuery.isError ? <View><Text style={styles.errorText}>Non hai i permessi per visualizzare i membri o si è verificato un errore.</Text><TouchableOpacity onPress={() => void teamMembersQuery.refetch()} disabled={teamMembersQuery.isFetching}><Text style={styles.smallButtonText}>{teamMembersQuery.isFetching ? 'Caricamento…' : 'Riprova'}</Text></TouchableOpacity></View> : null}
                         {(teamMembersQuery.data ?? []).map((member: TeamMember) => (
                             <View key={member.id} style={styles.memberRow}>
                                 <MemberAvatar uri={member.avatarUrl} name={member.displayName || member.username || '?'} />
