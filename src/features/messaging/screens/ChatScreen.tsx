@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useContext } from 'react'
 import {
     View, Text, ScrollView, StyleSheet, TextInput,
-    TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator,
+    TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
 } from 'react-native'
 import { useRoute, useNavigation } from '@react-navigation/native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
@@ -15,12 +15,16 @@ export default function ChatScreen() {
     const navigation = useNavigation()
     const auth = useContext(AuthContext)
     const { conversationId } = route.params as { conversationId: string }
-    const { messages, currentConversation, sendNewMessage } = useMessaging()
+    const { messages, currentConversation, sendNewMessage, loadConversationById, conversationLoading, conversationError, messagesError, refreshMessages } = useMessaging()
     const [newMessage, setNewMessage] = useState('')
     const [sending, setSending] = useState(false)
     const scrollViewRef = useRef<ScrollView>(null)
 
     const currentUserId = auth?.user?.id ?? ''
+
+    useEffect(() => {
+        void loadConversationById(conversationId).catch(() => undefined)
+    }, [conversationId])
 
     useEffect(() => {
         setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100)
@@ -49,6 +53,7 @@ export default function ChatScreen() {
             setNewMessage('')
         } catch (e) {
             console.error('Errore invio:', e)
+            Alert.alert('Invio non riuscito', 'Il messaggio non è stato inviato. Controlla la connessione e riprova.')
         } finally {
             setSending(false)
         }
@@ -57,7 +62,7 @@ export default function ChatScreen() {
     const formatTime = (dateString: string) =>
         new Date(dateString).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
 
-    if (!currentConversation) {
+    if (!currentConversation && conversationLoading) {
         return (
             <View style={styles.center}>
                 <ActivityIndicator size="large" color="#F97316" />
@@ -65,16 +70,29 @@ export default function ChatScreen() {
         )
     }
 
+    if (!currentConversation && conversationError) {
+        return (
+            <View style={styles.center} accessibilityRole="alert">
+                <Text style={styles.msgText}>Impossibile caricare la conversazione.</Text>
+                <TouchableOpacity onPress={() => { void loadConversationById(conversationId).catch(() => undefined) }} accessibilityRole="button" accessibilityLabel="Riprova a caricare la conversazione">
+                    <Text style={styles.sendBtnText}>Riprova</Text>
+                </TouchableOpacity>
+            </View>
+        )
+    }
+
+    if (!currentConversation) return <View style={styles.center}><ActivityIndicator size="large" color="#F97316" /></View>
+
     return (
         <KeyboardAvoidingView
             style={styles.container}
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
             <View style={styles.header}>
-                <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+                <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Torna indietro">
                     <Text style={styles.backText}>←</Text>
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>{getHeaderTitle()}</Text>
+                <Text style={styles.headerTitle} accessibilityRole="header">{getHeaderTitle()}</Text>
                 <View style={{ width: 40 }} />
             </View>
 
@@ -83,6 +101,14 @@ export default function ChatScreen() {
                 style={styles.messagesList}
                 contentContainerStyle={styles.messagesContainer}
             >
+                {messagesError && (
+                    <View accessibilityRole="alert">
+                        <Text style={styles.msgText}>Impossibile caricare i messaggi.</Text>
+                        <TouchableOpacity onPress={() => { void refreshMessages(conversationId) }} accessibilityRole="button" accessibilityLabel="Riprova a caricare i messaggi">
+                            <Text style={styles.sendBtnText}>Riprova</Text>
+                        </TouchableOpacity>
+                    </View>
+                )}
                 {messages.map(message => {
                     const mine = isMyMessage(message)
                     return (
@@ -112,6 +138,8 @@ export default function ChatScreen() {
                     style={[styles.sendBtn, (!newMessage.trim() || sending) && styles.sendBtnDisabled]}
                     onPress={handleSend}
                     disabled={!newMessage.trim() || sending}
+                    accessibilityRole="button"
+                    accessibilityLabel="Invia messaggio"
                 >
                     {sending
                         ? <ActivityIndicator size="small" color="white" />
