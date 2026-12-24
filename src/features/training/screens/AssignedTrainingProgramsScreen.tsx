@@ -1,0 +1,151 @@
+import React from 'react'
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { colors } from '@/shared/theme/colors'
+import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import {
+    getMyTrainingProgramAssignments,
+    updateTrainingProgramAssignmentStatus,
+    TrainingProgramAssignment,
+    TrainingProgramAssignmentStatus,
+} from '@/features/trainer/api/trainer.api'
+
+const STATUS_LABELS: Record<TrainingProgramAssignmentStatus, string> = {
+    ASSIGNED: 'Assegnato',
+    IN_PROGRESS: 'In corso',
+    COMPLETED: 'Completato',
+    CANCELLED: 'Annullato',
+}
+
+function getProgramDays(assignment: TrainingProgramAssignment): any[] {
+    const json = assignment.program?.programJson as any
+    const weeks = Array.isArray(json?.weeks) ? json.weeks : []
+    return weeks.flatMap((week: any) => Array.isArray(week?.days) ? week.days : [])
+}
+
+export default function AssignedTrainingProgramsScreen() {
+    const queryClient = useQueryClient()
+    const { alert, showError, showSuccess } = useCustomAlert()
+    const assignmentsQuery = useQuery({
+        queryKey: ['my-training-program-assignments'],
+        queryFn: getMyTrainingProgramAssignments,
+        staleTime: 30_000,
+    })
+
+    const statusMutation = useMutation({
+        mutationFn: ({ id, status }: { id: string; status: TrainingProgramAssignmentStatus }) =>
+            updateTrainingProgramAssignmentStatus(id, status),
+        onSuccess: async (_result, variables) => {
+            await queryClient.invalidateQueries({ queryKey: ['my-training-program-assignments'] })
+            showSuccess(variables.status === 'IN_PROGRESS' ? 'Programma avviato' : 'Programma completato',
+                variables.status === 'IN_PROGRESS' ? 'Buon allenamento!' : 'Il tuo percorso è stato aggiornato.')
+        },
+        onError: (error: any) => showError('Aggiornamento non riuscito', error?.message || 'Riprova più tardi.'),
+    })
+
+    return (
+        <View style={styles.container}>
+            <ScrollView
+                contentContainerStyle={styles.content}
+                refreshControl={<RefreshControl refreshing={assignmentsQuery.isFetching} onRefresh={() => void assignmentsQuery.refetch()} tintColor={colors.primary} />}
+            >
+                <Text style={styles.title}>Programmi assegnati</Text>
+                <Text style={styles.subtitle}>I programmi condivisi con te dai Trainer autorizzati.</Text>
+
+                {assignmentsQuery.isLoading ? (
+                    <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} />
+                ) : assignmentsQuery.isError ? (
+                    <View style={styles.stateCard}>
+                        <Text style={styles.stateTitle}>Programmi non disponibili</Text>
+                        <Text style={styles.stateText}>Non è stato possibile caricare i programmi assegnati.</Text>
+                        <TouchableOpacity onPress={() => void assignmentsQuery.refetch()}><Text style={styles.linkText}>Riprova</Text></TouchableOpacity>
+                    </View>
+                ) : assignmentsQuery.data?.length ? (
+                    assignmentsQuery.data.map(assignment => {
+                        const program = assignment.program
+                        const days = getProgramDays(assignment)
+                        const canStart = assignment.status === 'ASSIGNED'
+                        const canComplete = assignment.status === 'IN_PROGRESS'
+                        return (
+                            <View key={assignment.id} style={styles.card}>
+                                <View style={styles.cardTop}>
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={styles.programTitle}>{program?.title || 'Programma di allenamento'}</Text>
+                                        <Text style={styles.trainerName}>Trainer: {assignment.trainerDisplayName || 'Trainer'}</Text>
+                                    </View>
+                                    <View style={[styles.statusPill, assignment.status === 'COMPLETED' ? styles.completedPill : assignment.status === 'IN_PROGRESS' ? styles.progressPill : styles.assignedPill]}>
+                                        <Text style={styles.statusText}>{STATUS_LABELS[assignment.status]}</Text>
+                                    </View>
+                                </View>
+                                {!!program?.description && <Text style={styles.description}>{program.description}</Text>}
+                                <Text style={styles.meta}>{program?.difficulty || 'Livello non indicato'} · {program?.estimatedDurationMinutes || '—'} min stimati</Text>
+                                {!!assignment.startsAt && <Text style={styles.meta}>Inizio: {new Date(assignment.startsAt).toLocaleDateString('it-IT')}</Text>}
+                                {!!assignment.targetEndAt && <Text style={styles.meta}>Da completare entro: {new Date(assignment.targetEndAt).toLocaleDateString('it-IT')}</Text>}
+                                {days.map((day: any, index: number) => (
+                                    <View key={day?.day ?? index} style={styles.dayCard}>
+                                        <Text style={styles.dayTitle}>{day?.title || `Sessione ${index + 1}`}</Text>
+                                        {(Array.isArray(day?.exercises) ? day.exercises : []).map((exercise: any, exerciseIndex: number) => (
+                                            <View key={exercise?.id ?? exerciseIndex} style={styles.exerciseRow}>
+                                                <Text style={styles.exerciseName}>{exercise?.name || exercise?.exerciseName || 'Esercizio'}</Text>
+                                                <Text style={styles.exerciseMeta}>{exercise?.durationMinutes ? `${exercise.durationMinutes} min` : ''}{exercise?.repetitions ? ` · ${exercise.repetitions} rip.` : ''}</Text>
+                                                {!!exercise?.notes && <Text style={styles.exerciseNotes}>{exercise.notes}</Text>}
+                                            </View>
+                                        ))}
+                                    </View>
+                                ))}
+                                {!!assignment.notes && <Text style={styles.coachNote}>Nota del Trainer: {assignment.notes}</Text>}
+                                {canStart && (
+                                    <TouchableOpacity style={styles.actionButton} disabled={statusMutation.isPending} onPress={() => statusMutation.mutate({ id: assignment.id, status: 'IN_PROGRESS' })}>
+                                        {statusMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.actionText}>Avvia programma</Text>}
+                                    </TouchableOpacity>
+                                )}
+                                {canComplete && (
+                                    <TouchableOpacity style={styles.actionButton} disabled={statusMutation.isPending} onPress={() => statusMutation.mutate({ id: assignment.id, status: 'COMPLETED' })}>
+                                        {statusMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.actionText}>Segna come completato</Text>}
+                                    </TouchableOpacity>
+                                )}
+                            </View>
+                        )
+                    })
+                ) : (
+                    <View style={styles.stateCard}>
+                        <Text style={styles.stateTitle}>Nessun programma assegnato</Text>
+                        <Text style={styles.stateText}>Quando un Trainer con incarico attivo e consenso valido condividerà un programma, lo troverai qui.</Text>
+                    </View>
+                )}
+            </ScrollView>
+            <CustomAlert {...alert} />
+        </View>
+    )
+}
+
+const styles = StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    content: { padding: 20, paddingBottom: 40 },
+    title: { color: colors.textPrimary, fontSize: 24, fontWeight: '800' },
+    subtitle: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 6, marginBottom: 20 },
+    stateCard: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 16, padding: 20, alignItems: 'center' },
+    stateTitle: { color: colors.textPrimary, fontWeight: '800', fontSize: 17 },
+    stateText: { color: colors.textSecondary, textAlign: 'center', lineHeight: 19, marginTop: 8, fontSize: 13 },
+    linkText: { color: colors.primary, fontWeight: '700', marginTop: 12 },
+    card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 16, padding: 16, marginBottom: 14 },
+    cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+    programTitle: { color: colors.textPrimary, fontSize: 17, fontWeight: '800' },
+    trainerName: { color: colors.textMuted, fontSize: 12, marginTop: 5 },
+    statusPill: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 },
+    assignedPill: { backgroundColor: '#334155' },
+    progressPill: { backgroundColor: '#7c2d12' },
+    completedPill: { backgroundColor: '#065f46' },
+    statusText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+    description: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 10 },
+    meta: { color: colors.textMuted, fontSize: 11, marginTop: 6 },
+    dayCard: { backgroundColor: colors.surface, borderRadius: 11, padding: 12, marginTop: 12 },
+    dayTitle: { color: colors.primary, fontWeight: '800', marginBottom: 7 },
+    exerciseRow: { paddingVertical: 7, borderTopWidth: 1, borderTopColor: colors.cardBorder },
+    exerciseName: { color: colors.textPrimary, fontSize: 13, fontWeight: '600' },
+    exerciseMeta: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
+    exerciseNotes: { color: colors.textSecondary, fontSize: 11, marginTop: 3 },
+    coachNote: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, marginTop: 12, fontStyle: 'italic' },
+    actionButton: { backgroundColor: colors.primary, borderRadius: 11, padding: 13, alignItems: 'center', marginTop: 16 },
+    actionText: { color: '#fff', fontWeight: '800' },
+})
