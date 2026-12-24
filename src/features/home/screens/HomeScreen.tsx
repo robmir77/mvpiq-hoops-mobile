@@ -7,6 +7,7 @@ import {
 import { useNavigation } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { AuthContext } from '@/features/auth/context/AuthContext'
+import { colors } from '@/shared/theme/colors'
 import { UserRole } from '@/features/auth/types/auth.types'
 import { useRolePermissions } from '@/features/auth/hooks/useRolePermissions'
 import { useProfile } from '@/features/profile/hooks/useProfile'
@@ -125,6 +126,9 @@ export default function HomeScreen() {
     const callupsLoading = hasTeamCalendar && callupQueries.some(query => query.isLoading)
     const callupsError = hasTeamCalendar && callupQueries.some(query => query.isError)
     const callupSummary = { ...callupCounts, loading: callupsLoading, error: callupsError }
+    const dashboardFetching = myTeamsQuery.isFetching || organizationsQuery.isFetching ||
+        organizationTeamQueries.some(query => query.isFetching) ||
+        matchQueries.some(query => query.isFetching) || callupQueries.some(query => query.isFetching)
     const { data: profile, isLoading: profileLoading } = useProfile(isPlayer ? user?.id : undefined)
     const { data: goals = [], isLoading: goalsLoading, isError: goalsError, refetch, isRefetching } = useGoals(isPlayer ? user?.id : undefined)
     const { data: onlineUsers = [], isLoading: onlineUsersLoading, isError: onlineUsersError, isFetching: onlineUsersFetching, refetch: refetchOnlineUsers } = useOnlineUsers(isAdmin ? 15 : undefined)
@@ -203,20 +207,25 @@ export default function HomeScreen() {
             queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] }),
             queryClient.invalidateQueries({ queryKey: ['dashboard-trainer-clients', user?.id] }),
             queryClient.invalidateQueries({ queryKey: ['dashboard-trainer-programs', user?.id] }),
+            queryClient.invalidateQueries({ queryKey: ['dashboard-teams'] }),
+            queryClient.invalidateQueries({ queryKey: ['dashboard-organizations'] }),
+            queryClient.invalidateQueries({ queryKey: ['dashboard-organization-teams'] }),
+            queryClient.invalidateQueries({ queryKey: ['dashboard-team-matches'] }),
+            queryClient.invalidateQueries({ queryKey: ['dashboard-callup'] }),
         ])
     }
 
     if (!auth) return null
 
     if (loading) {
-        return <View style={styles.loading}><ActivityIndicator size="large" color="#ff8c00" /></View>
+        return <View style={styles.loading}><ActivityIndicator size="large" color="colors.primary" /></View>
     }
 
     return (
         <ScrollView
             style={styles.container}
             contentContainerStyle={styles.content}
-            refreshControl={<RefreshControl refreshing={isAdmin ? onlineUsersFetching : isTrainer ? (trainerClientsFetching || trainerProgramsFetching) : isRefetching} onRefresh={refresh} tintColor="#ff8c00" />}
+            refreshControl={<RefreshControl refreshing={isAdmin ? onlineUsersFetching : isTrainer ? (trainerClientsFetching || trainerProgramsFetching || dashboardFetching) : isPlayer ? (isRefetching || dashboardFetching) : dashboardFetching} onRefresh={refresh} tintColor="colors.primary" />}
         >
             <View style={styles.header}>
                 <View style={{ flex: 1 }}>
@@ -381,7 +390,7 @@ export default function HomeScreen() {
                                 <Text style={styles.adminMetricLabel}>Notifiche da leggere</Text>
                             </View>
                         </View>
-                        {onlineUsersLoading ? <ActivityIndicator color="#ff8c00" /> : onlineUsersError ? (
+                        {onlineUsersLoading ? <ActivityIndicator color="colors.primary" /> : onlineUsersError ? (
                             <View style={styles.adminEmpty}>
                                 <Text style={styles.emptyText}>Non è stato possibile caricare gli utenti attivi.</Text>
                                 <TouchableOpacity onPress={() => refetchOnlineUsers()}><Text style={styles.link}>Riprova</Text></TouchableOpacity>
@@ -437,77 +446,77 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#0b0f1a' },
+    container: { flex: 1, backgroundColor: 'colors.background' },
     content: { paddingHorizontal: 20, paddingTop: 38, paddingBottom: 36 },
-    loading: { flex: 1, backgroundColor: '#0b0f1a', justifyContent: 'center', alignItems: 'center' },
+    loading: { flex: 1, backgroundColor: 'colors.background', justifyContent: 'center', alignItems: 'center' },
     header: { flexDirection: 'row', alignItems: 'center', marginBottom: 24 },
-    eyebrow: { color: '#ff8c00', fontSize: 11, fontWeight: '800', letterSpacing: 2, marginBottom: 5 },
-    greeting: { color: '#aab3c5', fontSize: 16 },
-    username: { color: '#fff', fontSize: 28, fontWeight: '800', marginTop: 1 },
+    eyebrow: { color: 'colors.primary', fontSize: 11, fontWeight: '800', letterSpacing: 2, marginBottom: 5 },
+    greeting: { color: 'colors.textSecondary', fontSize: 16 },
+    username: { color: 'colors.textPrimary', fontSize: 28, fontWeight: '800', marginTop: 1 },
     role: { fontSize: 12, fontWeight: '700', marginTop: 5 },
     roleSwitcher: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-    roleChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 9, backgroundColor: '#1b2638', borderWidth: 1, borderColor: '#34445d' },
-    roleChipActive: { backgroundColor: '#ff8c00', borderColor: '#ff8c00' },
-    roleChipText: { color: '#cbd5e1', fontSize: 10, fontWeight: '700' },
-    roleChipTextActive: { color: '#111827' },
-    logout: { backgroundColor: '#1b2638', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: '#2b3850' },
-    logoutText: { color: '#cbd5e1', fontWeight: '700', fontSize: 12 },
-    hero: { backgroundColor: '#17243a', borderRadius: 22, padding: 20, marginBottom: 27, borderWidth: 1, borderColor: '#293a56' },
+    roleChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 9, backgroundColor: '#1b2638', borderWidth: 1, borderColor: 'colors.cardBorder' },
+    roleChipActive: { backgroundColor: 'colors.primary', borderColor: 'colors.primary' },
+    roleChipText: { color: 'colors.textPrimary', fontSize: 10, fontWeight: '700' },
+    roleChipTextActive: { color: 'colors.background' },
+    logout: { backgroundColor: '#1b2638', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: 'colors.cardBorder' },
+    logoutText: { color: 'colors.textPrimary', fontWeight: '700', fontSize: 12 },
+    hero: { backgroundColor: '#17243a', borderRadius: 22, padding: 20, marginBottom: 27, borderWidth: 1, borderColor: 'colors.cardBorder' },
     heroTop: { flexDirection: 'row', alignItems: 'center' },
-    heroEyebrow: { color: '#ffad42', fontSize: 10, fontWeight: '800', letterSpacing: 1.8, marginBottom: 9 },
-    heroTitle: { color: '#fff', fontSize: 22, fontWeight: '800', lineHeight: 28 },
-    heroSubtitle: { color: '#aab8cc', fontSize: 13, lineHeight: 19, marginTop: 7, maxWidth: 250 },
+    heroEyebrow: { color: 'colors.primary', fontSize: 10, fontWeight: '800', letterSpacing: 1.8, marginBottom: 9 },
+    heroTitle: { color: 'colors.textPrimary', fontSize: 22, fontWeight: '800', lineHeight: 28 },
+    heroSubtitle: { color: 'colors.textSecondary', fontSize: 13, lineHeight: 19, marginTop: 7, maxWidth: 250 },
     heroBall: { fontSize: 48, marginLeft: 8 },
-    heroStats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginTop: 22, paddingTop: 17, borderTopWidth: 1, borderTopColor: '#30415c' },
+    heroStats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginTop: 22, paddingTop: 17, borderTopWidth: 1, borderTopColor: 'colors.cardBorder' },
     heroStat: { alignItems: 'center', flex: 1 },
-    heroValue: { color: '#ff9d26', fontSize: 22, fontWeight: '800' },
-    heroLabel: { color: '#aab8cc', fontSize: 11, marginTop: 4 },
-    statDivider: { height: 30, width: 1, backgroundColor: '#3a4b65' },
+    heroValue: { color: 'colors.primary', fontSize: 22, fontWeight: '800' },
+    heroLabel: { color: 'colors.textSecondary', fontSize: 11, marginTop: 4 },
+    statDivider: { height: 30, width: 1, backgroundColor: 'colors.cardBorder' },
     sectionHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 13, marginTop: 3 },
-    sectionTitle: { color: '#fff', fontSize: 19, fontWeight: '800' },
-    sectionSubtitle: { color: '#8492a8', fontSize: 12, marginTop: 3 },
-    link: { color: '#ff9d26', fontSize: 13, fontWeight: '800' },
-    progressSummary: { backgroundColor: '#121c2c', borderRadius: 16, padding: 17, marginBottom: 25, borderWidth: 1, borderColor: '#26354b' },
+    sectionTitle: { color: 'colors.textPrimary', fontSize: 19, fontWeight: '800' },
+    sectionSubtitle: { color: 'colors.textMuted', fontSize: 12, marginTop: 3 },
+    link: { color: 'colors.primary', fontSize: 13, fontWeight: '800' },
+    progressSummary: { backgroundColor: '#121c2c', borderRadius: 16, padding: 17, marginBottom: 25, borderWidth: 1, borderColor: 'colors.cardBorder' },
     progressSummaryTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-    progressSummaryTitle: { color: '#dbe4f0', fontSize: 13, fontWeight: '700' },
-    progressSummaryValue: { color: '#ff9d26', fontSize: 22, fontWeight: '800' },
+    progressSummaryTitle: { color: 'colors.textPrimary', fontSize: 13, fontWeight: '700' },
+    progressSummaryValue: { color: 'colors.primary', fontSize: 22, fontWeight: '800' },
     track: { height: 8, backgroundColor: '#29364a', borderRadius: 10, overflow: 'hidden' },
-    fill: { height: 8, backgroundColor: '#ff8c00', borderRadius: 10 },
-    progressHint: { color: '#8290a5', fontSize: 11, marginTop: 10, lineHeight: 16 },
-    addSmall: { backgroundColor: '#ff8c00', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
-    addSmallText: { color: '#111827', fontWeight: '800', fontSize: 12 },
-    goalCard: { backgroundColor: '#121c2c', borderWidth: 1, borderColor: '#26354b', borderRadius: 16, padding: 16, marginBottom: 11 },
+    fill: { height: 8, backgroundColor: 'colors.primary', borderRadius: 10 },
+    progressHint: { color: 'colors.textMuted', fontSize: 11, marginTop: 10, lineHeight: 16 },
+    addSmall: { backgroundColor: 'colors.primary', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
+    addSmallText: { color: 'colors.background', fontWeight: '800', fontSize: 12 },
+    goalCard: { backgroundColor: '#121c2c', borderWidth: 1, borderColor: 'colors.cardBorder', borderRadius: 16, padding: 16, marginBottom: 11 },
     goalTop: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
     goalTitleWrap: { flex: 1, paddingRight: 10 },
-    goalTitle: { color: '#f1f5f9', fontSize: 14, fontWeight: '800' },
-    goalMeta: { color: '#8190a6', fontSize: 11, marginTop: 5 },
-    goalPercent: { color: '#ff9d26', fontSize: 18, fontWeight: '800' },
+    goalTitle: { color: 'colors.textPrimary', fontSize: 14, fontWeight: '800' },
+    goalMeta: { color: 'colors.textMuted', fontSize: 11, marginTop: 5 },
+    goalPercent: { color: 'colors.primary', fontSize: 18, fontWeight: '800' },
     goalDescription: { color: '#9aa8bb', fontSize: 12, lineHeight: 18, marginTop: 10 },
     goalActions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7, marginTop: 13 },
-    goalAction: { paddingHorizontal: 10, paddingVertical: 8, backgroundColor: '#26354b', borderRadius: 9 },
-    goalActionText: { color: '#dbe4f0', fontWeight: '800', fontSize: 11 },
+    goalAction: { paddingHorizontal: 10, paddingVertical: 8, backgroundColor: 'colors.cardBorder', borderRadius: 9 },
+    goalActionText: { color: 'colors.textPrimary', fontWeight: '800', fontSize: 11 },
     goalComplete: { paddingHorizontal: 10, paddingVertical: 8, backgroundColor: '#164e3d', borderRadius: 9 },
     goalCompleteText: { color: '#a7f3d0', fontWeight: '800', fontSize: 11 },
     goalDelete: { paddingHorizontal: 8, paddingVertical: 8 },
     goalDeleteText: { color: '#fca5a5', fontWeight: '700', fontSize: 11 },
-    emptyCard: { backgroundColor: '#121c2c', borderWidth: 1, borderColor: '#26354b', borderRadius: 18, padding: 22, alignItems: 'center', marginBottom: 16 },
+    emptyCard: { backgroundColor: '#121c2c', borderWidth: 1, borderColor: 'colors.cardBorder', borderRadius: 18, padding: 22, alignItems: 'center', marginBottom: 16 },
     emptyEmoji: { fontSize: 34, marginBottom: 9 },
-    emptyTitle: { color: '#fff', fontSize: 16, fontWeight: '800', textAlign: 'center' },
-    emptyText: { color: '#91a0b5', fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 8, marginBottom: 16 },
-    primaryButton: { backgroundColor: '#ff8c00', paddingHorizontal: 18, paddingVertical: 12, borderRadius: 12 },
-    primaryButtonText: { color: '#111827', fontWeight: '800', fontSize: 13 },
+    emptyTitle: { color: 'colors.textPrimary', fontSize: 16, fontWeight: '800', textAlign: 'center' },
+    emptyText: { color: 'colors.textMuted', fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 8, marginBottom: 16 },
+    primaryButton: { backgroundColor: 'colors.primary', paddingHorizontal: 18, paddingVertical: 12, borderRadius: 12 },
+    primaryButtonText: { color: 'colors.background', fontWeight: '800', fontSize: 13 },
     completedBanner: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#172b2a', borderColor: '#28524a', borderWidth: 1, borderRadius: 15, padding: 14, marginTop: 14 },
     completedIcon: { fontSize: 27, marginRight: 12 },
     completedTitle: { color: '#d6f5e9', fontSize: 13, fontWeight: '800' },
     completedText: { color: '#8bb6a8', fontSize: 11, marginTop: 4 },
-    adminCard: { backgroundColor: '#121c2c', borderRadius: 18, padding: 18, borderWidth: 1, borderColor: '#26354b' },
+    adminCard: { backgroundColor: '#121c2c', borderRadius: 18, padding: 18, borderWidth: 1, borderColor: 'colors.cardBorder' },
     adminHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
     adminMetrics: { flexDirection: 'row', gap: 10, marginBottom: 14 },
-    adminMetric: { flex: 1, backgroundColor: '#0b1422', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: '#26354b' },
-    adminMetricValue: { color: '#ff9d26', fontSize: 28, fontWeight: '900' },
-    adminMetricLabel: { color: '#aaaaaa', fontSize: 11, marginTop: 4 },
-    adminListTitle: { color: '#ffffff', fontSize: 13, fontWeight: '800', marginBottom: 4 },
+    adminMetric: { flex: 1, backgroundColor: '#0b1422', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: 'colors.cardBorder' },
+    adminMetricValue: { color: 'colors.primary', fontSize: 28, fontWeight: '900' },
+    adminMetricLabel: { color: 'colors.textSecondary', fontSize: 11, marginTop: 4 },
+    adminListTitle: { color: 'colors.textPrimary', fontSize: 13, fontWeight: '800', marginBottom: 4 },
     adminEmpty: { paddingVertical: 12 },
-    onlineRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: '#27364b' },
+    onlineRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: 'colors.cardBorder' },
     onlineStatus: { color: '#65d6a5', fontSize: 11, fontWeight: '700' },
 })
