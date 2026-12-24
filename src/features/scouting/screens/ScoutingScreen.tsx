@@ -27,7 +27,7 @@ export default function ScoutingScreen() {
   const [searchType, setSearchType] = useState<'athletes' | 'trainers'>('athletes')
   const { alert, showError } = useCustomAlert()
   const auth = useContext(AuthContext)
-  const isTrainer = auth?.activeRole === UserRole.TRAINER
+  const isTrainer = auth?.activeRole === UserRole.TRAINER && !!auth?.user?.id
   const [selectedPlayerFollowed, setSelectedPlayerFollowed] = useState(false)
   const [followPending, setFollowPending] = useState(false)
 
@@ -93,14 +93,14 @@ export default function ScoutingScreen() {
   }
 
   const togglePlayerFollow = async () => {
-    if (!selectedAthlete || !isTrainer || followPending) return
+    if (!selectedAthlete || !isTrainer || !auth?.user?.id || followPending) return
     setFollowPending(true)
     try {
       if (selectedPlayerFollowed) {
-        await unfollowPlayer(auth?.user?.id ?? '', selectedAthlete.playerId)
+        await unfollowPlayer(auth.user.id, selectedAthlete.playerId)
         setSelectedPlayerFollowed(false)
       } else {
-        await followPlayer({ trainerId: auth?.user?.id ?? '', playerId: selectedAthlete.playerId })
+        await followPlayer({ trainerId: auth.user.id, playerId: selectedAthlete.playerId })
         setSelectedPlayerFollowed(true)
       }
     } catch {
