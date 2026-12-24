@@ -3,11 +3,13 @@ import {
   TrainerProfile, 
   TrainingProgram, 
   TrainerReview,
-  TrainerSpecialization 
+  TrainerSpecialization,
+  TrainingProgramAssignment,
+  TrainingProgramAssignmentStatus,
 } from '../types/trainer.types'
 
 // Export types for use in other components
-export type { TrainerProfile, TrainingProgram, TrainerReview, TrainerSpecialization }
+export type { TrainerProfile, TrainingProgram, TrainerReview, TrainerSpecialization, TrainingProgramAssignment, TrainingProgramAssignmentStatus }
 
 export const getTrainerProfile = async (userId: string): Promise<TrainerProfile> => {
   try {
@@ -70,6 +72,32 @@ export const updateTrainingProgram = async (
     console.error('Error updating training program:', error)
     throw error
   }
+}
+
+export const getTrainerProgramAssignments = async (trainerId: string): Promise<TrainingProgramAssignment[]> => {
+  const response = await apiClient.get(`/trainer/${trainerId}/assignments`)
+  return response.data
+}
+
+export const assignTrainingProgram = async (
+  programId: string,
+  input: { athleteId: string; startsAt?: string | null; targetEndAt?: string | null; notes?: string | null }
+): Promise<TrainingProgramAssignment> => {
+  const response = await apiClient.post(`/training/programs/${programId}/assignments`, input)
+  return response.data
+}
+
+export const getMyTrainingProgramAssignments = async (): Promise<TrainingProgramAssignment[]> => {
+  const response = await apiClient.get('/training/assignments/mine')
+  return response.data
+}
+
+export const updateTrainingProgramAssignmentStatus = async (
+  assignmentId: string,
+  status: TrainingProgramAssignmentStatus
+): Promise<TrainingProgramAssignment> => {
+  const response = await apiClient.patch(`/training/assignments/${assignmentId}/status`, { status })
+  return response.data
 }
 
 export const getTrainerReviews = async (trainerId: string): Promise<TrainerReview[]> => {
