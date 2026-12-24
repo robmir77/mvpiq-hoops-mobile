@@ -9,6 +9,7 @@ import {
     Image,
 } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
+import { useQueryClient } from '@tanstack/react-query'
 import * as ImagePicker from 'expo-image-picker'
 
 import { useProfile } from '../hooks/useProfile'
@@ -23,6 +24,7 @@ import { useGlobalAlert } from '@/shared/context/AlertContext'
 export default function EditProfileScreen() {
     const navigation = useNavigation<any>()
     const route = useRoute<any>()
+    const queryClient = useQueryClient()
     const updateProfileMutation = useUpdateProfile()
     const { showSuccess, showError, showWarning } = useGlobalAlert()
 
@@ -183,7 +185,8 @@ export default function EditProfileScreen() {
             if (profileImage && profileImage !== profile.avatarUrl) {
                 setUploadingImage(true)
                 try {
-                    await uploadProfileImage(profile.id, profileImage)
+                    const uploadResult = await uploadProfileImage(profile.id, profileImage)
+                    if (uploadResult.avatarUrl) setProfileImage(uploadResult.avatarUrl)
                 } catch {
                     showError('Errore', 'Impossibile caricare l’immagine. Riprova.')
                     return
@@ -205,6 +208,7 @@ export default function EditProfileScreen() {
                 },
             })
 
+            await queryClient.invalidateQueries({ queryKey: ['profile', playerId] })
             showSuccess('Successo', 'Profilo aggiornato', () => {
                 navigation.goBack()
             })
