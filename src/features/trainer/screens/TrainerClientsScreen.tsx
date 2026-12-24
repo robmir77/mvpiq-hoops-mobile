@@ -100,7 +100,7 @@ export default function TrainerClientsScreen() {
                 <View style={styles.followInfo}>
                     <Text style={styles.followName}>{name}</Text>
                     <Text style={styles.followStatus}>
-                        {item.player ? 'Segui sociale · nessun accesso ai dati privati' : 'Visibilità disattivata · puoi rimuovere il follow'}
+                        {item.player ? 'Segui sociale · nessun accesso ai dati privati' : 'Profilo non disponibile o non pubblico · puoi rimuovere il follow'}
                     </Text>
                 </View>
                 <TouchableOpacity
