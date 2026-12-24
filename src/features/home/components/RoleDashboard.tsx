@@ -3,6 +3,7 @@ import { ActivityIndicator, Text, TouchableOpacity, View, StyleSheet } from 'rea
 import { NavigationSection, UserRole } from '@/features/auth/types/auth.types'
 import { TeamMatch, TeamMatchCallup } from '@/features/teams/api/organizationTeams.api'
 import { Notification } from '@/features/notifications/types/notifications.types'
+import { RankingItem } from '@/features/ranking/types/ranking.types'
 import { colors } from '@/shared/theme/colors'
 
 export type CallupDashboardSummary = {
@@ -37,6 +38,9 @@ type RoleDashboardProps = {
     notificationsLoading?: boolean
     notificationsError?: boolean
     notificationRoute?: string
+    scoutRanking?: RankingItem[]
+    scoutRankingLoading?: boolean
+    scoutRankingError?: boolean
     onNavigate: (route: string) => void
 }
 
@@ -146,7 +150,7 @@ export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections,
     )
 }
 
-export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, upcomingMatches = [], matchesLoading = false, matchesError = false, callupSummary, recentNotifications = [], notificationsLoading = false, notificationsError = false, notificationRoute, onNavigate }) => {
+export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, upcomingMatches = [], matchesLoading = false, matchesError = false, callupSummary, recentNotifications = [], notificationsLoading = false, notificationsError = false, notificationRoute, scoutRanking = [], scoutRankingLoading = false, scoutRankingError = false, onNavigate }) => {
     const copy = ROLE_COPY[role]
     const actions = getAvailableActions(role, sections)
     const hasEditorialTools = role === UserRole.CREATOR && actions.length > 0
@@ -193,12 +197,52 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, un
                     </View>
                 )}
             </View>
+            {role === UserRole.SCOUT && sections.some(section => section.id === 'scout_rankings' || section.id === 'ranking') && (
+                <RoleScoutRanking items={scoutRanking} loading={scoutRankingLoading} error={scoutRankingError} onNavigate={() => onNavigate(sections.find(section => section.id === 'scout_rankings' || section.id === 'ranking')!.id)} />
+            )}
             {(sections.some(section => section.id === 'notifications' || section.id === 'admin_notifications')) && notificationRoute && (
                 <RoleRecentNotifications notifications={recentNotifications} loading={notificationsLoading} error={notificationsError} onNavigate={() => onNavigate(notificationRoute)} />
             )}
             {role === UserRole.TRAINER && sections.some(section => section.id === 'organizations_teams') && (
                 <RoleScheduleWidget role={role} matches={upcomingMatches} callupSummary={callupSummary} loading={matchesLoading} error={matchesError} onNavigate={() => onNavigate('organizations_teams')} />
             )}
+        </View>
+    )
+}
+
+export const RoleScoutRanking: React.FC<{
+    items: RankingItem[]
+    loading: boolean
+    error: boolean
+    onNavigate: () => void
+}> = ({ items, loading, error, onNavigate }) => {
+    const topPlayers = [...items].sort((a, b) => (a.rankPosition ?? 9999) - (b.rankPosition ?? 9999)).slice(0, 5)
+    return (
+        <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+                <View style={{ flex: 1 }}>
+                    <Text style={styles.sectionTitle}>Talenti in evidenza</Text>
+                    <Text style={styles.sectionSubtitle}>Prime posizioni del ranking globale</Text>
+                </View>
+            </View>
+            <View style={styles.scheduleCard}>
+                {loading ? <ActivityIndicator color={colors.primary} /> : error ? (
+                    <Text style={styles.emptyText}>Il ranking non è al momento disponibile.</Text>
+                ) : topPlayers.length === 0 ? (
+                    <Text style={styles.emptyText}>Non ci sono ancora posizioni disponibili nel ranking.</Text>
+                ) : topPlayers.map((player, index) => (
+                    <View key={player.playerId || player.id} style={styles.matchRow}>
+                        <Text style={styles.rankPosition}>#{player.rankPosition ?? index + 1}</Text>
+                        <View style={{ flex: 1 }}>
+                            <Text style={styles.matchOpponent}>{player.playerName || 'Atleta'}</Text>
+                            <Text style={styles.matchMeta}>{player.roleCode || 'Ruolo non indicato'} · Score {player.score}</Text>
+                        </View>
+                    </View>
+                ))}
+                <TouchableOpacity onPress={onNavigate} style={styles.scheduleLink} accessibilityRole="button">
+                    <Text style={styles.scheduleLinkText}>Apri ranking completo</Text>
+                </TouchableOpacity>
+            </View>
         </View>
     )
 }
@@ -345,6 +389,7 @@ const styles = StyleSheet.create({
     scheduleLinkText: { color: colors.primary, fontSize: 12, fontWeight: '800' },
     notificationMeta: { alignItems: 'flex-end', marginLeft: 8, gap: 5 },
     notificationUnread: { color: colors.primary, fontSize: 8, fontWeight: '900', letterSpacing: 0.6 },
+    rankPosition: { color: colors.primary, fontSize: 16, fontWeight: '900', width: 42 },
     callupCard: { backgroundColor: colors.cardElevated, borderRadius: 14, borderWidth: 1, borderColor: colors.cardBorder, padding: 14, marginTop: 10, gap: 7 },
     callupTitle: { color: colors.textPrimary, fontSize: 13, fontWeight: '800' },
     callupText: { color: colors.textSecondary, fontSize: 12, lineHeight: 18 },

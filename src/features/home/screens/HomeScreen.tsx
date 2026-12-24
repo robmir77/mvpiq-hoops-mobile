@@ -19,6 +19,7 @@ import { useNavigationSections } from '@/features/navigation/hooks/useNavigation
 import { RoleDashboard, RoleQuickActions, RoleScheduleWidget, RoleRecentNotifications, summarizeCallups } from '@/features/home/components/RoleDashboard'
 import { useUnreadNotificationsCount, useUserNotifications } from '@/features/notifications/hooks/useNotifications'
 import { getMyTeams, getMyOrganizations, getOrganizationTeams, getTeamMatches, getTeamMatchCallup } from '@/features/teams/api/organizationTeams.api'
+import { useGlobalRanking } from '@/features/ranking/hooks/useRanking'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 const percent = (goal: Goal) => Math.max(0, Math.min(100, Number(goal.progressPercentage || 0)))
@@ -44,6 +45,7 @@ export default function HomeScreen() {
     const isAdmin = auth?.activeRole === UserRole.ADMIN
     const isPlayer = auth?.activeRole === UserRole.PLAYER
     const isTrainer = auth?.activeRole === UserRole.TRAINER
+    const isScout = auth?.activeRole === UserRole.SCOUT
     const { accessibleSections, isLoading: navigationLoading } = useNavigationSections()
     const canReadNotifications = accessibleSections.some(section => section.id === 'notifications' || section.id === 'admin_notifications')
     const { data: unreadNotifications } = useUnreadNotificationsCount(canReadNotifications ? user?.id : undefined)
@@ -124,6 +126,8 @@ export default function HomeScreen() {
     const { data: profile, isLoading: profileLoading } = useProfile(isPlayer ? user?.id : undefined)
     const { data: goals = [], isLoading: goalsLoading, isError: goalsError, refetch, isRefetching } = useGoals(isPlayer ? user?.id : undefined)
     const { data: onlineUsers = [], isLoading: onlineUsersLoading } = useOnlineUsers(isAdmin ? 15 : undefined)
+    const hasRankingAccess = accessibleSections.some(section => section.id === 'scout_rankings' || section.id === 'ranking')
+    const { data: scoutRanking = [], isLoading: scoutRankingLoading, isError: scoutRankingError } = useGlobalRanking(isScout && hasRankingAccess)
     const activeGoals = goals.filter(g => g.status === 'ACTIVE' && !g.completed)
     const completedGoals = goals.filter(g => g.completed || g.status === 'COMPLETED')
     const averageProgress = activeGoals.length
@@ -176,6 +180,9 @@ export default function HomeScreen() {
             queryClient.invalidateQueries({ queryKey: ['profile'] }),
             queryClient.invalidateQueries({ queryKey: ['goals'] }),
             queryClient.invalidateQueries({ queryKey: ['onlineUsers'] }),
+            queryClient.invalidateQueries({ queryKey: ['ranking-global'] }),
+            queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+            queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] }),
         ])
     }
 
@@ -366,6 +373,9 @@ export default function HomeScreen() {
                     notificationsLoading={notificationsLoading}
                     notificationsError={notificationsError}
                     notificationRoute={notificationRoute}
+                    scoutRanking={scoutRanking}
+                    scoutRankingLoading={scoutRankingLoading}
+                    scoutRankingError={scoutRankingError}
                     onNavigate={(route) => navigation.navigate(route as never)}
                 />
             )}
