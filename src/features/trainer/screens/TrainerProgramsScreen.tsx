@@ -27,6 +27,7 @@ import {
 } from '@/features/trainer/api/trainer.api'
 import { getTrainerPlayersProgress } from '@/features/trainerFollow/api/trainerFollow.api'
 import TrainingAssignmentSessionsPanel from '@/features/training/components/TrainingAssignmentSessionsPanel'
+import TrainingSessionsCalendar from '@/features/training/components/TrainingSessionsCalendar'
 
 type ExerciseDraft = { name: string; durationMinutes: string; repetitions: string; notes: string }
 type DayDraft = { title: string; exercises: ExerciseDraft[] }
@@ -225,6 +226,8 @@ export default function TrainerProgramsScreen() {
                         <Text style={styles.primaryButtonText}>+ Nuovo</Text>
                     </TouchableOpacity>
                 </View>
+
+                <TrainingSessionsCalendar assignments={assignmentsQuery.data || []} mode="trainer" />
 
                 {programsQuery.isLoading ? (
                     <ActivityIndicator color={colors.primary} size="large" style={styles.loader} />

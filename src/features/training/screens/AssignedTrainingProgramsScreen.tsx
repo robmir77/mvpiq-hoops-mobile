@@ -3,6 +3,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, Toucha
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { colors } from '@/shared/theme/colors'
 import TrainingAssignmentSessionsPanel from '@/features/training/components/TrainingAssignmentSessionsPanel'
+import TrainingSessionsCalendar from '@/features/training/components/TrainingSessionsCalendar'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 import {
     getMyTrainingProgramAssignments,
@@ -52,6 +53,8 @@ export default function AssignedTrainingProgramsScreen() {
             >
                 <Text style={styles.title}>Programmi assegnati</Text>
                 <Text style={styles.subtitle}>I programmi condivisi con te dai Trainer autorizzati.</Text>
+
+                {!assignmentsQuery.isLoading && !assignmentsQuery.isError && <TrainingSessionsCalendar assignments={assignmentsQuery.data || []} mode="athlete" />}
 
                 {assignmentsQuery.isLoading ? (
                     <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} />
