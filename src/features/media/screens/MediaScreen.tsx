@@ -8,6 +8,7 @@ import { colors } from '@/shared/theme/colors'
 import { globalStyles } from '@/shared/theme/globalStyles'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 import { deleteMedia, fetchMyMedia, fetchPublicMedia, MediaAsset, uploadMediaVideo } from '../api/media.api'
+import { getPublicTeams, PublicTeam } from '@/features/teams/api/organizationTeams.api'
 
 export default function MediaScreen() {
     const auth = useContext(AuthContext)
@@ -19,9 +20,17 @@ export default function MediaScreen() {
     const [description, setDescription] = useState('')
     const [visibility, setVisibility] = useState<'PRIVATE' | 'PUBLIC'>('PRIVATE')
     const [activeTab, setActiveTab] = useState<'MINE' | 'COMMUNITY'>(isGuest ? 'COMMUNITY' : 'MINE')
+    const [teamSearch, setTeamSearch] = useState('')
     useEffect(() => { if (isGuest) setActiveTab('COMMUNITY') }, [isGuest])
     const mediaQuery = useQuery({ queryKey: ['my-media', userId], queryFn: () => fetchMyMedia(userId), enabled: !!userId && !isGuest })
     const publicQuery = useQuery({ queryKey: ['public-media'], queryFn: fetchPublicMedia, enabled: activeTab === 'COMMUNITY' })
+    const publicTeamsQuery = useQuery({
+        queryKey: ['public-teams', teamSearch.trim()],
+        queryFn: () => getPublicTeams(teamSearch.trim()),
+        enabled: isGuest,
+        staleTime: 60_000,
+        retry: 1,
+    })
     const visibleItems = !isGuest && activeTab === 'MINE' ? (mediaQuery.data || []) : (publicQuery.data || [])
     const uploadMutation = useMutation({
         mutationFn: (asset: { uri: string; fileName?: string | null; mimeType?: string | null }) =>
@@ -79,8 +88,29 @@ export default function MediaScreen() {
                 refreshControl={<RefreshControl refreshing={activeTab === 'MINE' ? mediaQuery.isRefetching : publicQuery.isRefetching} onRefresh={() => activeTab === 'MINE' ? mediaQuery.refetch() : publicQuery.refetch()} tintColor={colors.primary} />}
                 ListHeaderComponent={
                     <View>
-                        <Text style={styles.heading}>Media</Text>
-                        <Text style={styles.subtitle}>Raccogli i video delle tue sessioni e scopri i contenuti condivisi dagli altri atleti.</Text>
+                        <Text style={styles.heading}>{isGuest ? 'Scopri MVPiQ Hoops' : 'Media'}</Text>
+                        <Text style={styles.subtitle}>{isGuest ? 'Esplora le squadre che hanno scelto di essere visibili e i contenuti pubblici della community.' : 'Raccogli i video delle tue sessioni e scopri i contenuti condivisi dagli altri atleti.'}</Text>
+                        {isGuest && (
+                            <View style={styles.publicTeamsPanel}>
+                                <Text style={styles.sectionTitle}>Squadre pubbliche</Text>
+                                <Text style={styles.teamSearchHint}>Sono mostrate solo le squadre che hanno attivato la visibilità pubblica. Roster e dati dei membri restano privati.</Text>
+                                <TextInput
+                                    style={styles.input}
+                                    placeholder="Cerca per nome squadra o sport"
+                                    placeholderTextColor={colors.textSecondary}
+                                    value={teamSearch}
+                                    onChangeText={setTeamSearch}
+                                    autoCapitalize="none"
+                                    returnKeyType="search"
+                                />
+                                {publicTeamsQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+                                {publicTeamsQuery.isError ? <Text style={styles.empty}>Non è stato possibile caricare le squadre. Riprova.</Text> : null}
+                                {!publicTeamsQuery.isLoading && !publicTeamsQuery.isError && (publicTeamsQuery.data ?? []).length === 0
+                                    ? <Text style={styles.empty}>Nessuna squadra pubblica trovata.</Text>
+                                    : null}
+                                {(publicTeamsQuery.data ?? []).map(team => <PublicTeamCard key={team.id} team={team} />)}
+                            </View>
+                        )}
                         <View style={styles.tabs}>
                             {!isGuest && <TouchableOpacity onPress={() => setActiveTab('MINE')} style={[styles.tab, activeTab === 'MINE' && styles.tabActive]}><Text style={[styles.tabText, activeTab === 'MINE' && styles.tabTextActive]}>I miei contenuti</Text></TouchableOpacity>}
                             <TouchableOpacity onPress={() => setActiveTab('COMMUNITY')} style={[styles.tab, activeTab === 'COMMUNITY' && styles.tabActive]}><Text style={[styles.tabText, activeTab === 'COMMUNITY' && styles.tabTextActive]}>Community</Text></TouchableOpacity>
@@ -113,6 +143,13 @@ export default function MediaScreen() {
 
 const styles = StyleSheet.create({
     heading: { color: colors.textPrimary, fontSize: 25, fontWeight: '800', marginBottom: 4 },
+    publicTeamsPanel: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 14, padding: 14, marginBottom: 18 },
+    teamSearchHint: { color: colors.textSecondary, fontSize: 11, lineHeight: 16, marginBottom: 10 },
+    publicTeamCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.background, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 10, padding: 11, marginTop: 8, gap: 10 },
+    publicTeamLogo: { width: 42, height: 42, borderRadius: 10, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    publicTeamLogoImage: { width: 42, height: 42, borderRadius: 10 },
+    publicTeamName: { color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
+    publicTeamMeta: { color: colors.textSecondary, fontSize: 11, marginTop: 3 },
     subtitle: { color: colors.textSecondary, fontSize: 13, marginBottom: 16 },
     tabs: { flexDirection: 'row', gap: 8, marginBottom: 14 },
     tab: { flex: 1, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 9, padding: 10, alignItems: 'center' },
@@ -139,3 +176,23 @@ const styles = StyleSheet.create({
     action: { color: colors.primary, fontWeight: '700', fontSize: 12 },
     empty: { color: colors.textSecondary, textAlign: 'center', paddingVertical: 25 },
 })
+
+
+function PublicTeamCard({ team }: { team: PublicTeam }) {
+    const [logoFailed, setLogoFailed] = useState(false)
+    return (
+        <View style={styles.publicTeamCard}>
+            <View style={[styles.publicTeamLogo, { backgroundColor: team.primaryColor || colors.primary, borderColor: team.secondaryColor || colors.background, borderWidth: 2 }]}>
+                {!!team.logoUrl && !logoFailed
+                    ? <Image source={{ uri: team.logoUrl }} style={styles.publicTeamLogoImage} onError={() => setLogoFailed(true)} />
+                    : <Text style={{ color: '#fff', fontSize: 18, fontWeight: '800' }}>{team.name.trim().charAt(0).toUpperCase() || 'S'}</Text>}
+            </View>
+            <View style={{ flex: 1 }}>
+                <Text style={styles.publicTeamName}>{team.name}</Text>
+                <Text style={styles.publicTeamMeta}>{team.sportName || team.sportCode}{team.ageGroup ? ' · ' + team.ageGroup : ''}</Text>
+                {!!team.organizationName && <Text style={styles.publicTeamMeta}>{team.organizationName}</Text>}
+                {!!team.genderCategory && <Text style={styles.publicTeamMeta}>{team.genderCategory}</Text>}
+            </View>
+        </View>
+    )
+}

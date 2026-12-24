@@ -304,3 +304,22 @@ export const respondToTeamMatchCallup = async (
         responseStatus,
         responseNote,
     }))
+
+
+export interface PublicTeam {
+    id: string
+    sportCode: string
+    sportName: string
+    name: string
+    organizationName?: string | null
+    primaryColor?: string | null
+    secondaryColor?: string | null
+    logoUrl?: string | null
+    ageGroup?: string | null
+    genderCategory?: string | null
+}
+
+export const getPublicTeams = async (query?: string): Promise<PublicTeam[]> => {
+    const params = query?.trim() ? { q: query.trim() } : undefined
+    return unwrap<PublicTeam[]>(await apiClient.get('/teams/public', params ? { params } : undefined))
+}
