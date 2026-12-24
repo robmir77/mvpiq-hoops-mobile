@@ -13,6 +13,8 @@ import {
     createTeamMatchCallup,
     updateTeamMatchCallup,
     publishTeamMatchCallup,
+    cancelTeamMatchCallup,
+    getTeamMatchCallupHistory,
     respondToTeamMatchCallup,
 } from '../api/organizationTeams.api'
 
@@ -100,6 +102,18 @@ describe('organizationTeams.api', () => {
         mockedApi.post.mockResolvedValueOnce({ data: published } as any)
         await expect(publishTeamMatchCallup('team-1', 'match-1')).resolves.toEqual(published)
         expect(mockedApi.post).toHaveBeenCalledWith('/teams/team-1/matches/match-1/callup/publish')
+    })
+
+    it('cancels a call-up and loads its audit history', async () => {
+        const cancelled = { id: 'callup-1', teamId: 'team-1', matchId: 'match-1', status: 'CANCELLED', players: [] }
+        mockedApi.post.mockResolvedValueOnce({ data: cancelled } as any)
+        await expect(cancelTeamMatchCallup('team-1', 'match-1')).resolves.toEqual(cancelled)
+        expect(mockedApi.post).toHaveBeenCalledWith('/teams/team-1/matches/match-1/callup/cancel')
+
+        const history = [{ id: 'event-1', eventType: 'PUBLISHED', createdAt: '2026-12-24T08:00:00Z' }]
+        mockedApi.get.mockResolvedValueOnce({ data: history } as any)
+        await expect(getTeamMatchCallupHistory('team-1', 'match-1')).resolves.toEqual(history)
+        expect(mockedApi.get).toHaveBeenCalledWith('/teams/team-1/matches/match-1/callup/history')
     })
 
     it('submits the current player availability response', async () => {
