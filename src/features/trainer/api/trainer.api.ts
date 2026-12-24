@@ -1,4 +1,5 @@
 import apiClient from '@/shared/api/apiClient'
+import { unwrapApiResponse } from '@/shared/api/unwrapApiResponse'
 import { 
   TrainerProfile, 
   TrainingProgram, 
@@ -162,23 +163,21 @@ export const submitTrainerReview = async (review: Partial<TrainerReview>): Promi
   }
 }
 
-export const searchTrainers = async (filters: {
-  specialization?: TrainerSpecialization
-  certificationLevel?: string
-  minRating?: number
-  location?: string
-  isVerified?: boolean
-}): Promise<TrainerProfile[]> => {
-  try {
-    const params = new URLSearchParams()
-    Object.entries(filters).forEach(([key, value]) => {
-      if (value !== undefined) {
-        params.append(key, value.toString())
-      }
-    })
+export type PublicTrainerProfile = {
+  id: string
+  userId: string
+  displayName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  isVerified: boolean
+}
 
-    const response = await apiClient.get(`/trainer/search?${params.toString()}`)
-    return response.data
+export const searchTrainers = async (filters: { query?: string } = {}): Promise<PublicTrainerProfile[]> => {
+  try {
+    const response = await apiClient.get('/trainer/search', {
+      params: { query: filters.query?.trim() || undefined },
+    })
+    return unwrapApiResponse<PublicTrainerProfile[]>(response.data)
   } catch (error) {
     console.error('Error searching trainers:', error)
     throw error
