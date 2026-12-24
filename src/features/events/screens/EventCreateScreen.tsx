@@ -86,8 +86,10 @@ export default function EventCreateScreen({ route, navigation }: any) {
     const [showEndPicker, setShowEndPicker]     = useState(false)
 
     // Locations
-    const { data: locations = [] } = useLocations()
-    const { data: existingEvent }  = useEvent(editEventId ?? '', userId)
+    const locationsQuery = useLocations()
+    const locations = locationsQuery.data ?? []
+    const eventQuery = useEvent(editEventId ?? '', userId)
+    const existingEvent = eventQuery.data
 
     // Mutations
     const createMutation = useCreateEvent(userId)
@@ -153,7 +155,7 @@ export default function EventCreateScreen({ route, navigation }: any) {
             showError('Data fine non valida', 'La data e l’ora di fine devono essere successive a quelle di inizio.')
             return
         }
-        if (maxParticipants.trim() && parseInt(maxParticipants, 10) < 1) {
+        if (maxParticipants.trim() && (!Number.isSafeInteger(Number(maxParticipants)) || Number(maxParticipants) < 1)) {
             showError('Posti non validi', 'Il numero massimo di partecipanti deve essere almeno 1.')
             return
         }
@@ -177,13 +179,13 @@ export default function EventCreateScreen({ route, navigation }: any) {
             if (isEdit) {
                 await updateMutation.mutateAsync(payload)
                 showSuccess('Salvato!', 'Evento aggiornato con successo.')
-                setTimeout(() => navigation.goBack(), 800)
+                navigation.goBack()
             } else {
                 const created = await createMutation.mutateAsync(payload)
                 navigation.replace('EventDetail', { id: created.id })
             }
         } catch (e: any) {
-            showError('Errore', e.message)
+            showError('Errore', e?.response?.data?.message || e?.message || 'Non è stato possibile salvare l’evento.')
         }
     }
 
@@ -192,11 +194,22 @@ export default function EventCreateScreen({ route, navigation }: any) {
     const formatDate = (d: Date) =>
         d.toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
 
+    if (isEdit && eventQuery.isLoading) {
+        return <View style={[globalStyles.container, { flex: 1, justifyContent: 'center', alignItems: 'center' }]}><ActivityIndicator color={colors.primary} /><Text style={{ color: colors.textSecondary, marginTop: 10 }}>Caricamento evento…</Text></View>
+    }
+
+    if (isEdit && eventQuery.isError) {
+        return <View style={[globalStyles.container, { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
+            <Text style={{ color: colors.textPrimary, textAlign: 'center', marginBottom: 14 }}>Non è stato possibile caricare l’evento da modificare.</Text>
+            <TouchableOpacity onPress={() => { void eventQuery.refetch() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare l’evento"><Text style={{ color: colors.primary, fontWeight: '700' }}>Riprova</Text></TouchableOpacity>
+        </View>
+    }
+
     return (
         <View style={globalStyles.container}>
             <CustomAlert {...alert} />
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
-                <Text style={styles.screenTitle}>{isEdit ? 'Modifica evento' : 'Crea evento'}</Text>
+                <Text style={styles.screenTitle} accessibilityRole="header">{isEdit ? 'Modifica evento' : 'Crea evento'}</Text>
 
                 {/* Tipo */}
                 <Text style={styles.label}>Tipo evento *</Text>
@@ -206,6 +219,9 @@ export default function EventCreateScreen({ route, navigation }: any) {
                             key={t.value}
                             style={[styles.typeCard, type === t.value && styles.typeCardActive]}
                             onPress={() => setType(t.value)}
+                            accessibilityRole="radio"
+                            accessibilityLabel={t.label}
+                            accessibilityState={{ selected: type === t.value }}
                             activeOpacity={0.75}
                         >
                             <Text style={styles.typeEmoji}>{t.emoji}</Text>
@@ -244,6 +260,8 @@ export default function EventCreateScreen({ route, navigation }: any) {
                 <TouchableOpacity
                     style={styles.datePicker}
                     onPress={() => setShowStartPicker(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Data inizio: ${formatDate(startsAt)}`}
                 >
                     <Text style={styles.datePickerText}>{formatDate(startsAt)}</Text>
                 </TouchableOpacity>
@@ -280,6 +298,8 @@ export default function EventCreateScreen({ route, navigation }: any) {
                         <TouchableOpacity
                             style={styles.datePicker}
                             onPress={() => setShowEndPicker(true)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Data fine: ${formatDate(endsAt)}`}
                         >
                             <Text style={styles.datePickerText}>{formatDate(endsAt)}</Text>
                         </TouchableOpacity>
@@ -350,6 +370,9 @@ export default function EventCreateScreen({ route, navigation }: any) {
                             key={v.value}
                             style={[styles.visibilityCard, visibility === v.value && styles.visibilityCardActive]}
                             onPress={() => setVisibility(v.value)}
+                            accessibilityRole="radio"
+                            accessibilityLabel={v.label}
+                            accessibilityState={{ selected: visibility === v.value }}
                             activeOpacity={0.75}
                         >
                             <Text style={[styles.visibilityLabel, visibility === v.value && styles.visibilityLabelActive]}>
@@ -362,12 +385,13 @@ export default function EventCreateScreen({ route, navigation }: any) {
 
                 {/* Location */}
                 <Text style={styles.label}>Luogo dell'evento</Text>
+                {locationsQuery.isError ? <View accessibilityRole="alert"><Text style={styles.visibilityDesc}>Non è stato possibile caricare i luoghi salvati.</Text><TouchableOpacity onPress={() => { void locationsQuery.refetch() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare i luoghi"><Text style={styles.locationCreateButtonText}>Riprova</Text></TouchableOpacity></View> : null}
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-                    <TouchableOpacity style={[styles.locationChip, !locationId && styles.locationChipActive]} onPress={() => setLocationId(undefined)}>
+                    <TouchableOpacity style={[styles.locationChip, !locationId && styles.locationChipActive]} onPress={() => setLocationId(undefined)} accessibilityRole="radio" accessibilityLabel="Luogo da definire" accessibilityState={{ selected: !locationId }}>
                         <Text style={[styles.locationChipText, !locationId && styles.locationChipTextActive]}>Da definire</Text>
                     </TouchableOpacity>
                     {locations.map(loc => (
-                        <TouchableOpacity key={loc.id} style={[styles.locationChip, locationId === loc.id && styles.locationChipActive]} onPress={() => setLocationId(loc.id)}>
+                        <TouchableOpacity key={loc.id} style={[styles.locationChip, locationId === loc.id && styles.locationChipActive]} onPress={() => setLocationId(loc.id)} accessibilityRole="radio" accessibilityLabel={`Luogo ${loc.name}`} accessibilityState={{ selected: locationId === loc.id }}>
                             <Text style={[styles.locationChipText, locationId === loc.id && styles.locationChipTextActive]}>
                                 📍 {loc.name}{loc.city ? ` · ${loc.city}` : ''}
                             </Text>
@@ -378,7 +402,7 @@ export default function EventCreateScreen({ route, navigation }: any) {
                 <TextInput style={styles.input} placeholder="Nome del luogo" placeholderTextColor={colors.textSecondary} value={newLocationName} onChangeText={setNewLocationName} />
                 <TextInput style={styles.input} placeholder="Indirizzo (facoltativo)" placeholderTextColor={colors.textSecondary} value={newLocationAddress} onChangeText={setNewLocationAddress} />
                 <TextInput style={styles.input} placeholder="Città (facoltativa)" placeholderTextColor={colors.textSecondary} value={newLocationCity} onChangeText={setNewLocationCity} />
-                <TouchableOpacity style={styles.locationCreateButton} onPress={handleCreateLocation} disabled={createLocationMutation.isPending}>
+                <TouchableOpacity style={styles.locationCreateButton} onPress={handleCreateLocation} disabled={createLocationMutation.isPending} accessibilityRole="button" accessibilityLabel="Crea e seleziona nuovo luogo">
                     <Text style={styles.locationCreateButtonText}>{createLocationMutation.isPending ? 'Salvataggio...' : '＋ Crea e seleziona luogo'}</Text>
                 </TouchableOpacity>
 
@@ -388,6 +412,8 @@ export default function EventCreateScreen({ route, navigation }: any) {
                     onPress={handleSave}
                     disabled={isSaving}
                     activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel={isEdit ? 'Salva modifiche evento' : 'Crea evento'}
                 >
                     {isSaving
                         ? <ActivityIndicator color="#fff" />
