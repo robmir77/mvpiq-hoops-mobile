@@ -119,7 +119,7 @@ export default function ScoutingScreen() {
     <View key={trainer.id} style={styles.trainerCard}>
       <View style={styles.trainerHeader}>
         <View style={styles.trainerInfo}>
-          <Text style={styles.trainerName}>{trainer.userId}</Text>
+          <Text style={styles.trainerName}>Trainer MVPiQ</Text>
           <Text style={styles.trainerDetails}>
             {trainer.experience} anni exp • ⭐ {trainer.rating}
           </Text>
