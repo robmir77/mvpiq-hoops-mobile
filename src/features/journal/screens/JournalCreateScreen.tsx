@@ -145,7 +145,7 @@ export default function JournalCreateScreen({ route, navigation }: Props) {
         }
 
         const missingRequired = template.items?.filter(
-            (item) => item.isRequired && answers[item.id] == null
+            (item) => item.isRequired && (answers[item.id] == null || answers[item.id] === '')
         ) || []
 
         if (missingRequired.length > 0) {
