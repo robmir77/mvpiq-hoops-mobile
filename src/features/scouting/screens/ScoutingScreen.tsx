@@ -9,7 +9,8 @@ import {
   ActivityIndicator,
   Linking,
 } from 'react-native'
-import { getPublicTrainerProfile, searchTrainers, PublicTrainerProfile, followPlayer, unfollowPlayer, isFollowingPlayer } from '@/features/trainer/api/trainer.api'
+import { getPublicTrainerProfile, searchTrainers, PublicTrainerProfile } from '@/features/trainer/api/trainer.api'
+import { followPlayer, unfollowPlayer, checkFollowStatus } from '@/features/trainerFollow/api/trainerFollow.api'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { UserRole } from '@/features/auth/types/auth.types'
 import { getScoutPlayerProfile, searchPlayers, ScoutPublicPlayer } from '../api/scouting.api'
@@ -79,7 +80,7 @@ export default function ScoutingScreen() {
       setSelectedPlayerFollowed(false)
       if (isTrainer) {
         try {
-          setSelectedPlayerFollowed(await isFollowingPlayer(playerId))
+          setSelectedPlayerFollowed((await checkFollowStatus(auth?.user?.id ?? '', playerId)).isFollowing)
         } catch {
           // Profile remains readable if the optional follow-status lookup fails.
         }
@@ -96,10 +97,10 @@ export default function ScoutingScreen() {
     setFollowPending(true)
     try {
       if (selectedPlayerFollowed) {
-        await unfollowPlayer(selectedAthlete.playerId)
+        await unfollowPlayer(auth?.user?.id ?? '', selectedAthlete.playerId)
         setSelectedPlayerFollowed(false)
       } else {
-        await followPlayer(selectedAthlete.playerId)
+        await followPlayer({ trainerId: auth?.user?.id ?? '', playerId: selectedAthlete.playerId })
         setSelectedPlayerFollowed(true)
       }
     } catch {
