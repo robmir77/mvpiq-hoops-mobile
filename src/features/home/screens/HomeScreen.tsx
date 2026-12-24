@@ -218,14 +218,14 @@ export default function HomeScreen() {
     if (!auth) return null
 
     if (loading) {
-        return <View style={styles.loading}><ActivityIndicator size="large" color="colors.primary" /></View>
+        return <View style={styles.loading}><ActivityIndicator size="large" color={colors.primary} /></View>
     }
 
     return (
         <ScrollView
             style={styles.container}
             contentContainerStyle={styles.content}
-            refreshControl={<RefreshControl refreshing={isAdmin ? onlineUsersFetching : isTrainer ? (trainerClientsFetching || trainerProgramsFetching || dashboardFetching) : isPlayer ? (isRefetching || dashboardFetching) : dashboardFetching} onRefresh={refresh} tintColor="colors.primary" />}
+            refreshControl={<RefreshControl refreshing={isAdmin ? onlineUsersFetching : isTrainer ? (trainerClientsFetching || trainerProgramsFetching || dashboardFetching) : isPlayer ? (isRefetching || dashboardFetching) : dashboardFetching} onRefresh={refresh} tintColor={colors.primary} />}
         >
             <View style={styles.header}>
                 <View style={{ flex: 1 }}>
@@ -258,8 +258,8 @@ export default function HomeScreen() {
             {isPlayer ? (
                 <>
                     <RoleQuickActions role={UserRole.PLAYER} sections={accessibleSections} unreadCount={unreadCount} onNavigate={(route) => navigation.navigate(route as never)} />
-                    {canReadNotifications && <RoleRecentNotifications notifications={userNotifications} loading={notificationsLoading} error={notificationsError} onNavigate={() => notificationRoute && navigation.navigate(notificationRoute as never)} />}
-                    {hasTeamCalendar && <RoleScheduleWidget role={UserRole.PLAYER} matches={upcomingMatches} callupSummary={callupSummary} loading={matchesLoading} error={matchesError} onNavigate={() => navigation.navigate('organizations_teams' as never)} />}
+                    {canReadNotifications && <RoleRecentNotifications notifications={userNotifications} loading={notificationsLoading} error={notificationsError} onRetry={refresh} onNavigate={() => notificationRoute && navigation.navigate(notificationRoute as never)} />}
+                    {hasTeamCalendar && <RoleScheduleWidget role={UserRole.PLAYER} matches={upcomingMatches} callupSummary={callupSummary} loading={matchesLoading} error={matchesError} onRetry={refresh} onNavigate={() => navigation.navigate('organizations_teams' as never)} />}
                     <View style={styles.hero}>
                         <View style={styles.heroTop}>
                             <View style={{ flex: 1 }}>
@@ -428,6 +428,7 @@ export default function HomeScreen() {
                     recentNotifications={userNotifications}
                     notificationsLoading={notificationsLoading}
                     notificationsError={notificationsError}
+                    onRetry={refresh}
                     notificationRoute={notificationRoute}
                     scoutRanking={scoutRanking}
                     scoutRankingLoading={scoutRankingLoading}
