@@ -69,7 +69,6 @@ export type SocialLink = {
 
 export type TrainingProgram = {
   id: string
-  ownerId: string
   title: string
   description?: string | null
   programJson?: Record<string, unknown> | unknown[] | null
