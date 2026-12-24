@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { Picker } from '@react-native-picker/picker'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -90,17 +90,22 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
 
   const createMutation = useMutation({
     mutationFn: () => {
-      const week = Math.max(1, Number(weekNumber) || 1)
-      const session = Math.max(1, Number(sessionNumber) || 1)
+      const week = Number(weekNumber)
+      const session = Number(sessionNumber)
+      const duration = Number(plannedDuration)
       const scheduled = new Date(scheduledDate.getFullYear(), scheduledDate.getMonth(), scheduledDate.getDate(), hour, minute, 0)
       if (!title.trim()) throw new Error('Inserisci il nome della sessione.')
+      if (!Number.isInteger(week) || week < 1 || week > 12) throw new Error('La settimana deve essere compresa tra 1 e 12.')
+      if (!Number.isInteger(session) || session < 1 || session > 14) throw new Error('Il numero della sessione deve essere compreso tra 1 e 14.')
+      if (!Number.isInteger(duration) || duration < 1 || duration > 1440) throw new Error('La durata prevista deve essere compresa tra 1 e 1440 minuti.')
+      if (Number.isNaN(scheduled.getTime())) throw new Error('La data e l’orario selezionati non sono validi.')
       if (scheduled.getTime() < Date.now() - 60_000) throw new Error('Scegli una data e un orario futuri.')
       const input = {
         weekNumber: week,
         sessionNumber: session,
         title: title.trim(),
         scheduledAt: scheduled.toISOString(),
-        plannedDurationMinutes: Math.max(1, Number(plannedDuration) || 60),
+        plannedDurationMinutes: duration,
         exercises: editingSession ? editingSession.exercises : programExercises(programJson, week, session),
         trainerNotes: trainerNotes.trim() || null,
       }
@@ -127,8 +132,13 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
   const completeMutation = useMutation({
     mutationFn: () => {
       if (!completionSession) throw new Error('Seleziona una sessione.')
+      const duration = actualDuration.trim() ? Number(actualDuration) : undefined
+      if (duration !== undefined && (!Number.isInteger(duration) || duration < 1 || duration > 1440)) {
+        throw new Error('La durata effettiva deve essere compresa tra 1 e 1440 minuti.')
+      }
+      if (!Number.isInteger(effort) || effort < 1 || effort > 10) throw new Error('Lo sforzo percepito deve essere compreso tra 1 e 10.')
       return completeTrainingAssignmentSession(assignmentId, completionSession.id, {
-        actualDurationMinutes: actualDuration.trim() ? Math.max(1, Number(actualDuration) || 1) : undefined,
+        actualDurationMinutes: duration,
         perceivedEffort: effort,
         athleteNotes: athleteNotes.trim() || undefined,
       })
@@ -198,7 +208,7 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
             {session.status === 'COMPLETED' && <Text style={styles.muted}>Consuntivo: {session.actualDurationMinutes || '—'} min · Sforzo {session.perceivedEffort || '—'}/10</Text>}
             {mode === 'athlete' && session.status === 'PLANNED' && <TouchableOpacity style={styles.actionButton} disabled={busy} onPress={() => startMutation.mutate(session.id)}><Text style={styles.actionText}>Avvia sessione</Text></TouchableOpacity>}
             {mode === 'athlete' && session.status === 'IN_PROGRESS' && <TouchableOpacity style={styles.actionButton} disabled={busy} onPress={() => { setCompletionSession(session); setActualDuration(String(session.plannedDurationMinutes || 60)); setEffort(5) }}><Text style={styles.actionText}>Completa e registra consuntivo</Text></TouchableOpacity>}
-            {mode === 'trainer' && session.status === 'PLANNED' && <View style={styles.trainerActions}><TouchableOpacity style={styles.editButton} disabled={busy} onPress={() => openEdit(session)}><Text style={styles.editText}>Modifica</Text></TouchableOpacity><TouchableOpacity style={styles.cancelButton} disabled={busy} onPress={() => cancelMutation.mutate(session.id)}><Text style={styles.cancelText}>Annulla</Text></TouchableOpacity></View>}
+            {mode === 'trainer' && session.status === 'PLANNED' && <View style={styles.trainerActions}><TouchableOpacity style={styles.editButton} disabled={busy} onPress={() => openEdit(session)}><Text style={styles.editText}>Modifica</Text></TouchableOpacity><TouchableOpacity style={styles.cancelButton} disabled={busy} onPress={() => Alert.alert('Annullare la sessione?', 'La sessione non sarà più conteggiata nell’avanzamento del programma.', [{ text: 'Mantieni', style: 'cancel' }, { text: 'Annulla sessione', style: 'destructive', onPress: () => cancelMutation.mutate(session.id) }])}><Text style={styles.cancelText}>Annulla</Text></TouchableOpacity></View>}
           </View>
         ))
       }
