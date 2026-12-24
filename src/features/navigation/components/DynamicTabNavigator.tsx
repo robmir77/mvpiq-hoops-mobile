@@ -193,6 +193,38 @@ const MoreTabScreen: React.FC<MoreTabProps> = ({ sections, previousTab }) => {
 // ─── Navigator principale ─────────────────────────────────────
 const Tab = createBottomTabNavigator()
 const MAX_VISIBLE_TABS = 5
+
+// Priorità di navigazione per profilo: i permessi arrivano sempre dal backend;
+// questa mappa cambia soltanto la gerarchia e la posizione delle voci.
+const ROLE_SECTION_ORDER: Record<string, string[]> = {
+    PLAYER: [
+        'player_workouts', 'player_training', 'organizations_teams',
+        'player_stats', 'player_cv', 'player_journal', 'player_events',
+        'player_media', 'player_friends', 'notifications', 'messages',
+        'profile', 'settings',
+    ],
+    TRAINER: [
+        'trainer_clients', 'trainer_programs', 'organizations_teams',
+        'trainer_exercises', 'trainer_ai', 'notifications', 'messages',
+        'player_stats', 'profile', 'settings',
+    ],
+    SCOUT: [
+        'scout_search', 'scout_rankings', 'ranking', 'notifications',
+        'messages', 'profile', 'settings',
+    ],
+    CREATOR: [
+        'creator_content', 'notifications', 'messages',
+        'profile', 'settings',
+    ],
+    ADMIN: [
+        'admin_users', 'admin_notifications', 'admin_subscriptions',
+        'admin_checklist', 'admin_gamification', 'notifications',
+        'messages', 'profile', 'settings',
+    ],
+    GUEST: [
+        'player_events', 'player_media', 'profile', 'settings',
+    ],
+}
 // Do not advertise routes that still render placeholders or have no screen mapping.
 const UNIMPLEMENTED_SECTION_IDS = new Set([
     'scout_reports',
@@ -218,19 +250,25 @@ export const DynamicTabNavigator: React.FC = () => {
 
     if (isLoading) return null
 
-    // Home sempre prima, poi le altre ordinate per sortOrder
-    const allTabs: NavigationSection[] = [
-        HOME_SECTION,
-        ...accessibleSections.filter((s: NavigationSection) =>
+    // Home sempre prima. Le sezioni autorizzate seguono la priorità del
+    // profilo attivo; voci non ancora mappate nella priorità restano visibili
+    // in coda secondo l'ordinamento configurato dal backend.
+    const roleOrder = ROLE_SECTION_ORDER[String(activeRole).toUpperCase()] ?? []
+    const rolePriority = new Map(roleOrder.map((id, index) => [id, index]))
+    const roleSections = accessibleSections
+        .filter((s: NavigationSection) =>
             s.id !== 'home' &&
             !!SCREEN_MAP[s.id] &&
             !UNIMPLEMENTED_SECTION_IDS.has(s.id)
-        ),
-    ].sort((a, b) => {
-        if (a.id === 'home') return -1
-        if (b.id === 'home') return 1
-        return a.sortOrder - b.sortOrder
-    })
+        )
+        .sort((a, b) => {
+            const aPriority = rolePriority.get(a.id) ?? Number.MAX_SAFE_INTEGER
+            const bPriority = rolePriority.get(b.id) ?? Number.MAX_SAFE_INTEGER
+            if (aPriority !== bPriority) return aPriority - bPriority
+            return a.sortOrder - b.sortOrder
+        })
+
+    const allTabs: NavigationSection[] = [HOME_SECTION, ...roleSections]
 
     const visibleTabs = allTabs.slice(0, MAX_VISIBLE_TABS)
     const hiddenTabs  = allTabs.slice(MAX_VISIBLE_TABS)
