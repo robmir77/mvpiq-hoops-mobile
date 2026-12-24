@@ -190,9 +190,13 @@ export default function TrainerProgramsScreen() {
                             {!!program.description && <Text style={styles.programDescription}>{program.description}</Text>}
                             <View style={styles.programFooter}>
                                 <Text style={styles.programMeta}>{program.estimatedDurationMinutes || '—'} min · {readDays(program).length} sessioni</Text>
-                                <TouchableOpacity style={styles.editButton} onPress={() => openEdit(program)}>
-                                    <Text style={styles.editButtonText}>Modifica</Text>
-                                </TouchableOpacity>
+                                {program.sourceType === 'MANUAL' ? (
+                                    <TouchableOpacity style={styles.editButton} onPress={() => openEdit(program)}>
+                                        <Text style={styles.editButtonText}>Modifica</Text>
+                                    </TouchableOpacity>
+                                ) : (
+                                    <Text style={styles.programMeta}>Programma AI · gestione dedicata</Text>
+                                )}
                             </View>
                         </View>
                     ))
