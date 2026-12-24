@@ -157,6 +157,7 @@ export interface ScoutPublicPlayer {
     level?: string | null
     position?: string | null
     verified?: boolean
+    publicCvUrl?: string | null
 }
 
 export const searchPlayers = async (
