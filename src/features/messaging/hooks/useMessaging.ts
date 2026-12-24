@@ -5,6 +5,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import {
     getConversations,
     getMessages,
+    getConversation,
     sendMessage,
     markMessagesAsRead,
     getConversationParticipants,
@@ -22,6 +23,10 @@ export const useMessaging = () => {
     const [currentConversation, setCurrentConversation] = useState<Conversation | null>(null)
     const [messages, setMessages] = useState<Message[]>([])
     const [loading, setLoading] = useState(true)
+    const [conversationsError, setConversationsError] = useState(false)
+    const [conversationLoading, setConversationLoading] = useState(false)
+    const [conversationError, setConversationError] = useState(false)
+    const [messagesError, setMessagesError] = useState(false)
 
     useEffect(() => {
         if (auth?.user?.id) {
@@ -31,6 +36,8 @@ export const useMessaging = () => {
 
     const loadConversations = async () => {
         try {
+            setConversationsError(false)
+            setLoading(true)
             const userId = auth!.user!.id
             const raw = await getConversations(userId)
 
@@ -50,6 +57,7 @@ export const useMessaging = () => {
             setConversations(enriched)
         } catch (error) {
             console.error('Error loading conversations:', error)
+            setConversationsError(true)
         } finally {
             setLoading(false)
         }
@@ -57,6 +65,7 @@ export const useMessaging = () => {
 
     const loadMessages = async (conversationId: string) => {
         try {
+            setMessagesError(false)
             const data = await getMessages(conversationId)
             setMessages(
                 data.sort(
@@ -66,6 +75,38 @@ export const useMessaging = () => {
             )
         } catch (error) {
             console.error('Error loading messages:', error)
+            setMessagesError(true)
+        }
+    }
+
+
+    const loadConversationById = async (conversationId: string) => {
+        setConversationLoading(true)
+        setConversationError(false)
+        try {
+            const loaded = await getConversation(conversationId)
+            let conv = loaded
+            try {
+                const parts: ConversationParticipant[] = await getConversationParticipants(conversationId)
+                conv = { ...loaded, participants: parts }
+            } catch (error) {
+                console.warn('Conversation participants unavailable:', error)
+            }
+            setCurrentConversation(conv)
+            await loadMessages(conversationId)
+            try {
+                await markMessagesAsRead(conversationId)
+                setConversations(prev => prev.map(c => c.id === conversationId ? { ...c, unreadCount: 0 } : c))
+            } catch (error) {
+                console.warn('Unable to mark conversation as read:', error)
+            }
+            return conv
+        } catch (error) {
+            console.error('Error opening conversation:', error)
+            setConversationError(true)
+            throw error
+        } finally {
+            setConversationLoading(false)
         }
     }
 
@@ -81,13 +122,7 @@ export const useMessaging = () => {
             }
         }
 
-        setCurrentConversation(conv)
-        await loadMessages(conv.id)
-        await markMessagesAsRead(conv.id)
-
-        setConversations(prev =>
-            prev.map(c => (c.id === conv.id ? { ...c, unreadCount: 0 } : c))
-        )
+        await loadConversationById(conv.id)
     }
 
     const sendNewMessage = async (conversationId: string, payload: SendMessagePayload) => {
@@ -112,6 +147,12 @@ export const useMessaging = () => {
         currentConversation,
         messages,
         loading,
+        conversationsError,
+        conversationLoading,
+        conversationError,
+        messagesError,
+        loadConversationById,
+        refreshMessages: loadMessages,
         selectConversation,
         // Firma unificata: accetta sia conversationId esplicito sia usa currentConversation
         sendNewMessage: (payload: SendMessagePayload, conversationId?: string) =>
