@@ -241,6 +241,16 @@ export interface TeamMatchCallupPlayer {
     respondedAt?: string | null
 }
 
+export interface TeamMatchCallupAuditEvent {
+    id: string
+    eventType: string
+    previousStatus?: string | null
+    newStatus?: string | null
+    details?: string
+    actorName?: string | null
+    createdAt: string
+}
+
 export interface TeamMatchCallup {
     id: string | null
     teamId: string
@@ -275,6 +285,12 @@ export const updateTeamMatchCallup = async (
 
 export const publishTeamMatchCallup = async (teamId: string, matchId: string): Promise<TeamMatchCallup> =>
     unwrap<TeamMatchCallup>(await apiClient.post(callupPath(teamId, matchId) + '/publish'))
+
+export const cancelTeamMatchCallup = async (teamId: string, matchId: string): Promise<TeamMatchCallup> =>
+    unwrap<TeamMatchCallup>(await apiClient.post(callupPath(teamId, matchId) + '/cancel'))
+
+export const getTeamMatchCallupHistory = async (teamId: string, matchId: string): Promise<TeamMatchCallupAuditEvent[]> =>
+    unwrap<TeamMatchCallupAuditEvent[]>(await apiClient.get(callupPath(teamId, matchId) + '/history'))
 
 export const respondToTeamMatchCallup = async (
     teamId: string,

@@ -5,7 +5,9 @@ import { colors } from '@/shared/theme/colors'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import {
     createTeamMatchCallup,
+    cancelTeamMatchCallup,
     getTeamMatchCallup,
+    getTeamMatchCallupHistory,
     publishTeamMatchCallup,
     respondToTeamMatchCallup,
     TeamMatch,
@@ -38,6 +40,12 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
         retry: false,
     })
     const callup = callupQuery.data
+    const historyQuery = useQuery({
+        queryKey: ['teams', teamId, 'matches', expandedMatchId, 'callup', 'history'],
+        queryFn: () => getTeamMatchCallupHistory(teamId, expandedMatchId as string),
+        enabled: !!expandedMatchId && canManage && (callup?.status === 'PUBLISHED' || callup?.status === 'CANCELLED'),
+        retry: false,
+    })
 
     useEffect(() => {
         if (!callup) return
@@ -74,6 +82,11 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
         onSuccess: async () => { await refresh(); showSuccess('Convocazione pubblicata', 'I giocatori possono ora comunicare la propria disponibilità.') },
         onError: error => showError('Pubblicazione non riuscita', (error as any)?.response?.data?.message || 'Non è stato possibile pubblicare la convocazione.'),
     })
+    const cancelMutation = useMutation({
+        mutationFn: () => cancelTeamMatchCallup(teamId, expandedMatchId as string),
+        onSuccess: async () => { await refresh(); await queryClient.invalidateQueries({ queryKey: ['teams', teamId, 'matches', expandedMatchId, 'callup', 'history'] }); showSuccess('Convocazione annullata', 'La convocazione è stata annullata.') },
+        onError: error => showError('Annullamento non riuscito', (error as any)?.response?.data?.message || 'Non è stato possibile annullare la convocazione.'),
+    })
     const responseMutation = useMutation({
         mutationFn: (response: 'AVAILABLE' | 'UNAVAILABLE') =>
             respondToTeamMatchCallup(teamId, expandedMatchId as string, response),
@@ -81,7 +94,7 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
         onError: error => showError('Risposta non salvata', (error as any)?.response?.data?.message || 'Non è stato possibile registrare la risposta.'),
     })
 
-    const busy = createMutation.isPending || saveMutation.isPending || publishMutation.isPending || responseMutation.isPending
+    const busy = createMutation.isPending || saveMutation.isPending || publishMutation.isPending || responseMutation.isPending || cancelMutation.isPending
     const selectedCount = Object.keys(selected).length
 
     const togglePlayer = (member: TeamMember) => {
@@ -186,6 +199,20 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
                                                 <Text style={styles.meta}>{player.lineupRole === 'STARTER' ? 'Titolare' : player.lineupRole === 'SUBSTITUTE' ? 'Riserva' : 'Convocato'} · {player.responseStatus === 'AVAILABLE' ? 'Disponibile' : player.responseStatus === 'UNAVAILABLE' ? 'Non disponibile' : 'In attesa'}</Text>
                                             </View>
                                         ))}
+                                        {canManage ? (
+                                            <TouchableOpacity style={styles.danger} onPress={() => showWarning('Annullare la convocazione?', 'I giocatori non potranno più inviare o modificare la disponibilità.', () => cancelMutation.mutate())} disabled={busy}>
+                                                <Text style={styles.dangerText}>Annulla convocazione</Text>
+                                            </TouchableOpacity>
+                                        ) : null}
+                                        {canManage ? (
+                                            <View style={styles.history}>
+                                                <Text style={styles.label}>Storico modifiche</Text>
+                                                {historyQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+                                                {(historyQuery.data || []).map(event => (
+                                                    <Text key={event.id} style={styles.meta}>{new Date(event.createdAt).toLocaleString('it-IT')} · {event.eventType.replaceAll('_', ' ')}{event.actorName ? ' · ' + event.actorName : ''}</Text>
+                                                ))}
+                                            </View>
+                                        ) : null}
                                         {currentPlayer ? (
                                             <>
                                                 <Text style={styles.label}>La tua risposta</Text>
@@ -245,4 +272,7 @@ const styles = StyleSheet.create({
     roleTextActive: { color: colors.textPrimary, fontWeight: '700' },
     publishedPlayer: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
     selectedAction: { backgroundColor: colors.primaryPressed },
+    danger: { borderWidth: 1, borderColor: colors.error, borderRadius: 8, paddingVertical: 9, alignItems: 'center', marginTop: 10 },
+    dangerText: { color: colors.error, fontSize: 11, fontWeight: '700' },
+    history: { marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.cardBorder },
 })
