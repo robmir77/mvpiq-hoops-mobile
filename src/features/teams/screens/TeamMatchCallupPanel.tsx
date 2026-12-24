@@ -144,7 +144,7 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
                 const expanded = expandedMatchId === match.id
                 return (
                     <View key={match.id} style={styles.matchBlock}>
-                        <TouchableOpacity style={styles.matchHeader} onPress={() => setExpandedMatchId(expanded ? null : match.id)} accessibilityRole="button" accessibilityLabel="Convocazione della partita" accessibilityHint={expanded ? "Chiude i dettagli della convocazione." : "Apre i dettagli della convocazione."} accessibilityState={{ expanded }}>
+                        <TouchableOpacity style={styles.matchHeader} onPress={() => setExpandedMatchId(expanded ? null : match.id)} accessibilityRole="button" accessibilityLabel={"Convocazione contro " + match.opponentName + ", " + new Date(match.startsAt).toLocaleString("it-IT")} accessibilityHint={expanded ? "Chiude i dettagli della convocazione." : "Apre i dettagli della convocazione."} accessibilityState={{ expanded }}>
                             <View style={{ flex: 1 }}>
                                 <Text style={styles.matchTitle}>{match.opponentName}</Text>
                                 <Text style={styles.meta}>{new Date(match.startsAt).toLocaleDateString('it-IT')} · {new Date(match.startsAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</Text>
@@ -165,8 +165,8 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
                                 {callup && callup.status === 'NOT_CREATED' && canManage ? (
                                     <>
                                         <Text style={styles.meta}>Nessuna convocazione. Crea una bozza per iniziare.</Text>
-                                        <TextInput style={styles.input} placeholder="Note per la squadra (opzionali)" placeholderTextColor={colors.textMuted} value={notes} onChangeText={setNotes} />
-                                        <TouchableOpacity style={styles.primary} onPress={() => createMutation.mutate()} disabled={busy}>
+                                        <TextInput style={styles.input} placeholder="Note per la squadra (opzionali)" placeholderTextColor={colors.textMuted} value={notes} onChangeText={setNotes} accessibilityLabel="Note per la convocazione" />
+                                        <TouchableOpacity style={styles.primary} onPress={() => createMutation.mutate()} disabled={busy} accessibilityRole="button" accessibilityLabel="Crea bozza convocazione">
                                             <Text style={styles.primaryText}>{busy ? 'Attendi…' : 'Crea bozza'}</Text>
                                         </TouchableOpacity>
                                     </>
@@ -196,12 +196,12 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
                                                 </View>
                                             )
                                         })}
-                                        <TextInput style={[styles.input, styles.multiline]} multiline placeholder="Note per la convocazione" placeholderTextColor={colors.textMuted} value={notes} onChangeText={setNotes} />
+                                        <TextInput style={[styles.input, styles.multiline]} multiline placeholder="Note per la convocazione" placeholderTextColor={colors.textMuted} value={notes} onChangeText={setNotes} accessibilityLabel="Note per la convocazione" />
                                         <View style={styles.actions}>
-                                            <TouchableOpacity style={styles.secondary} onPress={() => saveMutation.mutate()} disabled={busy}>
+                                            <TouchableOpacity style={styles.secondary} onPress={() => saveMutation.mutate()} disabled={busy} accessibilityRole="button" accessibilityLabel="Salva bozza convocazione">
                                                 <Text style={styles.secondaryText}>Salva bozza ({selectedCount})</Text>
                                             </TouchableOpacity>
-                                            <TouchableOpacity style={styles.primary} onPress={publish} disabled={busy}>
+                                            <TouchableOpacity style={styles.primary} onPress={publish} disabled={busy} accessibilityRole="button" accessibilityLabel="Pubblica convocazione">
                                                 <Text style={styles.primaryText}>Pubblica</Text>
                                             </TouchableOpacity>
                                         </View>
@@ -217,7 +217,7 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
                                             </View>
                                         ))}
                                         {canManage ? (
-                                            <TouchableOpacity style={styles.danger} onPress={() => showWarning('Annullare la convocazione?', 'I giocatori non potranno più inviare o modificare la disponibilità.', () => cancelMutation.mutate())} disabled={busy}>
+                                            <TouchableOpacity style={styles.danger} onPress={() => showWarning('Annullare la convocazione?', 'I giocatori non potranno più inviare o modificare la disponibilità.', () => cancelMutation.mutate())} disabled={busy} accessibilityRole="button" accessibilityLabel="Annulla convocazione">
                                                 <Text style={styles.dangerText}>Annulla convocazione</Text>
                                             </TouchableOpacity>
                                         ) : null}
