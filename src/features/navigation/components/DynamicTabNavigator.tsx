@@ -1,7 +1,7 @@
 // src/features/navigation/components/DynamicTabNavigator.tsx
 
 import React, { useState, useEffect } from 'react'
-import { Text, View, TouchableOpacity, ScrollView } from 'react-native'
+import { Text, View, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { useNavigation } from '@react-navigation/native'
 import * as LucideIcons from 'lucide-react-native'
@@ -263,12 +263,31 @@ const HOME_SECTION: NavigationSection = {
 
 export const DynamicTabNavigator: React.FC = () => {
     const insets = useSafeAreaInsets()
-    const { accessibleSections, isLoading } = useNavigationSections()
+    const { accessibleSections, isLoading, isError, refetch } = useNavigationSections()
     const auth = React.useContext(AuthContext)
     const activeRole = auth?.activeRole ?? 'anonymous'
     const [previousTab, setPreviousTab] = useState('home')
 
-    if (isLoading) return null
+    if (isLoading) {
+        return (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, gap: 12 }}>
+                <ActivityIndicator size="large" color={colors.primary} />
+                <Text style={{ color: colors.textSecondary, fontSize: 13 }}>Caricamento del menu…</Text>
+            </View>
+        )
+    }
+
+    if (isError) {
+        return (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, padding: 24 }}>
+                <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: '700', textAlign: 'center' }}>Non è stato possibile caricare il menu</Text>
+                <Text style={{ color: colors.textSecondary, fontSize: 13, textAlign: 'center', marginTop: 8 }}>Controlla la connessione e riprova.</Text>
+                <TouchableOpacity onPress={() => refetch()} activeOpacity={0.75} accessibilityRole="button" style={{ marginTop: 16, paddingHorizontal: 22, paddingVertical: 11, borderRadius: 10, backgroundColor: colors.primary }}>
+                    <Text style={{ color: colors.background, fontWeight: '800' }}>Riprova</Text>
+                </TouchableOpacity>
+            </View>
+        )
+    }
 
     // Home sempre prima. Le sezioni autorizzate seguono la priorità del
     // profilo attivo; voci non ancora mappate nella priorità restano visibili
