@@ -49,6 +49,7 @@ type RoleDashboardProps = {
     trainerProgramsLoading?: boolean
     trainerProgramsError?: boolean
     onNavigate: (route: string) => void
+    onRetry?: () => void
 }
 
 const ROLE_COPY: Record<UserRole, { eyebrow: string; title: string; description: string }> = {
@@ -128,6 +129,13 @@ const getAvailableActions = (role: UserRole, sections: NavigationSection[]) =>
         return match ? [{ ...action, route: match.id }] : []
     })
 
+
+const RetryAction: React.FC<{ onRetry?: () => void }> = ({ onRetry }) => onRetry ? (
+    <TouchableOpacity onPress={onRetry} style={styles.scheduleLink} activeOpacity={0.75} accessibilityRole="button">
+        <Text style={styles.scheduleLinkText}>Riprova</Text>
+    </TouchableOpacity>
+) : null
+
 export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, onNavigate }) => {
     const actions = getAvailableActions(role, sections)
     if (!actions.length) return null
@@ -159,7 +167,7 @@ export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections,
     )
 }
 
-export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, upcomingMatches = [], matchesLoading = false, matchesError = false, callupSummary, recentNotifications = [], notificationsLoading = false, notificationsError = false, notificationRoute, scoutRanking = [], scoutRankingLoading = false, scoutRankingError = false, trainerClients = [], trainerClientsLoading = false, trainerClientsError = false, trainerPrograms = [], trainerProgramsLoading = false, trainerProgramsError = false, onNavigate }) => {
+export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, upcomingMatches = [], matchesLoading = false, matchesError = false, callupSummary, recentNotifications = [], notificationsLoading = false, notificationsError = false, notificationRoute, onRetry, scoutRanking = [], scoutRankingLoading = false, scoutRankingError = false, trainerClients = [], trainerClientsLoading = false, trainerClientsError = false, trainerPrograms = [], trainerProgramsLoading = false, trainerProgramsError = false, onNavigate }) => {
     const copy = ROLE_COPY[role]
     const actions = getAvailableActions(role, sections)
     const hasEditorialTools = role === UserRole.CREATOR && actions.length > 0
@@ -207,19 +215,19 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, un
                 )}
             </View>
             {role === UserRole.SCOUT && sections.some(section => section.id === 'scout_rankings' || section.id === 'ranking') && (
-                <RoleScoutRanking items={scoutRanking} loading={scoutRankingLoading} error={scoutRankingError} onNavigate={() => onNavigate(sections.find(section => section.id === 'scout_rankings' || section.id === 'ranking')!.id)} />
+                <RoleScoutRanking items={scoutRanking} loading={scoutRankingLoading} error={scoutRankingError} onRetry={onRetry} onNavigate={() => onNavigate(sections.find(section => section.id === 'scout_rankings' || section.id === 'ranking')!.id)} />
             )}
             {(sections.some(section => section.id === 'notifications' || section.id === 'admin_notifications')) && notificationRoute && (
-                <RoleRecentNotifications notifications={recentNotifications} loading={notificationsLoading} error={notificationsError} onNavigate={() => onNavigate(notificationRoute)} />
+                <RoleRecentNotifications notifications={recentNotifications} loading={notificationsLoading} error={notificationsError} onRetry={onRetry} onNavigate={() => onNavigate(notificationRoute)} />
             )}
             {role === UserRole.TRAINER && sections.some(section => section.id === 'trainer_clients') && (
-                <RoleTrainerClients items={trainerClients} loading={trainerClientsLoading} error={trainerClientsError} onNavigate={() => onNavigate('trainer_clients')} />
+                <RoleTrainerClients items={trainerClients} loading={trainerClientsLoading} error={trainerClientsError} onRetry={onRetry} onNavigate={() => onNavigate('trainer_clients')} />
             )}
             {role === UserRole.TRAINER && sections.some(section => section.id === 'trainer_programs') && (
-                <RoleTrainerPrograms items={trainerPrograms} loading={trainerProgramsLoading} error={trainerProgramsError} onNavigate={() => onNavigate('trainer_programs')} />
+                <RoleTrainerPrograms items={trainerPrograms} loading={trainerProgramsLoading} error={trainerProgramsError} onRetry={onRetry} onNavigate={() => onNavigate('trainer_programs')} />
             )}
             {role === UserRole.TRAINER && sections.some(section => section.id === 'organizations_teams') && (
-                <RoleScheduleWidget role={role} matches={upcomingMatches} callupSummary={callupSummary} loading={matchesLoading} error={matchesError} onNavigate={() => onNavigate('organizations_teams')} />
+                <RoleScheduleWidget role={role} matches={upcomingMatches} callupSummary={callupSummary} loading={matchesLoading} error={matchesError} onRetry={onRetry} onNavigate={() => onNavigate('organizations_teams')} />
             )}
         </View>
     )
@@ -230,7 +238,8 @@ export const RoleScoutRanking: React.FC<{
     loading: boolean
     error: boolean
     onNavigate: () => void
-}> = ({ items, loading, error, onNavigate }) => {
+    onRetry?: () => void
+}> = ({ items, loading, error, onNavigate, onRetry }) => {
     const topPlayers = [...items].sort((a, b) => (a.rankPosition ?? 9999) - (b.rankPosition ?? 9999)).slice(0, 5)
     return (
         <View style={styles.section}>
@@ -242,7 +251,7 @@ export const RoleScoutRanking: React.FC<{
             </View>
             <View style={styles.scheduleCard}>
                 {loading ? <ActivityIndicator color={colors.primary} /> : error ? (
-                    <Text style={styles.emptyText}>Il ranking non è al momento disponibile.</Text>
+                    <><Text style={styles.emptyText}>Il ranking non è al momento disponibile.</Text><RetryAction onRetry={onRetry} /></>
                 ) : topPlayers.length === 0 ? (
                     <Text style={styles.emptyText}>Non ci sono ancora posizioni disponibili nel ranking.</Text>
                 ) : topPlayers.map((player, index) => (
@@ -267,7 +276,8 @@ export const RoleRecentNotifications: React.FC<{
     loading: boolean
     error: boolean
     onNavigate: () => void
-}> = ({ notifications, loading, error, onNavigate }) => {
+    onRetry?: () => void
+}> = ({ notifications, loading, error, onNavigate, onRetry }) => {
     const recent = [...notifications].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 3)
     return (
         <View style={styles.section}>
@@ -279,7 +289,7 @@ export const RoleRecentNotifications: React.FC<{
             </View>
             <View style={styles.scheduleCard}>
                 {loading ? <ActivityIndicator color={colors.primary} /> : error ? (
-                    <Text style={styles.emptyText}>Le attività recenti non sono al momento disponibili.</Text>
+                    <><Text style={styles.emptyText}>Le attività recenti non sono al momento disponibili.</Text><RetryAction onRetry={onRetry} /></>
                 ) : recent.length === 0 ? (
                     <Text style={styles.emptyText}>Non ci sono aggiornamenti recenti.</Text>
                 ) : recent.map(notification => {
@@ -311,7 +321,8 @@ export const RoleTrainerClients: React.FC<{
     loading: boolean
     error: boolean
     onNavigate: () => void
-}> = ({ items, loading, error, onNavigate }) => (
+    onRetry?: () => void
+}> = ({ items, loading, error, onNavigate, onRetry }) => (
     <View style={styles.section}>
         <View style={styles.sectionHeader}>
             <View style={{ flex: 1 }}>
@@ -321,7 +332,7 @@ export const RoleTrainerClients: React.FC<{
         </View>
         <View style={styles.scheduleCard}>
             {loading ? <ActivityIndicator color={colors.primary} /> : error ? (
-                <Text style={styles.emptyText}>Il riepilogo degli atleti non è al momento disponibile.</Text>
+                <><Text style={styles.emptyText}>Il riepilogo degli atleti non è al momento disponibile.</Text><RetryAction onRetry={onRetry} /></>
             ) : items.length === 0 ? (
                 <Text style={styles.emptyText}>Non segui ancora atleti. Puoi iniziare dalla sezione Atleti.</Text>
             ) : (
@@ -363,7 +374,7 @@ export const RoleTrainerPrograms: React.FC<{
         </View>
         <View style={styles.scheduleCard}>
             {loading ? <ActivityIndicator color={colors.primary} /> : error ? (
-                <Text style={styles.emptyText}>I programmi non sono al momento disponibili.</Text>
+                <><Text style={styles.emptyText}>I programmi non sono al momento disponibili.</Text><RetryAction onRetry={onRetry} /></>
             ) : items.length === 0 ? (
                 <Text style={styles.emptyText}>Non hai ancora programmi. Apri Programmi per crearne uno.</Text>
             ) : (
@@ -394,7 +405,8 @@ export const RoleScheduleWidget: React.FC<{
     loading: boolean
     error: boolean
     onNavigate: () => void
-}> = ({ role, matches, callupSummary, loading, error, onNavigate }) => {
+    onRetry?: () => void
+}> = ({ role, matches, callupSummary, loading, error, onNavigate, onRetry }) => {
     const title = role === UserRole.TRAINER ? 'Calendario delle squadre' : 'Le tue prossime partite'
     return (
         <View style={styles.section}>
@@ -409,7 +421,7 @@ export const RoleScheduleWidget: React.FC<{
             </View>
             <View style={styles.scheduleCard}>
                 {loading ? <ActivityIndicator color={colors.primary} /> : error ? (
-                    <Text style={styles.emptyText}>Il calendario non è al momento disponibile. Apri Squadre per riprovare.</Text>
+                    <><Text style={styles.emptyText}>Il calendario non è al momento disponibile.</Text><RetryAction onRetry={onRetry} /></>
                 ) : matches.length === 0 ? (
                     <Text style={styles.emptyText}>Non ci sono partite programmate in questo periodo.</Text>
                 ) : matches.slice(0, 3).map(match => {
@@ -432,7 +444,7 @@ export const RoleScheduleWidget: React.FC<{
             <View style={styles.callupCard}>
                 <Text style={styles.callupTitle}>{role === UserRole.PLAYER ? 'Convocazioni da confermare' : 'Convocazioni da gestire'}</Text>
                 {callupSummary?.loading ? <ActivityIndicator color={colors.primary} /> : callupSummary?.error ? (
-                    <Text style={styles.emptyText}>Le informazioni sulle convocazioni non sono al momento disponibili.</Text>
+                    <><Text style={styles.emptyText}>Le informazioni sulle convocazioni non sono al momento disponibili.</Text><RetryAction onRetry={onRetry} /></>
                 ) : role === UserRole.PLAYER ? (
                     <Text style={styles.callupText}>{callupSummary?.playerPending ? `Hai ${callupSummary.playerPending} convocazioni in attesa di risposta.` : 'Non hai convocazioni in attesa di risposta per le prossime partite.'}</Text>
                 ) : (
