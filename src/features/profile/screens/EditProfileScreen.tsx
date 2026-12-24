@@ -7,7 +7,6 @@ import {
     ScrollView,
     TouchableOpacity, Modal,
     Image,
-    Alert,
 } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import * as ImagePicker from 'expo-image-picker'
@@ -27,12 +26,8 @@ export default function EditProfileScreen() {
     const updateProfileMutation = useUpdateProfile()
     const { showSuccess, showError, showWarning } = useGlobalAlert()
 
-    console.log('EditProfileScreen - route.params:', route.params)
-    const playerId = route.params.playerId
-    console.log('EditProfileScreen - playerId:', playerId)
-    
-    const { data: profile, isLoading } = useProfile(playerId)
-    console.log('EditProfileScreen - profile data:', profile)
+    const playerId = route.params?.playerId
+    const { data: profile, isLoading, isError, refetch } = useProfile(playerId)
 
     const [positions, setPositions] = useState<PositionMetadata[]>([])
     const [loadingPositions, setLoadingPositions] = useState(true)
@@ -108,16 +103,6 @@ export default function EditProfileScreen() {
         load()
     }, [])
 
-    // Request camera permissions
-    useEffect(() => {
-        (async () => {
-            const { status } = await ImagePicker.requestCameraPermissionsAsync()
-            if (status !== 'granted') {
-                Alert.alert('Permessi necessari', 'È necessario concedere i permessi per la camera per scattare foto.')
-            }
-        })()
-    }, [])
-
     const pickImageFromGallery = async () => {
         try {
             const result = await ImagePicker.launchImageLibraryAsync({
@@ -138,6 +123,11 @@ export default function EditProfileScreen() {
 
     const takePhoto = async () => {
         try {
+            const permission = await ImagePicker.requestCameraPermissionsAsync()
+            if (!permission.granted) {
+                showWarning('Permesso necessario', 'Consenti l’accesso alla fotocamera per scattare una foto.')
+                return
+            }
             const result = await ImagePicker.launchCameraAsync({
                 mediaTypes: ['images'],
                 allowsEditing: true,
@@ -173,52 +163,32 @@ export default function EditProfileScreen() {
     }
 
     const handleSave = async () => {
-        console.log('🔧 handleSave - Start')
-        console.log('🔧 profile:', profile)
-        console.log('🔧 profile.id:', profile?.id)
-        console.log('🔧 profileImage:', profileImage)
-        console.log('🔧 profile.avatarUrl:', profile?.avatarUrl)
-
         if (!profile?.id) {
             showError('Errore', 'ID profilo non valido')
             return
         }
 
-        try {
-            let finalAvatarUrl = profile.avatarUrl
+        const parsedHeight = heightCm.trim() ? Number(heightCm) : undefined
+        const parsedWeight = weightKg.trim() ? Number(weightKg) : undefined
+        if (parsedHeight !== undefined && (!Number.isFinite(parsedHeight) || parsedHeight <= 0)) {
+            showWarning('Altezza non valida', 'Inserisci un’altezza numerica maggiore di zero.')
+            return
+        }
+        if (parsedWeight !== undefined && (!Number.isFinite(parsedWeight) || parsedWeight <= 0)) {
+            showWarning('Peso non valido', 'Inserisci un peso numerico maggiore di zero.')
+            return
+        }
 
-            // Upload image if it has changed
+        try {
             if (profileImage && profileImage !== profile.avatarUrl) {
-                console.log('📸 Image changed, starting upload...')
                 setUploadingImage(true)
                 try {
-                    const uploadResult = await uploadProfileImage(profile.id, profileImage)
-                    console.log('✅ Upload result:', uploadResult)
-                    finalAvatarUrl = uploadResult.avatarUrl
-                } catch (uploadError: any) {
-                    console.error('❌ Error uploading image:', uploadError)
-                    showError('Errore', 'Impossibile caricare l\'immagine')
-                    setUploadingImage(false)
+                    await uploadProfileImage(profile.id, profileImage)
+                } catch {
+                    showError('Errore', 'Impossibile caricare l’immagine. Riprova.')
                     return
                 }
-            } else {
-                console.log('ℹ️ Image not changed, skipping upload')
             }
-
-            console.log('Updating profile:', {
-                profileId: profile.id,
-                data: {
-                    displayName: displayName || undefined,
-                    birthDate: birthDate || undefined,
-                    city: city || undefined,
-                    country: country || undefined,
-                    heightCm: heightCm ? Number(heightCm) : undefined,
-                    weightKg: weightKg ? Number(weightKg) : undefined,
-                    mainPositionId,
-                    secondaryPositionIds,
-                    publicProfile,
-                }
-            })
 
             await updateProfileMutation.mutateAsync({
                 profileId: profile.id,
@@ -227,8 +197,8 @@ export default function EditProfileScreen() {
                     birthDate: birthDate || undefined,
                     city: city || undefined,
                     country: country || undefined,
-                    heightCm: heightCm ? Number(heightCm) : undefined,
-                    weightKg: weightKg ? Number(weightKg) : undefined,
+                    heightCm: parsedHeight,
+                    weightKg: parsedWeight,
                     mainPositionId: mainPositionId || undefined,
                     secondaryPositionIds: secondaryPositionIds.length > 0 ? secondaryPositionIds : undefined,
                     publicProfile,
@@ -239,13 +209,27 @@ export default function EditProfileScreen() {
                 navigation.goBack()
             })
         } catch (error: any) {
-            console.error('Error updating profile:', error)
             const errorMessage = error?.response?.data?.message || error?.message || 'Impossibile aggiornare il profilo'
             showError('Errore', errorMessage)
         } finally {
             setUploadingImage(false)
         }
     }
+
+    if (isLoading) {
+        return <View style={[globalStyles.container, { flex: 1, justifyContent: 'center', alignItems: 'center' }]}><Text style={{ color: '#FFFFFF' }}>Caricamento profilo…</Text></View>
+    }
+
+    if (isError || !profile) {
+        return <View style={[globalStyles.container, { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
+            <Text style={{ color: '#FFFFFF', textAlign: 'center', marginBottom: 16 }}>Non è stato possibile caricare il profilo atleta.</Text>
+            <TouchableOpacity onPress={() => { void refetch() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare il profilo">
+                <Text style={{ color: '#FF8C00', fontWeight: '700' }}>Riprova</Text>
+            </TouchableOpacity>
+        </View>
+    }
+
+    const isSaving = uploadingImage || updateProfileMutation.isPending
 
     return (
         <>
@@ -257,6 +241,8 @@ export default function EditProfileScreen() {
             <TouchableOpacity
                 style={styles.profileImageContainer}
                 onPress={() => setShowImagePickerModal(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Modifica foto profilo"
             >
                 {profileImage ? (
                     <Image source={{ uri: profileImage }} style={styles.profileImage} />
@@ -391,23 +377,22 @@ export default function EditProfileScreen() {
             <View style={{ marginTop: 30, marginBottom: 40 }}>
                 <TouchableOpacity
                     style={{
-                        backgroundColor: uploadingImage ? '#94A3B8' : '#F97316',
+                        backgroundColor: isSaving ? '#94A3B8' : '#F97316',
                         padding: 16,
                         borderRadius: 12,
                         alignItems: 'center',
                     }}
-                    onPress={() => {
-                        console.log('🔘 Button pressed!')
-                        handleSave()
-                    }}
-                    disabled={uploadingImage}
+                    onPress={handleSave}
+                    disabled={isSaving}
+                    accessibilityRole="button"
+                    accessibilityLabel="Salva modifiche del profilo"
                 >
                     <Text style={{
                         color: '#FFFFFF',
                         fontWeight: '600',
                         fontSize: 16,
                     }}>
-                        {uploadingImage ? 'Caricamento immagine...' : 'Salva modifiche'}
+                        {isSaving ? 'Salvataggio...' : 'Salva modifiche'}
                     </Text>
                 </TouchableOpacity>
             </View>
