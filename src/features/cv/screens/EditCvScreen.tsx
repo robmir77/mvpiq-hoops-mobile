@@ -202,6 +202,7 @@ export default function EditCvScreen() {
             <TextInput
                 style={globalStyles.input}
                 placeholder="Titolo del profilo"
+                accessibilityLabel="Titolo del CV sportivo"
                 placeholderTextColor="#888"
                 value={cv.headline}
                 onChangeText={text =>
@@ -214,6 +215,7 @@ export default function EditCvScreen() {
                 style={[globalStyles.input, { height: 100 }]}
                 multiline
                 placeholder="Descrizione del profilo"
+                accessibilityLabel="Descrizione del CV sportivo"
                 placeholderTextColor="#888"
                 value={cv.summary}
                 onChangeText={text =>
@@ -233,6 +235,7 @@ export default function EditCvScreen() {
                     <TextInput
                         style={globalStyles.input}
                         placeholder="Nome squadra"
+                        accessibilityLabel={`Nome squadra ${index + 1}`}
                         placeholderTextColor="#888"
                         value={team.teamName}
                         onChangeText={text =>
@@ -243,6 +246,7 @@ export default function EditCvScreen() {
                     <TextInput
                         style={globalStyles.input}
                         placeholder="Anno inizio (es. 2020)"
+                        accessibilityLabel={`Anno inizio squadra ${index + 1}`}
                         keyboardType="numeric"
                         placeholderTextColor="#888"
                         value={
@@ -267,6 +271,7 @@ export default function EditCvScreen() {
                     <TextInput
                         style={globalStyles.input}
                         placeholder="Anno fine (es. 2023)"
+                        accessibilityLabel={`Anno fine squadra ${index + 1}`}
                         keyboardType="numeric"
                         placeholderTextColor="#888"
                         value={
@@ -380,6 +385,7 @@ export default function EditCvScreen() {
                         <TextInput
                             style={globalStyles.input}
                             placeholder="Titolo del highlight"
+                            accessibilityLabel="Titolo highlight"
                             placeholderTextColor="#888"
                             value={newHighlightTitle}
                             onChangeText={setNewHighlightTitle}
@@ -389,6 +395,9 @@ export default function EditCvScreen() {
                         <TextInput
                             style={globalStyles.input}
                             placeholder="https://youtube.com/..."
+                            accessibilityLabel="URL video highlight"
+                            keyboardType="url"
+                            autoCapitalize="none"
                             placeholderTextColor="#888"
                             value={newHighlightUrl}
                             onChangeText={setNewHighlightUrl}
@@ -399,6 +408,7 @@ export default function EditCvScreen() {
                             style={[globalStyles.input, { height: 80 }]}
                             multiline
                             placeholder="Descrizione opzionale"
+                            accessibilityLabel="Descrizione highlight"
                             placeholderTextColor="#888"
                             value={newHighlightDescription}
                             onChangeText={setNewHighlightDescription}
@@ -408,6 +418,8 @@ export default function EditCvScreen() {
                             <TouchableOpacity
                                 style={[globalStyles.button, { flex: 1, backgroundColor: '#333' }]}
                                 onPress={() => setShowAddHighlightModal(false)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Annulla aggiunta highlight"
                             >
                                 <Text style={globalStyles.buttonText}>Annulla</Text>
                             </TouchableOpacity>
