@@ -4,6 +4,7 @@ import { NavigationSection, UserRole } from '@/features/auth/types/auth.types'
 import { TeamMatch, TeamMatchCallup } from '@/features/teams/api/organizationTeams.api'
 import { Notification } from '@/features/notifications/types/notifications.types'
 import { RankingItem } from '@/features/ranking/types/ranking.types'
+import { TrainingProgram } from '@/features/trainer/api/trainer.api'
 import { colors } from '@/shared/theme/colors'
 
 export type CallupDashboardSummary = {
@@ -44,6 +45,9 @@ type RoleDashboardProps = {
     trainerClients?: any[]
     trainerClientsLoading?: boolean
     trainerClientsError?: boolean
+    trainerPrograms?: TrainingProgram[]
+    trainerProgramsLoading?: boolean
+    trainerProgramsError?: boolean
     onNavigate: (route: string) => void
 }
 
@@ -155,7 +159,7 @@ export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections,
     )
 }
 
-export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, upcomingMatches = [], matchesLoading = false, matchesError = false, callupSummary, recentNotifications = [], notificationsLoading = false, notificationsError = false, notificationRoute, scoutRanking = [], scoutRankingLoading = false, scoutRankingError = false, trainerClients = [], trainerClientsLoading = false, trainerClientsError = false, onNavigate }) => {
+export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, upcomingMatches = [], matchesLoading = false, matchesError = false, callupSummary, recentNotifications = [], notificationsLoading = false, notificationsError = false, notificationRoute, scoutRanking = [], scoutRankingLoading = false, scoutRankingError = false, trainerClients = [], trainerClientsLoading = false, trainerClientsError = false, trainerPrograms = [], trainerProgramsLoading = false, trainerProgramsError = false, onNavigate }) => {
     const copy = ROLE_COPY[role]
     const actions = getAvailableActions(role, sections)
     const hasEditorialTools = role === UserRole.CREATOR && actions.length > 0
@@ -210,6 +214,9 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, un
             )}
             {role === UserRole.TRAINER && sections.some(section => section.id === 'trainer_clients') && (
                 <RoleTrainerClients items={trainerClients} loading={trainerClientsLoading} error={trainerClientsError} onNavigate={() => onNavigate('trainer_clients')} />
+            )}
+            {role === UserRole.TRAINER && sections.some(section => section.id === 'trainer_programs') && (
+                <RoleTrainerPrograms items={trainerPrograms} loading={trainerProgramsLoading} error={trainerProgramsError} onNavigate={() => onNavigate('trainer_programs')} />
             )}
             {role === UserRole.TRAINER && sections.some(section => section.id === 'organizations_teams') && (
                 <RoleScheduleWidget role={role} matches={upcomingMatches} callupSummary={callupSummary} loading={matchesLoading} error={matchesError} onNavigate={() => onNavigate('organizations_teams')} />
@@ -336,6 +343,45 @@ export const RoleTrainerClients: React.FC<{
             )}
             <TouchableOpacity onPress={onNavigate} style={styles.scheduleLink} accessibilityRole="button">
                 <Text style={styles.scheduleLinkText}>Apri gestione atleti</Text>
+            </TouchableOpacity>
+        </View>
+    </View>
+)
+
+export const RoleTrainerPrograms: React.FC<{
+    items: TrainingProgram[]
+    loading: boolean
+    error: boolean
+    onNavigate: () => void
+}> = ({ items, loading, error, onNavigate }) => (
+    <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+            <View style={{ flex: 1 }}>
+                <Text style={styles.sectionTitle}>Programmi di allenamento</Text>
+                <Text style={styles.sectionSubtitle}>I programmi creati per i tuoi atleti</Text>
+            </View>
+        </View>
+        <View style={styles.scheduleCard}>
+            {loading ? <ActivityIndicator color={colors.primary} /> : error ? (
+                <Text style={styles.emptyText}>I programmi non sono al momento disponibili.</Text>
+            ) : items.length === 0 ? (
+                <Text style={styles.emptyText}>Non hai ancora programmi. Apri Programmi per crearne uno.</Text>
+            ) : (
+                <>
+                    <Text style={styles.callupText}>{items.length} {items.length === 1 ? 'programma' : 'programmi'}</Text>
+                    {items.slice(0, 3).map(program => (
+                        <View key={program.id} style={styles.matchRow}>
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.matchOpponent}>{program.title}</Text>
+                                <Text style={styles.matchMeta}>{program.category || 'Generale'} · {program.difficulty || 'Livello non indicato'}</Text>
+                            </View>
+                            <Text style={styles.matchType}>{program.isPublic ? 'PUBBLICO' : 'PRIVATO'}</Text>
+                        </View>
+                    ))}
+                </>
+            )}
+            <TouchableOpacity onPress={onNavigate} style={styles.scheduleLink} accessibilityRole="button">
+                <Text style={styles.scheduleLinkText}>Apri programmi</Text>
             </TouchableOpacity>
         </View>
     </View>

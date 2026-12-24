@@ -43,9 +43,10 @@ export const getTrainerPrograms = async (trainerId: string): Promise<TrainingPro
   try {
     const response = await apiClient.get(`/trainer/${trainerId}/programs`)
     return response.data
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error fetching trainer programs:', error)
-    return []
+    if (error?.response?.status === 404) return []
+    throw new Error(error?.response?.data?.message || 'Errore caricamento programmi')
   }
 }
 

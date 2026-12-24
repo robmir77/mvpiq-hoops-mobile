@@ -21,6 +21,7 @@ import { useUnreadNotificationsCount, useUserNotifications } from '@/features/no
 import { getMyTeams, getMyOrganizations, getOrganizationTeams, getTeamMatches, getTeamMatchCallup } from '@/features/teams/api/organizationTeams.api'
 import { useGlobalRanking } from '@/features/ranking/hooks/useRanking'
 import { getTrainerPlayersProgress } from '@/features/trainerFollow/api/trainerFollow.api'
+import { getTrainerPrograms } from '@/features/trainer/api/trainer.api'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 const percent = (goal: Goal) => Math.max(0, Math.min(100, Number(goal.progressPercentage || 0)))
@@ -128,10 +129,18 @@ export default function HomeScreen() {
     const { data: goals = [], isLoading: goalsLoading, isError: goalsError, refetch, isRefetching } = useGoals(isPlayer ? user?.id : undefined)
     const { data: onlineUsers = [], isLoading: onlineUsersLoading, isError: onlineUsersError, isFetching: onlineUsersFetching, refetch: refetchOnlineUsers } = useOnlineUsers(isAdmin ? 15 : undefined)
     const hasTrainerClientsAccess = accessibleSections.some(section => section.id === 'trainer_clients')
-    const { data: trainerClients = [], isLoading: trainerClientsLoading, isError: trainerClientsError } = useQuery({
+    const { data: trainerClients = [], isLoading: trainerClientsLoading, isError: trainerClientsError, isFetching: trainerClientsFetching } = useQuery({
         queryKey: ['dashboard-trainer-clients', user?.id],
         queryFn: () => getTrainerPlayersProgress(user!.id),
         enabled: isTrainer && hasTrainerClientsAccess && !!user?.id,
+        staleTime: 60_000,
+        retry: 1,
+    })
+    const hasTrainerProgramsAccess = accessibleSections.some(section => section.id === 'trainer_programs')
+    const { data: trainerPrograms = [], isLoading: trainerProgramsLoading, isFetching: trainerProgramsFetching, isError: trainerProgramsError } = useQuery({
+        queryKey: ['dashboard-trainer-programs', user?.id],
+        queryFn: () => getTrainerPrograms(user!.id),
+        enabled: isTrainer && hasTrainerProgramsAccess && !!user?.id,
         staleTime: 60_000,
         retry: 1,
     })
@@ -193,6 +202,7 @@ export default function HomeScreen() {
             queryClient.invalidateQueries({ queryKey: ['notifications'] }),
             queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] }),
             queryClient.invalidateQueries({ queryKey: ['dashboard-trainer-clients', user?.id] }),
+            queryClient.invalidateQueries({ queryKey: ['dashboard-trainer-programs', user?.id] }),
         ])
     }
 
@@ -206,7 +216,7 @@ export default function HomeScreen() {
         <ScrollView
             style={styles.container}
             contentContainerStyle={styles.content}
-            refreshControl={<RefreshControl refreshing={isAdmin ? onlineUsersFetching : isRefetching} onRefresh={refresh} tintColor="#ff8c00" />}
+            refreshControl={<RefreshControl refreshing={isAdmin ? onlineUsersFetching : isTrainer ? (trainerClientsFetching || trainerProgramsFetching) : isRefetching} onRefresh={refresh} tintColor="#ff8c00" />}
         >
             <View style={styles.header}>
                 <View style={{ flex: 1 }}>
@@ -416,6 +426,9 @@ export default function HomeScreen() {
                     trainerClients={trainerClients}
                     trainerClientsLoading={trainerClientsLoading}
                     trainerClientsError={trainerClientsError}
+                    trainerPrograms={trainerPrograms}
+                    trainerProgramsLoading={trainerProgramsLoading}
+                    trainerProgramsError={trainerProgramsError}
                     onNavigate={(route) => navigation.navigate(route as never)}
                 />
             )}
