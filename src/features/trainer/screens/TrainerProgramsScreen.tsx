@@ -451,7 +451,12 @@ export default function TrainerProgramsScreen() {
                         {athletesQuery.isLoading ? (
                             <ActivityIndicator color={colors.primary} />
                         ) : athletesQuery.isError ? (
-                            <Text style={styles.assignmentHint}>Non è stato possibile caricare gli atleti autorizzati.</Text>
+                            <View>
+                                <Text style={styles.assignmentHint}>Non è stato possibile caricare gli atleti autorizzati.</Text>
+                                <TouchableOpacity onPress={() => void athletesQuery.refetch()} disabled={athletesQuery.isFetching}>
+                                    <Text style={styles.linkText}>{athletesQuery.isFetching ? 'Caricamento…' : 'Riprova'}</Text>
+                                </TouchableOpacity>
+                            </View>
                         ) : athletesQuery.data?.length ? (
                             <ScrollView style={styles.athleteList} nestedScrollEnabled>
                                 {athletesQuery.data.map((athlete: any) => {
