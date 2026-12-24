@@ -436,7 +436,7 @@ export default function EditProfileScreen() {
                         <View style={styles.pickerColumn}>
                             <Text style={styles.pickerLabel}>Giorno</Text>
                             <ScrollView style={styles.pickerScroll}>
-                                {Array.from({ length: new Date(selectedYear, selectedMonth, 0).getDate() }, (_, i) => i + 1).map(day => (
+                                {Array.from({ length: Math.min(new Date(selectedYear, selectedMonth, 0).getDate(), selectedYear === new Date().getFullYear() && selectedMonth === new Date().getMonth() + 1 ? new Date().getDate() : 31) }, (_, i) => i + 1).map(day => (
                                     <TouchableOpacity
                                         key={day}
                                         style={[
@@ -463,7 +463,7 @@ export default function EditProfileScreen() {
                                 {[
                                     'Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
                                     'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'
-                                ].map((month, index) => (
+                                ].filter((_, index) => selectedYear < new Date().getFullYear() || index + 1 <= new Date().getMonth() + 1).map((month, index) => (
                                     <TouchableOpacity
                                         key={index + 1}
                                         style={[
@@ -494,7 +494,7 @@ export default function EditProfileScreen() {
                                             styles.pickerItem,
                                             selectedYear === year && styles.pickerItemSelected
                                         ]}
-                                        onPress={() => { setSelectedYear(year); setSelectedDay(current => Math.min(current, new Date(year, selectedMonth, 0).getDate())) }} accessibilityRole="radio" accessibilityLabel={`Anno ${year}`} accessibilityState={{ selected: selectedYear === year }}
+                                        onPress={() => { const month = year === new Date().getFullYear() ? Math.min(selectedMonth, new Date().getMonth() + 1) : selectedMonth; setSelectedYear(year); setSelectedMonth(month); setSelectedDay(current => Math.min(current, new Date(year, month, 0).getDate(), year === new Date().getFullYear() && month === new Date().getMonth() + 1 ? new Date().getDate() : 31)) }} accessibilityRole="radio" accessibilityLabel={`Anno ${year}`} accessibilityState={{ selected: selectedYear === year }}
                                     >
                                         <Text style={[
                                             styles.pickerItemText,
