@@ -24,7 +24,7 @@ function Avatar({ user }: { user: { displayName?: string | null; username: strin
     const [imageFailed, setImageFailed] = useState(false)
     const initial = displayName(user).charAt(0).toUpperCase() || '?'
     const avatarUrl = user.avatarUrl?.trim()
-    const validAvatarUrl = avatarUrl && /^https?:\\/\\//i.test(avatarUrl) ? avatarUrl : null
+    const validAvatarUrl = avatarUrl && /^https?:\/\//i.test(avatarUrl) ? avatarUrl : null
     return (
         <View style={styles.avatar}>
             {validAvatarUrl && !imageFailed ? (
