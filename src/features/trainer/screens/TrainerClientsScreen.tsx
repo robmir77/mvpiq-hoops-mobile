@@ -166,8 +166,8 @@ export default function TrainerClientsScreen() {
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <Text style={styles.title}>Atleti Seguiti</Text>
-                <Text style={styles.subtitle}>Monitora i progressi e invia feedback tecnici</Text>
+                <Text style={styles.title}>Atleti in gestione</Text>
+                <Text style={styles.subtitle}>Monitora gli atleti con assegnazione attiva e consenso valido.</Text>
             </View>
 
             {loading ? (
@@ -187,9 +187,9 @@ export default function TrainerClientsScreen() {
                     ListEmptyComponent={
                         <View style={styles.emptyContainer}>
                             <Users size={48} color="#4B5563" />
-                            <Text style={styles.emptyTitle}>{loadError ? 'Atleti non disponibili' : 'Nessun atleta seguito'}</Text>
+                            <Text style={styles.emptyTitle}>{loadError ? 'Atleti non disponibili' : 'Nessuna assegnazione attiva'}</Text>
                             <Text style={styles.emptySubtitle}>
-                                {loadError ? 'Non è stato possibile recuperare gli atleti. Controlla la connessione e riprova.' : 'Cerca atleti nella sezione Scouting e inizia a seguirli per valutarne i progressi.'}
+                                {loadError ? 'Non è stato possibile recuperare gli atleti. Controlla la connessione e riprova.' : 'Puoi esplorare i profili pubblici in Scouting. Per consultare dati e progressi serve un’assegnazione attiva e il consenso dell’atleta: il semplice follow non autorizza l’accesso.'}
                             </Text>
                             {loadError ? <TouchableOpacity onPress={() => void loadClients()} disabled={loading}><Text style={styles.emptyTitle}>{loading ? 'Caricamento…' : 'Riprova'}</Text></TouchableOpacity> : null}
                         </View>
