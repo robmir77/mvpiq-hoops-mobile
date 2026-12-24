@@ -15,7 +15,7 @@ import {
   cancelTrainingAssignmentSession,
 } from '@/features/trainer/api/trainer.api'
 
-type Props = { assignmentId: string; mode: 'trainer' | 'athlete'; programJson?: any }
+type Props = { assignmentId: string; mode: 'trainer' | 'athlete'; assignmentStatus: 'ASSIGNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'; programJson?: any }
 
 const HOURS = Array.from({ length: 24 }, (_, i) => ({ label: String(i).padStart(2, '0'), value: i }))
 const MINUTES = [0, 15, 30, 45].map(value => ({ label: String(value).padStart(2, '0'), value }))
@@ -27,7 +27,8 @@ function programExercises(programJson: any, weekNumber: number, sessionNumber: n
   return Array.isArray(exercises) ? exercises : []
 }
 
-export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, programJson }: Props) {
+export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, assignmentStatus, programJson }: Props) {
+  const assignmentActive = assignmentStatus === 'ASSIGNED' || assignmentStatus === 'IN_PROGRESS'
   const queryClient = useQueryClient()
   const { alert, showError, showSuccess } = useCustomAlert()
   const [plannerVisible, setPlannerVisible] = useState(false)
@@ -176,8 +177,9 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
     <View style={styles.wrapper}>
       <View style={styles.heading}>
         <Text style={styles.headingTitle}>Sessioni pianificate</Text>
-        {mode === 'trainer' && <TouchableOpacity style={styles.addButton} onPress={openCreate}><Text style={styles.addText}>+ Pianifica</Text></TouchableOpacity>}
+        {mode === 'trainer' && assignmentActive && <TouchableOpacity style={styles.addButton} onPress={openCreate}><Text style={styles.addText}>+ Pianifica</Text></TouchableOpacity>}
       </View>
+      {!assignmentActive && <Text style={styles.muted}>Programma {assignmentStatus === 'COMPLETED' ? 'completato' : 'annullato'}: sessioni disponibili in sola consultazione.</Text>}
       {!sessionsQuery.isLoading && !sessionsQuery.isError && activeSessions.length > 0 && <View style={styles.progressSummary}>
         <View style={styles.progressTop}><Text style={styles.progressTitle}>Avanzamento</Text><Text style={styles.progressPercent}>{completionRate}%</Text></View>
         <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${completionRate}%` }]} /></View>
@@ -206,9 +208,9 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, pr
             {!!session.trainerNotes && <Text style={styles.note}>Nota Trainer: {session.trainerNotes}</Text>}
             {!!session.athleteNotes && <Text style={styles.note}>Nota atleta: {session.athleteNotes}</Text>}
             {session.status === 'COMPLETED' && <Text style={styles.muted}>Consuntivo: {session.actualDurationMinutes || '—'} min · Sforzo {session.perceivedEffort || '—'}/10</Text>}
-            {mode === 'athlete' && session.status === 'PLANNED' && <TouchableOpacity style={styles.actionButton} disabled={busy} onPress={() => startMutation.mutate(session.id)}><Text style={styles.actionText}>Avvia sessione</Text></TouchableOpacity>}
-            {mode === 'athlete' && session.status === 'IN_PROGRESS' && <TouchableOpacity style={styles.actionButton} disabled={busy} onPress={() => { setCompletionSession(session); setActualDuration(String(session.plannedDurationMinutes || 60)); setEffort(5) }}><Text style={styles.actionText}>Completa e registra consuntivo</Text></TouchableOpacity>}
-            {mode === 'trainer' && session.status === 'PLANNED' && <View style={styles.trainerActions}><TouchableOpacity style={styles.editButton} disabled={busy} onPress={() => openEdit(session)}><Text style={styles.editText}>Modifica</Text></TouchableOpacity><TouchableOpacity style={styles.cancelButton} disabled={busy} onPress={() => Alert.alert('Annullare la sessione?', 'La sessione non sarà più conteggiata nell’avanzamento del programma.', [{ text: 'Mantieni', style: 'cancel' }, { text: 'Annulla sessione', style: 'destructive', onPress: () => cancelMutation.mutate(session.id) }])}><Text style={styles.cancelText}>Annulla</Text></TouchableOpacity></View>}
+            {mode === 'athlete' && assignmentActive && session.status === 'PLANNED' && <TouchableOpacity style={styles.actionButton} disabled={busy} onPress={() => startMutation.mutate(session.id)}><Text style={styles.actionText}>Avvia sessione</Text></TouchableOpacity>}
+            {mode === 'athlete' && assignmentActive && session.status === 'IN_PROGRESS' && <TouchableOpacity style={styles.actionButton} disabled={busy} onPress={() => { setCompletionSession(session); setActualDuration(String(session.plannedDurationMinutes || 60)); setEffort(5) }}><Text style={styles.actionText}>Completa e registra consuntivo</Text></TouchableOpacity>}
+            {mode === 'trainer' && assignmentActive && session.status === 'PLANNED' && <View style={styles.trainerActions}><TouchableOpacity style={styles.editButton} disabled={busy} onPress={() => openEdit(session)}><Text style={styles.editText}>Modifica</Text></TouchableOpacity><TouchableOpacity style={styles.cancelButton} disabled={busy} onPress={() => Alert.alert('Annullare la sessione?', 'La sessione non sarà più conteggiata nell’avanzamento del programma.', [{ text: 'Mantieni', style: 'cancel' }, { text: 'Annulla sessione', style: 'destructive', onPress: () => cancelMutation.mutate(session.id) }])}><Text style={styles.cancelText}>Annulla</Text></TouchableOpacity></View>}
           </View>
         ))
       }
