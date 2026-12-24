@@ -208,7 +208,7 @@ const MoreTabScreen: React.FC<MoreTabProps> = ({ sections, previousTab, role }) 
             <ScrollView showsVerticalScrollIndicator={false}>
                 {groupedSections.map(group => (
                     <View key={group.title} style={{ marginBottom: 18 }}>
-                        <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '800', letterSpacing: 1, marginBottom: 9, textTransform: 'uppercase' }}>{group.title}</Text>
+                        <Text accessibilityRole="header" style={{ color: colors.textMuted, fontSize: 11, fontWeight: '800', letterSpacing: 1, marginBottom: 9, textTransform: 'uppercase' }}>{group.title}</Text>
                         {group.items.map((section) => (
                     <TouchableOpacity
                         key={section.id}
@@ -224,6 +224,8 @@ const MoreTabScreen: React.FC<MoreTabProps> = ({ sections, previousTab, role }) 
                         }}
                         onPress={() => navigation.navigate(section.id as never)}
                         activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${section.title}${section.description ? `. ${section.description}` : ''}`}
                     >
                         <View style={{ width: 36, alignItems: 'center', marginRight: 14 }}>
                             <LucideIcon name={section.icon} size={22} color={colors.primary} />
@@ -315,7 +317,7 @@ export const DynamicTabNavigator: React.FC = () => {
         )
     }
 
-    if (isError) {
+    if (isError && accessibleSections.length === 0) {
         return (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, padding: 24 }}>
                 <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: '700', textAlign: 'center' }}>Non è stato possibile caricare il menu</Text>
@@ -396,6 +398,7 @@ export const DynamicTabNavigator: React.FC = () => {
                     ),
                     // Label: usa il title dal DB (già breve)
                     tabBarLabel: section?.title ?? route.name,
+                    tabBarAccessibilityLabel: section?.title ?? route.name,
                 }
             }}
         >
