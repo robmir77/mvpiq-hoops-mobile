@@ -1,6 +1,7 @@
 // src/features/cv/screens/CvScreen.tsx
 
 import React, { useContext, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import {
     View,
     Text,
@@ -25,6 +26,8 @@ import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 import { enableCvSharing, disableCvSharing } from '../api/cv.api'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
+
+const escapeHtml = (value: unknown): string => String(value ?? '').replace(/[&<>\"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[character] || character))
 
 const TeamCard = ({ team }: { team: any }) => {
     return (
@@ -63,12 +66,12 @@ export default function CvScreen() {
     const navigation = useNavigation<NavigationProp>()
     const auth = useContext(AuthContext)
 
-    if (!auth) return null
-
-    const { user } = auth
+    const user = auth?.user
+    const queryClient = useQueryClient()
     const { data: cv, isLoading, isError, refetch } = useCv(user?.id)
     const { alert, showInfo, showSuccess } = useCustomAlert()
     const [isSharing, setIsSharing] = useState(false)
+    const [isDisablingSharing, setIsDisablingSharing] = useState(false)
 
     const handleEditCv = () => {
         navigation.navigate('EditCv' as any, { playerId: user?.id })
@@ -84,7 +87,8 @@ export default function CvScreen() {
         try {
             if (cv?.sharing?.shareEnabled) {
                 // Already sharing, show options
-                const shareUrl = cv.sharing.publicUrl || `https://app.mvpiq-hoops.com/public/cv/${cv.sharing.shareToken}`
+                const shareUrl = cv.sharing.publicUrl || (cv.sharing.shareToken ? `https://app.mvpiq-hoops.com/public/cv/${cv.sharing.shareToken}` : '')
+                if (!shareUrl) { showInfo('Link non disponibile', 'Il CV risulta pubblicato ma il link non è disponibile. Aggiorna la schermata e riprova.'); return }
                 Alert.alert(
                     'Condividi CV',
                     'Scegli come condividere il tuo CV',
@@ -93,7 +97,7 @@ export default function CvScreen() {
                             text: 'Copia link',
                             onPress: () => {
                                 if (shareUrl) {
-                                    ExpoClipboard.setStringAsync(shareUrl)
+                                    void ExpoClipboard.setStringAsync(shareUrl)
                                     showInfo('Link copiato', 'Il link è stato copiato negli appunti')
                                 }
                             }
@@ -115,7 +119,8 @@ export default function CvScreen() {
                 setIsSharing(true)
                 const sharingData = await enableCvSharing(user.id)
                 const shareUrl = sharingData.publicUrl
-                refetch()
+                await queryClient.invalidateQueries({ queryKey: ['cv', user.id] })
+                await refetch()
                 setIsSharing(false)
 
                 // Show success alert with custom alert
@@ -149,7 +154,6 @@ export default function CvScreen() {
                 })
             }
         } catch (error: any) {
-            console.error('Errore condivisione CV:', error)
             setIsSharing(false)
             showInfo('Errore', 'Impossibile condividere il CV')
         }
@@ -168,12 +172,15 @@ export default function CvScreen() {
                     style: 'destructive',
                     onPress: async () => {
                         try {
+                            setIsDisablingSharing(true)
                             await disableCvSharing(user.id)
+                            await queryClient.invalidateQueries({ queryKey: ['cv', user.id] })
+                            await refetch()
                             showInfo('Condivisione disabilitata', 'Il tuo CV non è più pubblico')
-                            refetch()
-                        } catch (error: any) {
-                            console.error('Errore disabilitazione condivisione:', error)
+                        } catch {
                             showInfo('Errore', 'Impossibile disabilitare la condivisione')
+                        } finally {
+                            setIsDisablingSharing(false)
                         }
                     }
                 }
@@ -184,19 +191,19 @@ export default function CvScreen() {
     const generateCvHtml = () => {
         const teamsHtml = cv?.teams?.map(team => `
             <div style="margin-bottom: 16px; padding: 12px; background: #f5f5f5; border-radius: 8px;">
-                <h3 style="margin: 0 0 8px 0; color: #333;">${team.teamName || 'N/A'}</h3>
-                <p style="margin: 4px 0; color: #666;">Categoria: ${team.categoryId || 'N/A'}</p>
-                ${team.startYear ? `<p style="margin: 4px 0; color: #666;">Anno inizio: ${team.startYear}</p>` : ''}
-                ${team.endYear ? `<p style="margin: 4px 0; color: #666;">Anno fine: ${team.endYear}</p>` : ''}
-                ${team.notes ? `<p style="margin: 4px 0; color: #666;">Note: ${team.notes}</p>` : ''}
+                <h3 style="margin: 0 0 8px 0; color: #333;">${escapeHtml(team.teamName || 'N/A')}</h3>
+                <p style="margin: 4px 0; color: #666;">Categoria: ${escapeHtml(team.categoryId || 'N/A')}</p>
+                ${team.startYear ? `<p style="margin: 4px 0; color: #666;">Anno inizio: ${escapeHtml(team.startYear)}</p>` : ''}
+                ${team.endYear ? `<p style="margin: 4px 0; color: #666;">Anno fine: ${escapeHtml(team.endYear)}</p>` : ''}
+                ${team.notes ? `<p style="margin: 4px 0; color: #666;">Note: ${escapeHtml(team.notes)}</p>` : ''}
             </div>
         `).join('') || '<p style="color: #666;">Nessuna squadra registrata</p>'
 
         const highlightsHtml = cv?.highlights?.map(highlight => `
             <div style="margin-bottom: 16px; padding: 12px; background: #e8f4f8; border-radius: 8px;">
-                <h3 style="margin: 0 0 8px 0; color: #333;">${highlight.title || 'Senza titolo'}</h3>
-                ${highlight.description ? `<p style="margin: 4px 0; color: #666;">${highlight.description}</p>` : ''}
-                ${highlight.externalUrl ? `<p style="margin: 4px 0; color: #007bff;">${highlight.externalUrl}</p>` : ''}
+                <h3 style="margin: 0 0 8px 0; color: #333;">${escapeHtml(highlight.title || 'Senza titolo')}</h3>
+                ${highlight.description ? `<p style="margin: 4px 0; color: #666;">${escapeHtml(highlight.description)}</p>` : ''}
+                ${highlight.externalUrl ? `<p style="margin: 4px 0; color: #007bff;">${escapeHtml(highlight.externalUrl)}</p>` : ''}
             </div>
         `).join('') || '<p style="color: #666;">Nessun highlight aggiunto</p>'
 
@@ -270,10 +277,11 @@ export default function CvScreen() {
                 )
             })
         } catch (error: any) {
-            console.error('Errore generazione PDF:', error)
             showInfo('Errore', 'Impossibile generare il PDF')
         }
     }
+
+    if (!auth || !user?.id) return null
 
     if (isLoading) {
         return (
@@ -288,7 +296,7 @@ export default function CvScreen() {
         return (
             <View style={styles.center}>
                 <Text style={styles.errorText}>Errore caricamento CV</Text>
-                <TouchableOpacity style={styles.retryButton} onPress={handleRefresh}>
+                <TouchableOpacity style={styles.retryButton} onPress={handleRefresh} accessibilityRole="button" accessibilityLabel="Riprova a caricare il CV">
                     <Text style={styles.retryText}>Riprova</Text>
                 </TouchableOpacity>
             </View>
@@ -298,15 +306,17 @@ export default function CvScreen() {
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <Text style={styles.headerTitle}>Il Mio CV</Text>
+                <Text style={styles.headerTitle} accessibilityRole="header">Il Mio CV</Text>
                 <View style={styles.headerButtons}>
-                    <TouchableOpacity style={styles.editButton} onPress={handleEditCv}>
+                    <TouchableOpacity style={styles.editButton} onPress={handleEditCv} accessibilityRole="button" accessibilityLabel="Modifica CV sportivo">
                         <Text style={styles.editButtonText}>Modifica</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                         style={[styles.shareButton, cv?.sharing?.shareEnabled && styles.shareButtonActive]}
                         onPress={handleShareCv}
                         disabled={isSharing}
+                        accessibilityRole="button"
+                        accessibilityLabel={cv?.sharing?.shareEnabled ? 'Condividi CV pubblico' : 'Pubblica CV'}
                     >
                         <Text style={styles.shareButtonText}>
                             {isSharing ? '...' : cv?.sharing?.shareEnabled ? 'Condividi' : 'Pubblica'}
@@ -392,6 +402,9 @@ export default function CvScreen() {
                         <TouchableOpacity
                             style={[styles.actionButton, styles.dangerButton]}
                             onPress={handleDisableSharing}
+                            disabled={isDisablingSharing}
+                            accessibilityRole="button"
+                            accessibilityLabel="Disabilita condivisione pubblica del CV"
                         >
                             <Text style={styles.actionButtonText}>Disabilita condivisione</Text>
                         </TouchableOpacity>
@@ -403,6 +416,8 @@ export default function CvScreen() {
                     <TouchableOpacity 
                         style={[styles.actionButton, styles.primaryButton]} 
                         onPress={handleEditCv}
+                        accessibilityRole="button"
+                        accessibilityLabel="Modifica CV sportivo"
                     >
                         <Text style={styles.actionButtonText}>Modifica CV</Text>
                     </TouchableOpacity>
@@ -410,6 +425,8 @@ export default function CvScreen() {
                     <TouchableOpacity
                         style={[styles.actionButton, styles.secondaryButton]}
                         onPress={handlePrintPdf}
+                        accessibilityRole="button"
+                        accessibilityLabel="Genera anteprima PDF del CV"
                     >
                         <Text style={[styles.actionButtonText, styles.secondaryButtonText]}>
                             Anteprima PDF
