@@ -27,7 +27,10 @@ import { enableCvSharing, disableCvSharing } from '../api/cv.api'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 
-const escapeHtml = (value: unknown): string => String(value ?? '').replace(/[&<>\"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[character] || character))
+const escapeHtml = (value: unknown): string => {
+    const replacements: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+    return String(value ?? '').replace(/[&<>\"']/g, character => replacements[character])
+}
 
 const TeamCard = ({ team }: { team: any }) => {
     return (
@@ -72,13 +75,15 @@ export default function CvScreen() {
     const { alert, showInfo, showSuccess } = useCustomAlert()
     const [isSharing, setIsSharing] = useState(false)
     const [isDisablingSharing, setIsDisablingSharing] = useState(false)
+    const [isRefreshing, setIsRefreshing] = useState(false)
 
     const handleEditCv = () => {
         navigation.navigate('EditCv' as any, { playerId: user?.id })
     }
 
-    const handleRefresh = () => {
-        refetch()
+    const handleRefresh = async () => {
+        setIsRefreshing(true)
+        try { await refetch() } finally { setIsRefreshing(false) }
     }
 
     const handleShareCv = async () => {
@@ -95,9 +100,9 @@ export default function CvScreen() {
                     [
                         {
                             text: 'Copia link',
-                            onPress: () => {
+                            onPress: async () => {
                                 if (shareUrl) {
-                                    void ExpoClipboard.setStringAsync(shareUrl)
+                                    await ExpoClipboard.setStringAsync(shareUrl)
                                     showInfo('Link copiato', 'Il link è stato copiato negli appunti')
                                 }
                             }
@@ -132,9 +137,9 @@ export default function CvScreen() {
                         [
                             {
                                 text: 'Copia link',
-                                onPress: () => {
+                                onPress: async () => {
                                     if (shareUrl) {
-                                        ExpoClipboard.setStringAsync(shareUrl)
+                                        await ExpoClipboard.setStringAsync(shareUrl)
                                         showInfo('Link copiato', 'Il link è stato copiato negli appunti')
                                     }
                                 }
@@ -328,7 +333,7 @@ export default function CvScreen() {
             <ScrollView
                 style={styles.scrollView}
                 refreshControl={
-                    <RefreshControl refreshing={isLoading} onRefresh={handleRefresh} />
+                    <RefreshControl refreshing={isLoading || isRefreshing} onRefresh={handleRefresh} />
                 }
             >
                 {/* Headline */}
