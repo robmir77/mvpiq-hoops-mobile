@@ -167,7 +167,7 @@ export default function NotificationsScreen() {
             case NotificationType.TEAM_MATCH_CALLUP:
                 return colors.info
             default:
-                return '#757575'
+                return colors.textMuted
         }
     }
 
@@ -274,7 +274,7 @@ export default function NotificationsScreen() {
             <ScrollView
                 contentContainerStyle={{ padding: 20 }}
                 refreshControl={
-                    <RefreshControl refreshing={isFetching} onRefresh={handleRefresh} />
+                    <RefreshControl refreshing={isFetching} onRefresh={handleRefresh} tintColor={colors.primary} colors={[colors.primary]} />
                 }
             >
                 {isError ? (
