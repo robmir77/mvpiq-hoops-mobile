@@ -410,16 +410,11 @@ export const uploadProfileImage = async (
     imageUri: string
 ): Promise<{ avatarUrl: string }> => {
     try {
-        console.log('📸 uploadProfileImage - Start')
-        console.log('📸 playerId:', playerId)
-        console.log('📸 imageUri:', imageUri)
 
         // Convert URI to file info
         const fileInfo = await FileSystem.getInfoAsync(imageUri)
-        console.log('📸 fileInfo:', fileInfo)
 
         if (!fileInfo.exists) {
-            console.error('❌ File does not exist')
             throw new Error('File does not exist')
         }
 
@@ -430,15 +425,11 @@ export const uploadProfileImage = async (
         const uriParts = imageUri.split('.')
         const fileType = uriParts[uriParts.length - 1] || 'jpg'
 
-        console.log('📸 fileType:', fileType)
-
         formData.append('file', {
             uri: imageUri,
             name: `profile.${fileType}`,
             type: `image/${fileType}`,
         } as any)
-
-        console.log('📸 FormData created, sending to API...')
 
         const response = await apiClient.post<{ avatarUrl: string }>(
             `/athlet/${playerId}/profile-image`,
@@ -449,15 +440,8 @@ export const uploadProfileImage = async (
                 },
             }
         )
-
-        console.log('✅ Upload successful:', response.data)
         return response.data
     } catch (error: any) {
-        console.error('❌ Errore upload immagine profilo:')
-        console.error('❌ error:', error)
-        console.error('❌ error.response:', error?.response)
-        console.error('❌ error.response.data:', error?.response?.data)
-        console.error('❌ error.message:', error?.message)
 
         throw new Error(
             error?.response?.data?.message || error?.message || 'Errore upload immagine profilo'
