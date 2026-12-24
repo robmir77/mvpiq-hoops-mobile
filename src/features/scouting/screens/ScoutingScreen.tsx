@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native'
 import { searchTrainers, TrainerProfile, TrainerSpecialization, SPECIALIZATION_LABELS } from '@/features/trainer/api/trainer.api'
-import { getGlobalRanking } from '@/features/ranking/api/ranking.api'
+import { getScoutPlayerProfile, searchPlayers, ScoutPublicPlayer } from '../api/scouting.api'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 
 type SearchFilters = { position: string }
@@ -20,6 +20,8 @@ export default function ScoutingScreen() {
   const [searchQuery, setSearchQuery] = useState('')
   const [filters, setFilters] = useState<SearchFilters>({ position: '' })
   const [results, setResults] = useState<any[]>([])
+  const [selectedAthlete, setSelectedAthlete] = useState<(ScoutPublicPlayer & { publicProfile: boolean }) | null>(null)
+  const [profileLoading, setProfileLoading] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
   const [searchType, setSearchType] = useState<'athletes' | 'trainers'>('athletes')
   const { alert, showError } = useCustomAlert()
@@ -43,11 +45,6 @@ export default function ScoutingScreen() {
   }
 
   const handleSearch = async () => {
-    if (searchType === 'athletes' && !searchQuery.trim() && !hasActiveFilters()) {
-      showError('Attenzione', 'Inserisci una query di ricerca o seleziona dei filtri')
-      return
-    }
-
     setLoading(true)
     setLoadError(false)
     try {
@@ -64,9 +61,9 @@ export default function ScoutingScreen() {
             )
           : trainerResults)
       } else {
-        // Athlete search currently filters the global ranking, not a complete player directory.
-        const athleteResults = await searchAthletes()
+        const athleteResults = await searchPlayers({ query: searchQuery.trim() || undefined, limit: 50 })
         setResults(athleteResults)
+        setSelectedAthlete(null)
       }
     } catch (error) {
       setLoadError(true)
@@ -76,16 +73,16 @@ export default function ScoutingScreen() {
     }
   }
 
-  const searchAthletes = async (): Promise<any[]> => {
-    // Filtra il ranking globale disponibile; non esegue una ricerca anagrafica completa.
-    const rankingData = await getGlobalRanking()
-    return rankingData.filter(athlete => {
-      const matchesQuery = !searchQuery || 
-        athlete.playerName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        athlete.playerId?.toLowerCase().includes(searchQuery.toLowerCase())
-      
-      return matchesQuery
-    })
+  const openAthleteProfile = async (playerId: string) => {
+    setProfileLoading(true)
+    try {
+      const profile = await getScoutPlayerProfile(playerId)
+      setSelectedAthlete(profile)
+    } catch (error) {
+      showError('Profilo non disponibile', 'Il profilo potrebbe non essere più pubblico.')
+    } finally {
+      setProfileLoading(false)
+    }
   }
 
   const hasActiveFilters = () => {
@@ -96,22 +93,26 @@ export default function ScoutingScreen() {
     setFilters({ position: '' })
   }
 
-  const renderAthleteCard = (athlete: any) => (
-    <View key={athlete.playerId || athlete.id} style={styles.athleteCard}>
+  const renderAthleteCard = (athlete: ScoutPublicPlayer) => (
+    <View key={athlete.playerId} style={styles.athleteCard}>
       <View style={styles.athleteHeader}>
         <View style={styles.athleteInfo}>
-          <Text style={styles.athleteName}>{athlete.playerName}</Text>
+          <Text style={styles.athleteName}>{athlete.displayName || 'Atleta'}</Text>
           <Text style={styles.athleteDetails}>
-            {athlete.roleCode} • Score: {athlete.score} • Rank: #{athlete.rankPosition}
+            {[athlete.position, athlete.level].filter(Boolean).join(' • ') || 'Profilo atleta pubblico'}
           </Text>
         </View>
-        <View style={styles.athleteStats}>
-          <Text style={styles.rankText}>#{athlete.rankPosition}</Text>
-          <Text style={styles.ratingText}>⭐ {athlete.score}</Text>
-        </View>
+        {athlete.verified ? <Text style={styles.verifiedText}>✓ Verificato</Text> : null}
       </View>
-      
-      <Text style={styles.athleteDetails}>Scheda completa e contatto diretto non ancora disponibili.</Text>
+      {!!athlete.bio?.trim() && <Text style={styles.athleteDetails} numberOfLines={2}>{athlete.bio.trim()}</Text>}
+      <TouchableOpacity
+        style={styles.profileButton}
+        onPress={() => void openAthleteProfile(athlete.playerId)}
+        accessibilityRole="button"
+        accessibilityLabel={`Apri il profilo pubblico di ${athlete.displayName || 'atleta'}`}
+      >
+        <Text style={styles.profileButtonText}>Visualizza profilo pubblico</Text>
+      </TouchableOpacity>
     </View>
   )
 
@@ -157,7 +158,7 @@ export default function ScoutingScreen() {
                 styles.typeButton,
                 searchType === 'athletes' && styles.typeButtonActive
               ]}
-              onPress={() => { setSearchType('athletes'); setShowFilters(false); setFilters({ position: '' }) }}
+              onPress={() => { setSearchType('athletes'); setShowFilters(false); setFilters({ position: '' }); setSelectedAthlete(null); void loadInitialData() }}
             >
               <Text style={[
                 styles.typeButtonText,
@@ -174,7 +175,7 @@ export default function ScoutingScreen() {
                 styles.typeButton,
                 searchType === 'trainers' && styles.typeButtonActive
               ]}
-              onPress={() => { setSearchType('trainers'); setShowFilters(false) }}
+              onPress={() => { setSearchType('trainers'); setShowFilters(false); setSelectedAthlete(null) }}
             >
               <Text style={[
                 styles.typeButtonText,
@@ -189,11 +190,11 @@ export default function ScoutingScreen() {
         <View style={styles.searchSection}>
           <TextInput
             style={styles.searchInput}
-            placeholder={searchType === 'athletes' ? 'Cerca nel ranking atleti...' : 'Cerca per bio o specializzazione...'}
+            placeholder={searchType === 'athletes' ? 'Cerca tra i profili atleta pubblici...' : 'Cerca per bio o specializzazione...'}
             placeholderTextColor="#6B7280"
             value={searchQuery}
             onChangeText={setSearchQuery}
-            accessibilityLabel={searchType === 'athletes' ? 'Cerca nel ranking atleti' : 'Cerca trainer per bio o specializzazione'}
+            accessibilityLabel={searchType === 'athletes' ? 'Cerca tra i profili atleta pubblici' : 'Cerca trainer per bio o specializzazione'}
           />
           
           <View style={styles.searchActions}>
@@ -231,7 +232,17 @@ export default function ScoutingScreen() {
           <Text style={styles.resultsTitle} accessibilityRole="header">
             Risultati ({results.length})
           </Text>
-          {searchType === 'athletes' ? <Text style={styles.filterLabel}>La ricerca atleti filtra il ranking globale disponibile; non è ancora una ricerca completa nell’archivio dei giocatori.</Text> : null}
+          {searchType === 'athletes' ? <Text style={styles.filterLabel}>Sono mostrati solo gli atleti che hanno scelto di rendere pubblico il proprio profilo.</Text> : null}
+          {profileLoading ? <ActivityIndicator size="small" color="#F97316" /> : null}
+          {selectedAthlete ? (
+            <View style={styles.publicProfileCard} accessibilityRole="summary">
+              <Text style={styles.publicProfileTitle}>{selectedAthlete.displayName || 'Profilo atleta'}</Text>
+              {!!selectedAthlete.bio?.trim() && <Text style={styles.athleteDetails}>{selectedAthlete.bio.trim()}</Text>}
+              <Text style={styles.athleteDetails}>{[selectedAthlete.position, selectedAthlete.level].filter(Boolean).join(' • ')}</Text>
+              <Text style={styles.publicProfileNote}>Questa scheda contiene esclusivamente informazioni rese pubbliche dall’atleta.</Text>
+              <TouchableOpacity onPress={() => setSelectedAthlete(null)} accessibilityRole="button" accessibilityLabel="Chiudi profilo pubblico"><Text style={styles.profileButtonText}>Chiudi scheda</Text></TouchableOpacity>
+            </View>
+          ) : null}
           
           {loadError && !loading ? <View style={styles.emptyState} accessibilityRole="alert"><Text style={styles.emptyText}>Caricamento o ricerca non riusciti.</Text><TouchableOpacity onPress={() => { void (searchQuery.trim() || hasActiveFilters() ? handleSearch() : loadInitialData()) }} accessibilityRole="button" accessibilityLabel="Riprova a caricare i risultati"><Text style={styles.actionButtonText}>Riprova</Text></TouchableOpacity></View> : null}
           {loading ? (
@@ -386,6 +397,11 @@ const styles = StyleSheet.create({
   resultsList: {
     gap: 12,
   },
+  publicProfileCard: { backgroundColor: '#121826', borderColor: '#F97316', borderWidth: 1, padding: 16, borderRadius: 12, marginBottom: 16, gap: 8 },
+  publicProfileTitle: { color: 'white', fontSize: 18, fontWeight: '700' },
+  publicProfileNote: { color: '#9CA3AF', fontSize: 12 },
+  profileButton: { marginTop: 10, paddingVertical: 10, alignItems: 'flex-start' },
+  profileButtonText: { color: '#FF8C00', fontWeight: '700' },
   athleteCard: {
     backgroundColor: '#1F2937',
     padding: 16,
