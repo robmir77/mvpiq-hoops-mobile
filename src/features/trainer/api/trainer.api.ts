@@ -45,7 +45,6 @@ export const getTrainerPrograms = async (trainerId: string): Promise<TrainingPro
     return response.data
   } catch (error: any) {
     console.error('Error fetching trainer programs:', error)
-    if (error?.response?.status === 404) return []
     throw new Error(error?.response?.data?.message || 'Errore caricamento programmi')
   }
 }
@@ -56,6 +55,19 @@ export const createTrainingProgram = async (program: Partial<TrainingProgram>): 
     return response.data
   } catch (error) {
     console.error('Error creating training program:', error)
+    throw error
+  }
+}
+
+export const updateTrainingProgram = async (
+  programId: string,
+  updates: Partial<TrainingProgram>
+): Promise<TrainingProgram> => {
+  try {
+    const response = await apiClient.put(`/training/programs/${programId}`, updates)
+    return response.data
+  } catch (error) {
+    console.error('Error updating training program:', error)
     throw error
   }
 }
