@@ -20,16 +20,23 @@ export default function TrainingSessionsCalendar({ assignments, mode }: Props) {
   const query = useQuery({
     queryKey: ['training-sessions-calendar', mode, assignments.map(item => item.id).sort().join('|')],
     queryFn: async () => {
-      const results = await Promise.all(assignments.map(async assignment => ({
+      // Keep the calendar useful when one assignment is temporarily unavailable.
+      // Successful assignments remain visible and failures are surfaced explicitly below.
+      const results = await Promise.allSettled(assignments.map(async assignment => ({
         assignment,
         sessions: await getTrainingAssignmentSessions(assignment.id),
       })))
-      return results.flatMap(result => result.sessions.map(session => ({ session, assignment: result.assignment })))
+      const fulfilled = results.filter((result): result is PromiseFulfilledResult<{ assignment: TrainingProgramAssignment; sessions: TrainingAssignmentSession[] }> => result.status === 'fulfilled')
+      return {
+        entries: fulfilled.flatMap(result => result.value.sessions.map(session => ({ session, assignment: result.value.assignment }))),
+        failedCount: results.length - fulfilled.length,
+      }
     },
     enabled: assignments.length > 0,
     staleTime: 20_000,
   })
-  const entries = query.data || []
+  const entries = query.data?.entries || []
+  const failedCount = query.data?.failedCount || 0
   // A cancelled assignment must not leave orphaned sessions visible in the shared calendar.
   // Ignore malformed timestamps as well, so one bad record cannot break the whole month grid.
   const visibleEntries = entries.filter(entry =>
@@ -111,8 +118,10 @@ export default function TrainingSessionsCalendar({ assignments, mode }: Props) {
     </View>
     {assignments.length === 0 ? <Text style={styles.empty}>{mode === 'trainer' ? 'Non hai ancora programmi assegnati da pianificare.' : 'Non hai ancora sessioni assegnate.'}</Text> :
       query.isLoading ? <ActivityIndicator color={colors.primary} style={{margin:12}}/> :
-      query.isError ? <Text style={styles.empty}>Calendario non disponibile. Riprova aggiornando la schermata.</Text> :
-      selectedEntries.length===0 ? <Text style={styles.empty}>Nessuna sessione programmata per questo giorno.</Text> :
+      query.isError ? <TouchableOpacity onPress={() => void query.refetch()}><Text style={styles.empty}>Calendario non disponibile · Tocca per riprovare</Text></TouchableOpacity> :
+      <>
+      {failedCount > 0 && <TouchableOpacity onPress={() => void query.refetch()}><Text style={styles.partialWarning}>Alcuni programmi non sono disponibili ({failedCount}). Mostro le sessioni caricate · Tocca per aggiornare.</Text></TouchableOpacity>}
+      {selectedEntries.length===0 ? <Text style={styles.empty}>Nessuna sessione programmata per questo giorno.</Text> :
       selectedEntries.map(({session,assignment})=><View key={session.id} style={styles.event}>
         <View style={styles.time}><Text style={styles.timeText}>{new Date(session.scheduledAt).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</Text></View>
         <View style={{flex:1}}>
@@ -121,6 +130,8 @@ export default function TrainingSessionsCalendar({ assignments, mode }: Props) {
           <Text style={styles.eventMeta}>{mode==='trainer' ? assignment.athleteDisplayName || 'Atleta' : assignment.trainerDisplayName || 'Trainer'} · {statusLabel(session)}</Text>
         </View>
       </View>)
+      }
+      </>
     }
   </View>
 }
@@ -158,5 +169,6 @@ const styles=StyleSheet.create({
  timeText:{color:colors.primary,fontSize:12,fontWeight:'900'},
  eventTitle:{color:colors.textPrimary,fontSize:12,fontWeight:'800'},
  eventMeta:{color:colors.textMuted,fontSize:10,marginTop:3},
+ partialWarning:{color:colors.warning,fontSize:11,paddingVertical:8},
  empty:{color:colors.textMuted,fontSize:11,paddingVertical:12}
 })
