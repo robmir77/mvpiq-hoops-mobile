@@ -44,7 +44,7 @@ export default function EventDetailScreen({ route, navigation }: any) {
     const userId = auth?.user?.id ?? ''
     const isGuest = auth?.activeRole === UserRole.GUEST
 
-    const { data: event, isLoading, isError } = useEvent(eventId, userId)
+    const { data: event, isLoading, isError, refetch } = useEvent(eventId, userId)
     const joinMutation = useJoinEvent(userId)
     const leaveMutation = useLeaveEvent(userId)
     const deleteMutation = useDeleteEvent(userId)
@@ -68,8 +68,11 @@ export default function EventDetailScreen({ route, navigation }: any) {
 
     if (isError || !event) {
         return (
-            <View style={[globalStyles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-                <Text style={{ color: '#ef4444', fontSize: 16 }}>Evento non trovato.</Text>
+            <View style={[globalStyles.container, { justifyContent: 'center', alignItems: 'center', padding: 24 }]} accessibilityRole="alert">
+                <Text style={{ color: colors.textPrimary, fontSize: 16, textAlign: 'center', marginBottom: 14 }}>Non è stato possibile caricare l’evento.</Text>
+                <TouchableOpacity onPress={() => { void refetch() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare il dettaglio evento">
+                    <Text style={{ color: colors.primary, fontWeight: '700' }}>Riprova</Text>
+                </TouchableOpacity>
             </View>
         )
     }
@@ -195,7 +198,7 @@ export default function EventDetailScreen({ route, navigation }: any) {
                 </View>
 
                 {/* Titolo */}
-                <Text style={styles.title}>{event.title}</Text>
+                <Text style={styles.title} accessibilityRole="header">{event.title}</Text>
 
                 {/* Data/ora */}
                 <View style={styles.infoBox}>
@@ -254,6 +257,8 @@ export default function EventDetailScreen({ route, navigation }: any) {
                                 onPress={handleJoin}
                                 disabled={joinMutation.isPending}
                                 activeOpacity={0.8}
+                                accessibilityRole="button"
+                                accessibilityLabel={event.status === 'FULL' ? 'Entra nella lista d’attesa' : 'Partecipa all’evento'}
                             >
                                 <Text style={styles.joinButtonText}>
                                     {joinMutation.isPending ? 'Iscrizione...' : event.status === 'FULL' ? '⏳ Accodati' : '✅ Partecipo'}
@@ -266,6 +271,8 @@ export default function EventDetailScreen({ route, navigation }: any) {
                                 onPress={handleLeave}
                                 disabled={leaveMutation.isPending}
                                 activeOpacity={0.8}
+                                accessibilityRole="button"
+                                accessibilityLabel="Abbandona evento"
                             >
                                 <Text style={styles.leaveButtonText}>
                                     {leaveMutation.isPending ? '...' : 'Abbandona'}
@@ -289,6 +296,9 @@ export default function EventDetailScreen({ route, navigation }: any) {
                                     ]}
                                     onPress={() => handleRsvp(s)}
                                     disabled={rsvpLoading}
+                                    accessibilityRole="radio"
+                                    accessibilityLabel={RSVP_LABELS[s]}
+                                    accessibilityState={{ selected: myParticipation.rsvpStatus === s }}
                                 >
                                     <Text style={[
                                         styles.rsvpButtonText,
@@ -309,6 +319,8 @@ export default function EventDetailScreen({ route, navigation }: any) {
                             style={styles.editButton}
                             onPress={() => navigation.navigate('EventCreate', { eventId: event.id })}
                             activeOpacity={0.8}
+                            accessibilityRole="button"
+                            accessibilityLabel="Modifica evento"
                         >
                             <Text style={styles.editButtonText}>✏️ Modifica</Text>
                         </TouchableOpacity>
@@ -317,6 +329,8 @@ export default function EventDetailScreen({ route, navigation }: any) {
                             onPress={handleDelete}
                             disabled={deleteMutation.isPending}
                             activeOpacity={0.8}
+                            accessibilityRole="button"
+                            accessibilityLabel="Elimina evento"
                         >
                             <Text style={styles.deleteButtonText}>
                                 {deleteMutation.isPending ? '...' : '🗑 Elimina'}
@@ -360,13 +374,13 @@ export default function EventDetailScreen({ route, navigation }: any) {
                             onChangeText={setInviteQuery}
                             autoCapitalize="none"
                         />
-                        <TouchableOpacity style={styles.inviteSearchButton} onPress={handleSearchInvitees} disabled={inviteLoading}>
+                        <TouchableOpacity style={styles.inviteSearchButton} onPress={handleSearchInvitees} disabled={inviteLoading} accessibilityRole="button" accessibilityLabel="Cerca amici da invitare">
                             <Text style={styles.inviteSearchText}>{inviteLoading ? 'Ricerca...' : 'Cerca amici'}</Text>
                         </TouchableOpacity>
                         {inviteResults.map(user => (
                             <View key={user.id} style={styles.inviteResultRow}>
                                 <Text style={styles.participantName}>{user.displayName || user.username}</Text>
-                                <TouchableOpacity style={styles.inviteButton} onPress={() => handleInvite(user.id)} disabled={inviteSendingId === user.id}>
+                                <TouchableOpacity style={styles.inviteButton} onPress={() => handleInvite(user.id)} disabled={inviteSendingId === user.id} accessibilityRole="button" accessibilityLabel={`Invita ${user.displayName || user.username}`}>
                                     <Text style={styles.inviteButtonText}>{inviteSendingId === user.id ? 'Invio...' : 'Invita'}</Text>
                                 </TouchableOpacity>
                             </View>
