@@ -47,7 +47,7 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
             home: savedStats.home?.[key] == null ? '' : String(savedStats.home[key]),
             away: savedStats.away?.[key] == null ? '' : String(savedStats.away[key]),
         }])))
-    }, [report?.id, report?.status, report?.homeScore, report?.awayScore])
+    }, [report?.id, report?.status, report?.homeScore, report?.awayScore, report?.periodScores, report?.statistics, report?.notes])
     useEffect(() => {
         if (!report) return
         setOfficialUrl(report.officialReportFileName ? '' : report.officialReportUrl || '')
