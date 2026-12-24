@@ -201,7 +201,7 @@ export default function FriendsScreen() {
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <Text style={styles.title}>La tua rete MVPiQ</Text>
+                <Text accessibilityRole="header" style={styles.title}>La tua rete MVPiQ</Text>
                 <Text style={styles.subtitle}>Trova compagni, crea amicizie e organizza la prossima partita.</Text>
             </View>
             <View style={styles.tabs}>
@@ -211,7 +211,7 @@ export default function FriendsScreen() {
                     ['discover', 'Scopri'],
                     ['blocked', 'Bloccati'],
                 ] as [FriendsTab, string][]).map(([key, label]) => (
-                    <TouchableOpacity key={key} style={[styles.tab, tab === key && styles.tabActive]} onPress={() => setTab(key)}>
+                    <TouchableOpacity key={key} style={[styles.tab, tab === key && styles.tabActive]} onPress={() => setTab(key)} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === key }}>
                         <Text style={[styles.tabText, tab === key && styles.tabTextActive]}>{label}</Text>
                     </TouchableOpacity>
                 ))}
@@ -231,12 +231,12 @@ export default function FriendsScreen() {
             )}
             <ScrollView
                 contentContainerStyle={styles.list}
-                refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refreshAll} tintColor={colors.primary} />}
+                refreshControl={<RefreshControl refreshing={friends.isFetching || incoming.isFetching || outgoing.isFetching || suggestions.isFetching || blocked.isFetching} onRefresh={refreshAll} tintColor={colors.primary} />}
             >
                 {isLoading ? (
                     <View style={styles.center}><ActivityIndicator color={colors.primary} size="large" /><Text style={styles.helper}>Caricamento...</Text></View>
                 ) : hasError ? (
-                    <View style={styles.center}><Text style={styles.error}>Non riesco a caricare questa sezione. Trascina verso il basso per riprovare.</Text></View>
+                    <View style={styles.center}><Text style={styles.error}>Non riesco a caricare questa sezione.</Text><ActionButton label="Riprova" secondary onPress={() => void refreshAll()} /></View>
                 ) : tab === 'friends' ? (
                     friends.data?.length ? friends.data.map(renderFriend) : <EmptyState text={emptyText} />
                 ) : tab === 'requests' ? (
