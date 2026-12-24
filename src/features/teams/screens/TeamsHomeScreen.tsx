@@ -1,5 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react'
 import * as ImagePicker from 'expo-image-picker'
+import DateTimePicker from '@react-native-community/datetimepicker'
+import { Picker } from '@react-native-picker/picker'
 import {
     ActivityIndicator,
     Image,
@@ -86,6 +88,10 @@ export default function TeamsHomeScreen() {
     const [teamMemberRole, setTeamMemberRole] = useState<TeamMembershipRole>('PLAYER')
     const [matchOpponent, setMatchOpponent] = useState('')
     const [matchDateTime, setMatchDateTime] = useState('')
+    const [matchDateValue, setMatchDateValue] = useState(() => new Date())
+    const [matchHour, setMatchHour] = useState(String(new Date().getHours()))
+    const [matchMinute, setMatchMinute] = useState(String(new Date().getMinutes()))
+    const [showMatchDatePicker, setShowMatchDatePicker] = useState(false)
     const [matchVenue, setMatchVenue] = useState('')
     const [matchCompetition, setMatchCompetition] = useState('')
     const [matchHomeAway, setMatchHomeAway] = useState<'HOME' | 'AWAY' | 'NEUTRAL'>('HOME')
@@ -193,6 +199,7 @@ export default function TeamsHomeScreen() {
         setJerseyNumber('')
         setMatchOpponent('')
         setMatchDateTime('')
+        setShowMatchDatePicker(false)
         setMatchVenue('')
         setMatchCompetition('')
         setMatchHomeAway('HOME')
@@ -522,24 +529,19 @@ export default function TeamsHomeScreen() {
     }
 
     const submitTeamMatch = () => {
-        if (!selectedTeamId || !matchOpponent.trim() || !matchDateTime.trim()) {
-            showInfo('Dati mancanti', 'Inserisci avversario e data/ora della partita.')
+        if (!selectedTeamId || !matchOpponent.trim()) {
+            showInfo('Dati mancanti', 'Inserisci il nome della squadra avversaria.')
             return
         }
-        const dateTimeParts = matchDateTime.trim().split(' ').filter(Boolean)
-        const dateParts = dateTimeParts[0]?.split('/').map(Number) ?? []
-        const timeParts = dateTimeParts[1]?.split(':').map(Number) ?? []
-        if (dateTimeParts.length !== 2 || dateParts.length !== 3 || timeParts.length !== 2 ||
-            [...dateParts, ...timeParts].some(value => !Number.isInteger(value))) {
-            showInfo('Data non valida', 'Usa il formato GG/MM/AAAA HH:MM, ad esempio 18/01/2027 18:30.')
-            return
-        }
-        const [day, month, year] = dateParts
-        const [hour, minute] = timeParts
-        const localDate = new Date(year, month - 1, day, hour, minute)
-        if (localDate.getFullYear() !== year || localDate.getMonth() !== month - 1 ||
-            localDate.getDate() !== day || localDate.getHours() !== hour || localDate.getMinutes() !== minute) {
-            showInfo('Data non valida', 'Controlla giorno, mese e orario inseriti.')
+        const localDate = new Date(
+            matchDateValue.getFullYear(),
+            matchDateValue.getMonth(),
+            matchDateValue.getDate(),
+            Number(matchHour),
+            Number(matchMinute),
+        )
+        if (Number.isNaN(localDate.getTime())) {
+            showInfo('Data non valida', 'Seleziona una data e un orario validi.')
             return
         }
         const payload = {
@@ -556,12 +558,26 @@ export default function TeamsHomeScreen() {
         }
     }
 
+    const openNewMatch = () => {
+        const now = new Date()
+        setEditingMatch(null)
+        setMatchDateValue(now)
+        setMatchHour(String(now.getHours()))
+        setMatchMinute(String(Math.ceil(now.getMinutes() / 5) * 5 % 60))
+        setMatchOpponent('')
+        setMatchVenue('')
+        setMatchCompetition('')
+        setMatchHomeAway('HOME')
+        setModal('match')
+    }
+
     const startEditingMatch = (match: TeamMatch) => {
         const date = new Date(match.startsAt)
-        const pad = (value: number) => String(value).padStart(2, '0')
         setEditingMatch(match)
         setMatchOpponent(match.opponentName)
-        setMatchDateTime(`${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`)
+        setMatchDateValue(date)
+        setMatchHour(String(date.getHours()))
+        setMatchMinute(String(date.getMinutes()))
         setMatchVenue(match.venueName ?? '')
         setMatchCompetition(match.competitionName ?? '')
         setMatchHomeAway(match.homeAway)
@@ -625,9 +641,42 @@ export default function TeamsHomeScreen() {
                                 <>
                                     <Text style={styles.fieldLabel}>Avversario</Text>
                                     <TextInput style={styles.input} placeholder="Nome squadra avversaria" placeholderTextColor={colors.textSecondary} value={matchOpponent} onChangeText={setMatchOpponent} />
-                                    <Text style={styles.fieldLabel}>Data e ora</Text>
-                                    <TextInput style={styles.input} placeholder="GG/MM/AAAA HH:MM" placeholderTextColor={colors.textSecondary} value={matchDateTime} onChangeText={setMatchDateTime} keyboardType="numbers-and-punctuation" />
-                                    <Text style={styles.searchHint}>Orario locale del dispositivo. Esempio: 18/01/2027 18:30.</Text>
+                                    <Text style={styles.fieldLabel}>Data della partita</Text>
+                                    <TouchableOpacity style={styles.datePickerButton} onPress={() => setShowMatchDatePicker(true)} accessibilityRole="button">
+                                        <Text style={styles.datePickerValue}>{matchDateValue.toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}</Text>
+                                        <Text style={styles.datePickerAction}>Seleziona data</Text>
+                                    </TouchableOpacity>
+                                    {showMatchDatePicker ? (
+                                        <DateTimePicker
+                                            value={matchDateValue}
+                                            mode="date"
+                                            display="calendar"
+                                            onChange={(_event, selectedDate) => {
+                                                setShowMatchDatePicker(false)
+                                                if (selectedDate) setMatchDateValue(selectedDate)
+                                            }}
+                                        />
+                                    ) : null}
+                                    <Text style={styles.fieldLabel}>Orario</Text>
+                                    <View style={styles.timePickerRow}>
+                                        <View style={styles.timePickerField}>
+                                            <Text style={styles.timePickerLabel}>Ora</Text>
+                                            <Picker selectedValue={matchHour} onValueChange={value => setMatchHour(String(value))} dropdownIconColor={colors.primary} style={styles.timePicker}>
+                                                {Array.from({ length: 24 }, (_, hour) => (
+                                                    <Picker.Item key={hour} label={String(hour).padStart(2, '0')} value={String(hour)} color={colors.textPrimary} />
+                                                ))}
+                                            </Picker>
+                                        </View>
+                                        <View style={styles.timePickerField}>
+                                            <Text style={styles.timePickerLabel}>Minuti</Text>
+                                            <Picker selectedValue={matchMinute} onValueChange={value => setMatchMinute(String(value))} dropdownIconColor={colors.primary} style={styles.timePicker}>
+                                                {Array.from({ length: 60 }, (_, minute) => (
+                                                    <Picker.Item key={minute} label={String(minute).padStart(2, '0')} value={String(minute)} color={colors.textPrimary} />
+                                                ))}
+                                            </Picker>
+                                        </View>
+                                    </View>
+                                    <Text style={styles.searchHint}>Data e orario sono riferiti al fuso locale del dispositivo.</Text>
                                     <TextInput style={styles.input} placeholder="Impianto / luogo (opzionale)" placeholderTextColor={colors.textSecondary} value={matchVenue} onChangeText={setMatchVenue} />
                                     <TextInput style={styles.input} placeholder="Competizione (opzionale)" placeholderTextColor={colors.textSecondary} value={matchCompetition} onChangeText={setMatchCompetition} />
                                     <Text style={styles.fieldLabel}>Partita</Text>
@@ -888,7 +937,7 @@ export default function TeamsHomeScreen() {
                         <View style={styles.sectionHeader}>
                             <Text style={styles.sectionTitle}>Calendario partite</Text>
                             {canManageSelectedTeam ? (
-                                <TouchableOpacity style={styles.smallButton} onPress={() => setModal('match')}>
+                                <TouchableOpacity style={styles.smallButton} onPress={openNewMatch}>
                                     <Text style={styles.smallButtonText}>+ Partita</Text>
                                 </TouchableOpacity>
                             ) : null}
@@ -1049,6 +1098,13 @@ const styles = StyleSheet.create({
     teamIdentityRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 },
     teamIdentitySwatch: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: colors.cardBorder },
     teamProfileActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+    datePickerButton: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 10, paddingHorizontal: 13, paddingVertical: 13, marginBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    datePickerValue: { color: colors.textPrimary, fontSize: 13, fontWeight: '600', flex: 1, textTransform: 'capitalize' },
+    datePickerAction: { color: colors.primary, fontSize: 11, fontWeight: '700' },
+    timePickerRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
+    timePickerField: { flex: 1, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 10, paddingHorizontal: 8, paddingTop: 7 },
+    timePickerLabel: { color: colors.textSecondary, fontSize: 11, fontWeight: '600', paddingHorizontal: 6 },
+    timePicker: { color: colors.textPrimary, height: 48, width: '100%' },
     calendarMonthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, marginBottom: 4 },
     calendarNavButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.cardBorder },
     calendarNavText: { color: colors.primary, fontSize: 24, lineHeight: 27, fontWeight: '700' },
