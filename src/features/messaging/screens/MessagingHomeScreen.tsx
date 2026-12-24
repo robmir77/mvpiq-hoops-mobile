@@ -3,7 +3,7 @@
 import React, { useContext, useState } from 'react'
 import {
     View, Text, ScrollView, StyleSheet,
-    TouchableOpacity, TextInput, ActivityIndicator, Image,
+    TouchableOpacity, TextInput, ActivityIndicator, Image, RefreshControl,
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -16,7 +16,9 @@ export default function MessagingHomeScreen() {
     const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>()
     const auth = useContext(AuthContext)
     const currentUserId = auth?.user?.id ?? ''
-    const { conversations, loading, selectConversation } = useMessaging()
+    const { conversations, loading, conversationsError, refreshConversations, selectConversation } = useMessaging()
+    const [refreshing, setRefreshing] = useState(false)
+    const onRefresh = async () => { setRefreshing(true); try { await refreshConversations() } finally { setRefreshing(false) } }
     const [searchQuery, setSearchQuery] = useState('')
 
     const filteredConversations = conversations.filter(conv => {
@@ -52,10 +54,12 @@ export default function MessagingHomeScreen() {
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <Text style={styles.title}>Messaggi</Text>
+                <Text style={styles.title} accessibilityRole="header">Messaggi</Text>
                 <TouchableOpacity
                     style={styles.newChatButton}
                     onPress={() => navigation.navigate('NewChat')}
+                    accessibilityRole="button"
+                    accessibilityLabel="Nuova conversazione"
                 >
                     <Text style={styles.newChatButtonText}>+</Text>
                 </TouchableOpacity>
@@ -71,8 +75,9 @@ export default function MessagingHomeScreen() {
                 />
             </View>
 
-            <ScrollView style={styles.conversationsList}>
-                {filteredConversations.map(conversation => {
+            <ScrollView style={styles.conversationsList} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#F97316" />}>
+                {conversationsError && <View style={styles.emptyState} accessibilityRole="alert"><Text style={styles.emptyText}>Impossibile caricare le conversazioni.</Text><TouchableOpacity onPress={() => { void onRefresh() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare le conversazioni"><Text style={styles.startChatButtonText}>Riprova</Text></TouchableOpacity></View>}
+                {!conversationsError && filteredConversations.map(conversation => {
                     // ✅ Fix: usa getOtherParticipant con l'userId corrente
                     const other = getOtherParticipant(conversation, currentUserId)
                     const displayName = conversation.title?.startsWith('Evento:')
@@ -84,6 +89,8 @@ export default function MessagingHomeScreen() {
                         <TouchableOpacity
                             key={conversation.id}
                             style={styles.conversationItem}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Apri conversazione con ${displayName}${(conversation.unreadCount ?? 0) > 0 ? ', messaggi non letti' : ''}`}
                             onPress={async () => {
                                 await selectConversation(conversation)
                                 navigation.navigate('ChatScreen', { conversationId: conversation.id })
@@ -124,7 +131,7 @@ export default function MessagingHomeScreen() {
                     )
                 })}
 
-                {filteredConversations.length === 0 && (
+                {!conversationsError && filteredConversations.length === 0 && (
                     <View style={styles.emptyState}>
                         <Text style={styles.emptyText}>
                             {searchQuery ? 'Nessuna conversazione trovata' : 'Nessuna conversazione'}
