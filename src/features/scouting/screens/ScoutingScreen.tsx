@@ -8,7 +8,7 @@ import {
   TextInput,
   ActivityIndicator,
 } from 'react-native'
-import { searchTrainers, PublicTrainerProfile } from '@/features/trainer/api/trainer.api'
+import { getPublicTrainerProfile, searchTrainers, PublicTrainerProfile } from '@/features/trainer/api/trainer.api'
 import { getScoutPlayerProfile, searchPlayers, ScoutPublicPlayer } from '../api/scouting.api'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 
@@ -18,6 +18,7 @@ export default function ScoutingScreen() {
   const [searchQuery, setSearchQuery] = useState('')
   const [results, setResults] = useState<any[]>([])
   const [selectedAthlete, setSelectedAthlete] = useState<(ScoutPublicPlayer & { publicProfile: boolean }) | null>(null)
+  const [selectedTrainer, setSelectedTrainer] = useState<PublicTrainerProfile | null>(null)
   const [profileLoading, setProfileLoading] = useState(false)
   const [searchType, setSearchType] = useState<'athletes' | 'trainers'>('athletes')
   const { alert, showError } = useCustomAlert()
@@ -33,6 +34,7 @@ export default function ScoutingScreen() {
       const publicPlayers = await searchPlayers({ limit: 30 })
       setResults(publicPlayers)
       setSelectedAthlete(null)
+      setSelectedTrainer(null)
     } catch (error) {
       setLoadError(true)
     } finally {
@@ -47,10 +49,12 @@ export default function ScoutingScreen() {
       if (searchType === 'trainers') {
         const trainerResults = await searchTrainers({ query: searchQuery.trim() || undefined })
         setResults(trainerResults)
+        setSelectedTrainer(null)
       } else {
         const athleteResults = await searchPlayers({ query: searchQuery.trim() || undefined, limit: 50 })
         setResults(athleteResults)
         setSelectedAthlete(null)
+        setSelectedTrainer(null)
       }
     } catch (error) {
       setLoadError(true)
@@ -67,6 +71,18 @@ export default function ScoutingScreen() {
       setSelectedAthlete(profile)
     } catch (error) {
       showError('Profilo non disponibile', 'Il profilo potrebbe non essere più pubblico.')
+    } finally {
+      setProfileLoading(false)
+    }
+  }
+
+  const openTrainerProfile = async (trainerId: string) => {
+    setProfileLoading(true)
+    try {
+      const profile = await getPublicTrainerProfile(trainerId)
+      setSelectedTrainer(profile)
+    } catch (error) {
+      showError('Profilo non disponibile', 'Il trainer potrebbe aver disattivato la visibilità pubblica.')
     } finally {
       setProfileLoading(false)
     }
@@ -111,6 +127,14 @@ export default function ScoutingScreen() {
       
       {!!trainer.bio?.trim() && <Text style={styles.trainerDetails} numberOfLines={3}>{trainer.bio.trim()}</Text>}
       <Text style={styles.trainerDetails}>Sono mostrate solo le informazioni che il trainer ha scelto di rendere pubbliche.</Text>
+      <TouchableOpacity
+        style={styles.profileButton}
+        onPress={() => void openTrainerProfile(trainer.id)}
+        accessibilityRole="button"
+        accessibilityLabel={`Apri il profilo pubblico di ${trainer.displayName || 'trainer'}`}
+      >
+        <Text style={styles.profileButtonText}>Visualizza profilo pubblico</Text>
+      </TouchableOpacity>
     </View>
   )
 
@@ -128,7 +152,7 @@ export default function ScoutingScreen() {
                 styles.typeButton,
                 searchType === 'athletes' && styles.typeButtonActive
               ]}
-              onPress={() => { setSearchType('athletes'); setSelectedAthlete(null); void loadInitialData() }}
+              onPress={() => { setSearchType('athletes'); setSelectedAthlete(null); setSelectedTrainer(null); void loadInitialData() }}
             >
               <Text style={[
                 styles.typeButtonText,
@@ -145,7 +169,7 @@ export default function ScoutingScreen() {
                 styles.typeButton,
                 searchType === 'trainers' && styles.typeButtonActive
               ]}
-              onPress={() => { setSearchType('trainers'); setSelectedAthlete(null); setSearchQuery(''); setLoading(true); setLoadError(false); void searchTrainers().then(setResults).catch(() => setLoadError(true)).finally(() => setLoading(false)) }}
+              onPress={() => { setSearchType('trainers'); setSelectedAthlete(null); setSelectedTrainer(null); setSearchQuery(''); setLoading(true); setLoadError(false); void searchTrainers().then(setResults).catch(() => setLoadError(true)).finally(() => setLoading(false)) }}
             >
               <Text style={[
                 styles.typeButtonText,
@@ -182,6 +206,15 @@ export default function ScoutingScreen() {
           </Text>
           {searchType === 'athletes' ? <Text style={styles.filterLabel}>Sono mostrati solo gli atleti che hanno scelto di rendere pubblico il proprio profilo.</Text> : null}
           {profileLoading ? <ActivityIndicator size="small" color="#F97316" /> : null}
+          {selectedTrainer ? (
+            <View style={styles.publicProfileCard} accessibilityRole="summary">
+              <Text style={styles.publicProfileTitle}>{selectedTrainer.displayName || 'Profilo Trainer'}</Text>
+              {!!selectedTrainer.bio?.trim() && <Text style={styles.athleteDetails}>{selectedTrainer.bio.trim()}</Text>}
+              {selectedTrainer.isVerified ? <Text style={styles.verifiedText}>✓ Profilo verificato</Text> : null}
+              <Text style={styles.publicProfileNote}>Scheda limitata ai dati pubblicati dal trainer.</Text>
+              <TouchableOpacity onPress={() => setSelectedTrainer(null)} accessibilityRole="button" accessibilityLabel="Chiudi profilo trainer"><Text style={styles.profileButtonText}>Chiudi scheda</Text></TouchableOpacity>
+            </View>
+          ) : null}
           {selectedAthlete ? (
             <View style={styles.publicProfileCard} accessibilityRole="summary">
               <Text style={styles.publicProfileTitle}>{selectedAthlete.displayName || 'Profilo atleta'}</Text>
