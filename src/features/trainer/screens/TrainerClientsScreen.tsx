@@ -29,6 +29,7 @@ export default function TrainerClientsScreen() {
     const [loading, setLoading] = useState(true)
     const [refreshing, setRefreshing] = useState(false)
     const [clients, setClients] = useState<any[]>([])
+    const [loadError, setLoadError] = useState(false)
 
     // Detail Modal State
     const [selectedPlayer, setSelectedPlayer] = useState<any>(null)
@@ -48,11 +49,12 @@ export default function TrainerClientsScreen() {
         if (!user?.id) return
         try {
             setLoading(true)
+            setLoadError(false)
             const data = await getTrainerPlayersProgress(user.id)
             setClients(data || [])
         } catch (error: any) {
             console.error('Errore caricamento atleti seguiti:', error)
-            setClients([])
+            setLoadError(true)
         } finally {
             setLoading(false)
             setRefreshing(false)
@@ -185,10 +187,11 @@ export default function TrainerClientsScreen() {
                     ListEmptyComponent={
                         <View style={styles.emptyContainer}>
                             <Users size={48} color="#4B5563" />
-                            <Text style={styles.emptyTitle}>Nessun atleta seguito</Text>
+                            <Text style={styles.emptyTitle}>{loadError ? 'Atleti non disponibili' : 'Nessun atleta seguito'}</Text>
                             <Text style={styles.emptySubtitle}>
-                                Cerca atleti nella sezione Scouting e inizia a seguirli per valutarne i progressi.
+                                {loadError ? 'Non è stato possibile recuperare gli atleti. Controlla la connessione e riprova.' : 'Cerca atleti nella sezione Scouting e inizia a seguirli per valutarne i progressi.'}
                             </Text>
+                            {loadError ? <TouchableOpacity onPress={() => void loadClients()} disabled={loading}><Text style={styles.emptyTitle}>{loading ? 'Caricamento…' : 'Riprova'}</Text></TouchableOpacity> : null}
                         </View>
                     }
                 />
