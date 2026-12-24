@@ -163,6 +163,9 @@ export default function NotificationsScreen() {
                 return colors.error
             case NotificationType.SYSTEM_ANNOUNCEMENT:
                 return colors.textMuted
+            case NotificationType.TEAM_MATCH_REPORT:
+            case NotificationType.TEAM_MATCH_CALLUP:
+                return colors.info
             default:
                 return '#757575'
         }
