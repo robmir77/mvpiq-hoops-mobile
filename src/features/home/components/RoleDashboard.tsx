@@ -173,8 +173,8 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, un
                     </View>
                 )}
             </View>
-            {role === UserRole.TRAINER && (
-                <RoleScheduleWidget role={role} matches={upcomingMatches} loading={matchesLoading} error={matchesError} onNavigate={onNavigate} />
+            {role === UserRole.TRAINER && sections.some(section => section.id === 'organizations_teams') && (
+                <RoleScheduleWidget role={role} matches={upcomingMatches} loading={matchesLoading} error={matchesError} onNavigate={() => onNavigate('organizations_teams')} />
             )}
         </View>
     )

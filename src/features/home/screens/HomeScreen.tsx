@@ -180,7 +180,7 @@ export default function HomeScreen() {
             {isPlayer ? (
                 <>
                     <RoleQuickActions role={UserRole.PLAYER} sections={accessibleSections} unreadCount={unreadCount} onNavigate={(route) => navigation.navigate(route as never)} />
-                    <RoleScheduleWidget role={UserRole.PLAYER} matches={upcomingMatches} loading={matchesLoading} error={matchesError} onNavigate={() => navigation.navigate('organizations_teams' as never)} />
+                    {hasTeamCalendar && <RoleScheduleWidget role={UserRole.PLAYER} matches={upcomingMatches} loading={matchesLoading} error={matchesError} onNavigate={() => navigation.navigate('organizations_teams' as never)} />}
                     <View style={styles.hero}>
                         <View style={styles.heroTop}>
                             <View style={{ flex: 1 }}>
