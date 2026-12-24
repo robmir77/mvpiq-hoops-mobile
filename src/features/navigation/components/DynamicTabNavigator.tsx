@@ -129,6 +129,43 @@ const LucideIcon: React.FC<LucideIconProps> = ({ name, size = 22, color = '#888'
 }
 
 // ─── Tab "Altro" ──────────────────────────────────────────────
+// Raggruppamento del menu secondario: le sezioni non elencate restano
+// comunque disponibili nel gruppo finale, sempre dopo il filtro permessi.
+const MORE_GROUPS: Record<string, Array<{ title: string; ids: string[] }>> = {
+    PLAYER: [
+        { title: 'Allenamento', ids: ['player_training', 'player_workouts', 'manual_workout'] },
+        { title: 'Squadra e competizioni', ids: ['organizations_teams', 'player_events'] },
+        { title: 'Progressi personali', ids: ['player_stats', 'player_journal', 'player_cv'] },
+        { title: 'Community', ids: ['player_media', 'player_friends', 'messages'] },
+        { title: 'Account', ids: ['notifications', 'profile', 'settings'] },
+    ],
+    TRAINER: [
+        { title: 'Gestione squadra', ids: ['organizations_teams', 'trainer_clients'] },
+        { title: 'Programmazione', ids: ['trainer_programs', 'trainer_exercises', 'trainer_ai'] },
+        { title: 'Comunicazioni', ids: ['notifications', 'messages'] },
+        { title: 'Account', ids: ['profile', 'settings'] },
+    ],
+    SCOUT: [
+        { title: 'Scouting', ids: ['scout_search', 'scout_rankings', 'ranking'] },
+        { title: 'Comunicazioni', ids: ['notifications', 'messages'] },
+        { title: 'Account', ids: ['profile', 'settings'] },
+    ],
+    CREATOR: [
+        { title: 'Contenuti', ids: ['creator_content'] },
+        { title: 'Comunicazioni', ids: ['notifications', 'messages'] },
+        { title: 'Account', ids: ['profile', 'settings'] },
+    ],
+    ADMIN: [
+        { title: 'Amministrazione', ids: ['admin_users', 'admin_subscriptions', 'admin_checklist', 'admin_gamification'] },
+        { title: 'Controllo piattaforma', ids: ['admin_notifications', 'notifications', 'messages'] },
+        { title: 'Account', ids: ['profile', 'settings'] },
+    ],
+    GUEST: [
+        { title: 'Community', ids: ['player_events', 'player_media'] },
+        { title: 'Account', ids: ['profile', 'settings'] },
+    ],
+}
+
 interface MoreTabProps {
     sections: NavigationSection[]
     previousTab: string
