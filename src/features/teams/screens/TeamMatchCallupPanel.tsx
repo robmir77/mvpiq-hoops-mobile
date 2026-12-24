@@ -144,7 +144,7 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
                 const expanded = expandedMatchId === match.id
                 return (
                     <View key={match.id} style={styles.matchBlock}>
-                        <TouchableOpacity style={styles.matchHeader} onPress={() => setExpandedMatchId(expanded ? null : match.id)}>
+                        <TouchableOpacity style={styles.matchHeader} onPress={() => setExpandedMatchId(expanded ? null : match.id)} accessibilityRole="button" accessibilityLabel="Convocazione della partita" accessibilityHint={expanded ? "Chiude i dettagli della convocazione." : "Apre i dettagli della convocazione."} accessibilityState={{ expanded }}>
                             <View style={{ flex: 1 }}>
                                 <Text style={styles.matchTitle}>{match.opponentName}</Text>
                                 <Text style={styles.meta}>{new Date(match.startsAt).toLocaleDateString('it-IT')} · {new Date(match.startsAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</Text>
@@ -171,7 +171,7 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
                                             const role = selected[member.id]
                                             return (
                                                 <View key={member.id} style={styles.playerRow}>
-                                                    <TouchableOpacity style={styles.playerSelect} onPress={() => togglePlayer(member)}>
+                                                    <TouchableOpacity style={styles.playerSelect} onPress={() => togglePlayer(member)} accessibilityRole="checkbox" accessibilityLabel={(member.displayName || member.username || "Giocatore") + (member.jerseyNumber != null ? ", numero " + member.jerseyNumber : "")} accessibilityState={{ checked: !!role }}>
                                                         <View style={[styles.check, !!role && styles.checked]}><Text style={styles.checkText}>{role ? '✓' : ''}</Text></View>
                                                         <View style={{ flex: 1 }}>
                                                             <Text style={styles.playerName}>{member.displayName || member.username || 'Giocatore'}{member.jerseyNumber != null ? ' · #' + member.jerseyNumber : ''}</Text>
@@ -180,7 +180,7 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
                                                     {role ? (
                                                         <View style={styles.roleRow}>
                                                             {(['STARTER', 'SUBSTITUTE', 'UNASSIGNED'] as CallupLineupRole[]).map(value => (
-                                                                <TouchableOpacity key={value} style={[styles.roleChip, role === value && styles.roleChipActive]} onPress={() => changeLineupRole(member.id, value)}>
+                                                                <TouchableOpacity key={value} style={[styles.roleChip, role === value && styles.roleChipActive]} onPress={() => changeLineupRole(member.id, value)} accessibilityRole="radio" accessibilityLabel={value === "STARTER" ? "Titolare" : value === "SUBSTITUTE" ? "Riserva" : "Senza ruolo"} accessibilityState={{ selected: role === value }}>
                                                                     <Text style={[styles.roleText, role === value && styles.roleTextActive]}>{value === 'STARTER' ? 'Titolare' : value === 'SUBSTITUTE' ? 'Riserva' : '—'}</Text>
                                                                 </TouchableOpacity>
                                                             ))}
@@ -227,10 +227,10 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
                                             <>
                                                 <Text style={styles.label}>La tua risposta</Text>
                                                 <View style={styles.actions}>
-                                                    <TouchableOpacity style={[styles.secondary, currentPlayer.responseStatus === 'AVAILABLE' && styles.selectedAction]} onPress={() => responseMutation.mutate('AVAILABLE')} disabled={busy}>
+                                                    <TouchableOpacity style={[styles.secondary, currentPlayer.responseStatus === 'AVAILABLE' && styles.selectedAction]} onPress={() => responseMutation.mutate('AVAILABLE')} disabled={busy} accessibilityRole="radio" accessibilityLabel="Ci sono" accessibilityState={{ selected: currentPlayer.responseStatus === 'AVAILABLE' }}>
                                                         <Text style={styles.secondaryText}>Ci sono</Text>
                                                     </TouchableOpacity>
-                                                    <TouchableOpacity style={[styles.secondary, currentPlayer.responseStatus === 'UNAVAILABLE' && styles.selectedAction]} onPress={() => responseMutation.mutate('UNAVAILABLE')} disabled={busy}>
+                                                    <TouchableOpacity style={[styles.secondary, currentPlayer.responseStatus === 'UNAVAILABLE' && styles.selectedAction]} onPress={() => responseMutation.mutate('UNAVAILABLE')} disabled={busy} accessibilityRole="radio" accessibilityLabel="Non ci sono" accessibilityState={{ selected: currentPlayer.responseStatus === 'UNAVAILABLE' }}>
                                                         <Text style={styles.secondaryText}>Non ci sono</Text>
                                                     </TouchableOpacity>
                                                 </View>
