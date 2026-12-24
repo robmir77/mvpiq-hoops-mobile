@@ -97,6 +97,18 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
             showError('Selezione non riuscita', 'Non è stato possibile aprire i documenti del dispositivo.')
         }
     }
+    const openOfficialReport = async () => {
+        try {
+            const latest = await getTeamMatchReport(teamId, expanded as string)
+            if (!latest.officialReportUrl) {
+                showError('Referto non disponibile', 'Non è presente un allegato o un link ufficiale.')
+                return
+            }
+            await Linking.openURL(latest.officialReportUrl)
+        } catch {
+            showError('Apertura non riuscita', 'Non è stato possibile recuperare o aprire il referto.')
+        }
+    }
     const busy = save.isPending || submit.isPending || confirm.isPending || attachment.isPending
     const editable = canManage && (!report || report.status==='NOT_CREATED' || report.status==='DRAFT')
     return <View style={styles.card}>
@@ -141,6 +153,7 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
                             <Text style={styles.buttonText}>{attachment.isPending ? 'Caricamento allegato…' : report.officialReportFileName ? 'Sostituisci allegato PDF/immagine' : 'Allega referto PDF/immagine'}</Text>
                         </TouchableOpacity>
                         {!!report.officialReportFileName ? <Text style={styles.hint}>Allegato: {report.officialReportFileName} · {report.officialReportMimeType || 'documento'}{report.officialReportSizeBytes ? ' · ' + (report.officialReportSizeBytes / 1024 / 1024).toFixed(2) + ' MB' : ''}</Text> : null}
+                        {!!report.officialReportUrl ? <TouchableOpacity style={styles.secondary} onPress={openOfficialReport}><Text style={styles.buttonText}>Apri referto allegato</Text></TouchableOpacity> : null}
                         <TextInput style={styles.input} value={officialUrl} onChangeText={setOfficialUrl} autoCapitalize="none" placeholder="Link esterno (facoltativo)" placeholderTextColor={colors.textMuted}/>
                         <TouchableOpacity style={styles.secondary} disabled={busy} onPress={()=>save.mutate()}><Text style={styles.buttonText}>Salva bozza</Text></TouchableOpacity>
                         {report.status==='DRAFT' ? <TouchableOpacity style={styles.primary} disabled={busy} onPress={()=>showWarning('Inviare il referto?','Dopo l’invio non sarà più modificabile.',()=>submit.mutate())}><Text style={styles.buttonText}>Invia per conferma</Text></TouchableOpacity> : null}
@@ -160,10 +173,9 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
                             {report.history.map((event,i)=><Text key={i} style={styles.hint}>{event.eventType==='CREATED'?'Creato':event.eventType==='UPDATED'?'Modificato':event.eventType==='SUBMITTED'?'Inviato':'Confermato'} · {event.actorName || 'Responsabile'} · {new Date(event.createdAt).toLocaleString('it-IT')}</Text>)}
                         </View> : null}
                         {!!report.notes && <Text style={styles.hint}>{report.notes}</Text>}
-                        {!!report.officialReportFileName && <TouchableOpacity style={styles.secondary} onPress={() => report.officialReportUrl ? Linking.openURL(report.officialReportUrl) : undefined}>
-                            <Text style={styles.buttonText}>Apri allegato: {report.officialReportFileName}</Text>
-                        </TouchableOpacity>}
-                        {!!report.officialReportUrl && !report.officialReportFileName ? <TouchableOpacity onPress={() => Linking.openURL(report.officialReportUrl as string)}><Text style={styles.action}>Apri referto ufficiale</Text></TouchableOpacity> : null}
+                        {!!report.officialReportUrl ? <TouchableOpacity style={styles.secondary} onPress={openOfficialReport}>
+                            <Text style={styles.buttonText}>{report.officialReportFileName ? 'Apri allegato: ' + report.officialReportFileName : 'Apri referto ufficiale'}</Text>
+                        </TouchableOpacity> : null}
                     </>}
                     {canConfirm && report.status==='SUBMITTED' ? <TouchableOpacity style={styles.primary} disabled={busy} onPress={()=>showWarning('Confermare il risultato?','La conferma rende ufficiale il referto.',()=>confirm.mutate())}><Text style={styles.buttonText}>Conferma referto</Text></TouchableOpacity> : null}
                 </> : null}
