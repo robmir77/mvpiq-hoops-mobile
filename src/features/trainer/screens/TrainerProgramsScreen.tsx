@@ -13,6 +13,7 @@ import {
     Platform,
 } from 'react-native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import DateTimePicker from '@react-native-community/datetimepicker'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
@@ -20,8 +21,11 @@ import {
     createTrainingProgram,
     getTrainerPrograms,
     updateTrainingProgram,
+    getTrainerProgramAssignments,
+    assignTrainingProgram,
     TrainingProgram,
 } from '@/features/trainer/api/trainer.api'
+import { getTrainerPlayersProgress } from '@/features/trainerFollow/api/trainerFollow.api'
 
 type ExerciseDraft = { name: string; durationMinutes: string; repetitions: string; notes: string }
 type DayDraft = { title: string; exercises: ExerciseDraft[] }
@@ -66,12 +70,56 @@ export default function TrainerProgramsScreen() {
     const [tagsText, setTagsText] = useState('')
     const [isPublic, setIsPublic] = useState(false)
     const [days, setDays] = useState<DayDraft[]>([emptyDay(0)])
+    const [assignmentProgram, setAssignmentProgram] = useState<TrainingProgram | null>(null)
+    const [selectedAthleteId, setSelectedAthleteId] = useState('')
+    const [assignmentStartDate, setAssignmentStartDate] = useState<Date>(new Date())
+    const [assignmentEndDate, setAssignmentEndDate] = useState<Date | null>(null)
+    const [showStartDatePicker, setShowStartDatePicker] = useState(false)
+    const [showEndDatePicker, setShowEndDatePicker] = useState(false)
+    const [assignmentNotes, setAssignmentNotes] = useState('')
 
     const programsQuery = useQuery({
         queryKey: ['trainer-programs', userId],
         queryFn: () => getTrainerPrograms(userId!),
         enabled: !!userId && auth?.activeRole === 'TRAINER',
         staleTime: 60_000,
+    })
+
+    const athletesQuery = useQuery({
+        queryKey: ['trainer-assignable-athletes', userId],
+        queryFn: () => getTrainerPlayersProgress(userId!),
+        enabled: !!userId && auth?.activeRole === 'TRAINER',
+        staleTime: 60_000,
+    })
+    const assignmentsQuery = useQuery({
+        queryKey: ['trainer-program-assignments', userId],
+        queryFn: () => getTrainerProgramAssignments(userId!),
+        enabled: !!userId && auth?.activeRole === 'TRAINER',
+        staleTime: 30_000,
+    })
+
+    const assignMutation = useMutation({
+        mutationFn: () => {
+            if (!assignmentProgram) throw new Error('Seleziona un programma.')
+            if (!selectedAthleteId) throw new Error('Seleziona un atleta con incarico e consenso attivi.')
+            if (assignmentEndDate && assignmentEndDate < assignmentStartDate) throw new Error('La scadenza non può precedere la data di inizio.')
+            const dateOnlyIso = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate(), 12, 0, 0).toISOString()
+            return assignTrainingProgram(assignmentProgram.id, {
+                athleteId: selectedAthleteId,
+                startsAt: dateOnlyIso(assignmentStartDate),
+                targetEndAt: assignmentEndDate ? dateOnlyIso(assignmentEndDate) : null,
+                notes: assignmentNotes.trim() || null,
+            })
+        },
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['trainer-program-assignments', userId] })
+            setAssignmentProgram(null)
+            setSelectedAthleteId('')
+            setAssignmentNotes('')
+            setAssignmentEndDate(null)
+            showSuccess('Programma assegnato', 'L’atleta può ora visualizzare il programma nella propria area Training.')
+        },
+        onError: (error: any) => showError('Assegnazione non riuscita', error?.message || 'Verifica incarico e consenso dell’atleta.'),
     })
 
     const saveMutation = useMutation({
@@ -111,6 +159,16 @@ export default function TrainerProgramsScreen() {
         },
         onError: (error: any) => showError('Impossibile salvare', error?.message || 'Riprova più tardi.'),
     })
+
+    const openAssign = (program: TrainingProgram) => {
+        setAssignmentProgram(program)
+        setSelectedAthleteId('')
+        setAssignmentStartDate(new Date())
+        setAssignmentEndDate(null)
+        setAssignmentNotes('')
+    }
+
+    const formatDateOnly = (value: Date) => value.toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' })
 
     const openCreate = () => {
         setEditingProgram(null)
@@ -190,14 +248,25 @@ export default function TrainerProgramsScreen() {
                             {!!program.description && <Text style={styles.programDescription}>{program.description}</Text>}
                             <View style={styles.programFooter}>
                                 <Text style={styles.programMeta}>{program.estimatedDurationMinutes || '—'} min · {readDays(program).length} sessioni</Text>
-                                {program.sourceType === 'MANUAL' ? (
-                                    <TouchableOpacity style={styles.editButton} onPress={() => openEdit(program)}>
-                                        <Text style={styles.editButtonText}>Modifica</Text>
+                                <View style={styles.programActions}>
+                                    <TouchableOpacity style={styles.assignButton} onPress={() => openAssign(program)}>
+                                        <Text style={styles.assignButtonText}>Assegna</Text>
                                     </TouchableOpacity>
-                                ) : (
-                                    <Text style={styles.programMeta}>Programma AI · gestione dedicata</Text>
-                                )}
+                                    {program.sourceType === 'MANUAL' ? (
+                                        <TouchableOpacity style={styles.editButton} onPress={() => openEdit(program)}>
+                                            <Text style={styles.editButtonText}>Modifica</Text>
+                                        </TouchableOpacity>
+                                    ) : (
+                                        <Text style={styles.programMeta}>AI</Text>
+                                    )}
+                                </View>
                             </View>
+                            {(assignmentsQuery.data || []).filter(assignment => assignment.program?.id === program.id).map(assignment => (
+                                <View key={assignment.id} style={styles.assignmentRow}>
+                                    <Text style={styles.assignmentName}>{assignment.athleteDisplayName || 'Atleta'}</Text>
+                                    <Text style={styles.assignmentStatus}>{assignment.status.replace('_', ' ')}</Text>
+                                </View>
+                            ))}
                         </View>
                     ))
                 ) : (
@@ -290,6 +359,77 @@ export default function TrainerProgramsScreen() {
                     </View>
                 </KeyboardAvoidingView>
             </Modal>
+            <Modal visible={!!assignmentProgram} transparent animationType="slide" onRequestClose={() => setAssignmentProgram(null)}>
+                <View style={styles.assignmentOverlay}>
+                    <View style={styles.assignmentModal}>
+                        <Text style={styles.modalTitle}>Assegna programma</Text>
+                        <Text style={styles.modalSubtitle}>{assignmentProgram?.title}</Text>
+                        <Text style={styles.fieldLabel}>Atleta</Text>
+                        {athletesQuery.isLoading ? (
+                            <ActivityIndicator color={colors.primary} />
+                        ) : athletesQuery.isError ? (
+                            <Text style={styles.assignmentHint}>Non è stato possibile caricare gli atleti autorizzati.</Text>
+                        ) : athletesQuery.data?.length ? (
+                            <ScrollView style={styles.athleteList} nestedScrollEnabled>
+                                {athletesQuery.data.map((athlete: any) => {
+                                    const athleteId = athlete.playerId || athlete.id
+                                    const selected = selectedAthleteId === athleteId
+                                    return (
+                                        <TouchableOpacity key={athleteId} onPress={() => setSelectedAthleteId(athleteId)} style={[styles.athleteOption, selected && styles.athleteOptionSelected]}>
+                                            <Text style={styles.athleteName}>{athlete.displayName || athlete.playerName || 'Atleta'}</Text>
+                                            <Text style={styles.athleteMeta}>{selected ? 'Selezionato' : 'Incarico e consenso attivi'}</Text>
+                                        </TouchableOpacity>
+                                    )
+                                })}
+                            </ScrollView>
+                        ) : (
+                            <Text style={styles.assignmentHint}>Non hai atleti assegnati con consenso attivo. Un semplice follow non è sufficiente per condividere programmi o dati privati.</Text>
+                        )}
+                        <Text style={styles.fieldLabel}>Data di inizio</Text>
+                        <TouchableOpacity style={styles.dateButton} onPress={() => setShowStartDatePicker(true)}>
+                            <Text style={styles.dateButtonText}>{formatDateOnly(assignmentStartDate)}</Text>
+                        </TouchableOpacity>
+                        {showStartDatePicker && (
+                            <DateTimePicker
+                                value={assignmentStartDate}
+                                mode="date"
+                                display="default"
+                                minimumDate={new Date()}
+                                onChange={(_, date) => {
+                                    setShowStartDatePicker(false)
+                                    if (date) {
+                                        setAssignmentStartDate(date)
+                                        if (assignmentEndDate && assignmentEndDate < date) setAssignmentEndDate(null)
+                                    }
+                                }}
+                            />
+                        )}
+                        <Text style={styles.fieldLabel}>Scadenza (facoltativa)</Text>
+                        <TouchableOpacity style={styles.dateButton} onPress={() => setShowEndDatePicker(true)}>
+                            <Text style={styles.dateButtonText}>{assignmentEndDate ? formatDateOnly(assignmentEndDate) : 'Seleziona una data'}</Text>
+                        </TouchableOpacity>
+                        {showEndDatePicker && (
+                            <DateTimePicker
+                                value={assignmentEndDate || assignmentStartDate}
+                                mode="date"
+                                display="default"
+                                minimumDate={assignmentStartDate}
+                                onChange={(_, date) => {
+                                    setShowEndDatePicker(false)
+                                    if (date) setAssignmentEndDate(date)
+                                }}
+                            />
+                        )}
+                        <TextInput value={assignmentNotes} onChangeText={setAssignmentNotes} placeholder="Nota per l’atleta (facoltativa)" placeholderTextColor={colors.textMuted} style={[styles.input, styles.multiline]} multiline maxLength={2000} />
+                        <View style={styles.modalFooter}>
+                            <TouchableOpacity style={styles.cancelButton} onPress={() => setAssignmentProgram(null)}><Text style={styles.cancelButtonText}>Annulla</Text></TouchableOpacity>
+                            <TouchableOpacity style={[styles.saveButton, assignMutation.isPending && styles.disabledButton]} disabled={assignMutation.isPending || !athletesQuery.data?.length || !selectedAthleteId} onPress={() => assignMutation.mutate()}>
+                                {assignMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveButtonText}>Assegna</Text>}
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </View>
+            </Modal>
             <CustomAlert {...alert} />
         </View>
     )
@@ -367,4 +507,20 @@ const styles = StyleSheet.create({
     saveButton: { flex: 2, backgroundColor: colors.primary, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingVertical: 13 },
     saveButtonText: { color: '#fff', fontWeight: '800' },
     disabledButton: { opacity: 0.6 },
+    programActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    assignButton: { backgroundColor: colors.primary, borderRadius: 9, paddingHorizontal: 13, paddingVertical: 7 },
+    assignButtonText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+    assignmentRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 10, marginTop: 10, borderTopWidth: 1, borderTopColor: colors.cardBorder },
+    assignmentName: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+    assignmentStatus: { color: colors.textMuted, fontSize: 11 },
+    assignmentOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', padding: 18 },
+    assignmentModal: { backgroundColor: colors.card, borderRadius: 18, borderWidth: 1, borderColor: colors.cardBorder, padding: 18, maxHeight: '90%' },
+    athleteList: { maxHeight: 180, marginBottom: 8 },
+    athleteOption: { padding: 12, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 10, marginBottom: 7, backgroundColor: colors.surface },
+    athleteOptionSelected: { borderColor: colors.primary, backgroundColor: '#3a2715' },
+    athleteName: { color: colors.textPrimary, fontWeight: '700' },
+    athleteMeta: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
+    assignmentHint: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, marginBottom: 10 },
+    dateButton: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 10, padding: 12, marginBottom: 8 },
+    dateButtonText: { color: colors.textPrimary, fontWeight: '600' },
 })
