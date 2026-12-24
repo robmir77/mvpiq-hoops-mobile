@@ -69,17 +69,17 @@ export default function TrainingScreen() {
                     />
                 }
             >
-                <Text style={styles.title}>Training</Text>
+                <Text accessibilityRole="header" style={styles.title}>Training</Text>
 
                 {statsUserId ? (
                     <>
-                        <Text style={styles.sectionTitle}>I tuoi progressi</Text>
+                        <Text accessibilityRole="header" style={styles.sectionTitle}>I tuoi progressi</Text>
                         {statsError ? (
                             <View style={styles.errorState}>
                                 <Text style={styles.errorText}>
                                     Impossibile caricare le statistiche.
                                 </Text>
-                                <TouchableOpacity onPress={() => void refetchStats()}>
+                                <TouchableOpacity onPress={() => void refetchStats()} accessibilityRole="button" accessibilityLabel="Riprova a caricare le statistiche" accessibilityHint="Aggiorna i dati dei tuoi progressi di allenamento">
                                     <Text style={styles.retryText}>Riprova</Text>
                                 </TouchableOpacity>
                             </View>
@@ -99,7 +99,7 @@ export default function TrainingScreen() {
                                 </View>
                             </View>
                         )}
-                        <Text style={styles.sectionTitle}>Andamento ultime 8 settimane</Text>
+                        <Text accessibilityRole="header" style={styles.sectionTitle}>Andamento ultime 8 settimane</Text>
                         {stats?.weeklyProgress?.length ? (
                             <View style={styles.weeklyCard}>
                                 <View style={styles.legendRow}>
@@ -145,7 +145,7 @@ export default function TrainingScreen() {
                     </>
                 ) : null}
 
-                <Text style={styles.sectionTitle}>Programmi</Text>
+                <Text accessibilityRole="header" style={styles.sectionTitle}>Programmi</Text>
                 <Text style={styles.programsHint}>Qui trovi il catalogo. Per seguire e consuntivare un percorso assegnato, apri “I miei programmi assegnati” nella sezione AI Training.</Text>
 
                 {programsError ? (
@@ -153,7 +153,7 @@ export default function TrainingScreen() {
                         <Text style={styles.errorText}>
                             Impossibile caricare i programmi di allenamento.
                         </Text>
-                        <TouchableOpacity onPress={() => void refetchPrograms()}>
+                        <TouchableOpacity onPress={() => void refetchPrograms()} accessibilityRole="button" accessibilityLabel="Riprova a caricare i programmi" accessibilityHint="Aggiorna il catalogo dei programmi di allenamento">
                             <Text style={styles.retryText}>Riprova</Text>
                         </TouchableOpacity>
                     </View>
