@@ -1,20 +1,13 @@
-import React, { useState, useContext } from 'react'
+import React, { useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native'
 import { globalStyles } from '@/shared/theme/globalStyles'
-import { AuthContext } from '@/features/auth/context/AuthContext'
 import { CameraMode, CourtType } from '../types/workouts.types'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
-import { CAMERA_CONFIG } from '@/config/appConfig'
 import { DEFAULT_YOLO_MODEL_ID } from '@/vision/yoloModels'
+import { colors } from '@/shared/theme/colors'
 
 export default function WorkoutSetupScreen({ navigation }: any) {
-    const auth = useContext(AuthContext)
-    const { user } = auth || {}
-
     const [cameraMode, setCameraMode] = useState<CameraMode>('ANGLE_45')
     const [courtType, setCourtType] = useState<CourtType>('HALF_COURT')
-    const { alert, showError, showSuccess } = useCustomAlert()
-
     const handleStartWorkout = () => {
         // Naviga alla schermata di calibrazione con parametri di configurazione
         // La sessione verrà creata dopo la calibrazione in CalibrationScreen
@@ -41,6 +34,10 @@ export default function WorkoutSetupScreen({ navigation }: any) {
                 cameraMode === mode && styles.optionCardActive
             ]}
             onPress={() => setCameraMode(mode)}
+            accessibilityRole="radio"
+            accessibilityLabel={`Modalità camera: ${label}. ${description}`}
+            accessibilityState={{ selected: cameraMode === mode }}
+            accessibilityHint="Seleziona questa angolazione per il tracking dell'allenamento"
         >
             <View style={styles.optionHeader}>
                 <View style={[
@@ -67,6 +64,10 @@ export default function WorkoutSetupScreen({ navigation }: any) {
                 courtType === type && styles.optionCardActive
             ]}
             onPress={() => setCourtType(type)}
+            accessibilityRole="radio"
+            accessibilityLabel={`Tipo di campo: ${label}. ${description}`}
+            accessibilityState={{ selected: courtType === type }}
+            accessibilityHint="Seleziona questa dimensione del campo per la sessione"
         >
             <View style={styles.optionHeader}>
                 <View style={[
@@ -94,7 +95,7 @@ export default function WorkoutSetupScreen({ navigation }: any) {
             <ScrollView style={styles.scrollContainer} showsVerticalScrollIndicator={false}>
                 {/* Modalità Camera */}
                 <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Modalità Camera</Text>
+                    <Text accessibilityRole="header" style={styles.sectionTitle}>Modalità Camera</Text>
                     <Text style={styles.sectionDescription}>
                         Posiziona il telefono e seleziona l'angolazione
                     </Text>
@@ -118,7 +119,7 @@ export default function WorkoutSetupScreen({ navigation }: any) {
 
                 {/* Tipo Campo */}
                 <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Tipo Campo</Text>
+                    <Text accessibilityRole="header" style={styles.sectionTitle}>Tipo Campo</Text>
                     <Text style={styles.sectionDescription}>
                         Seleziona la porzione di campo da utilizzare
                     </Text>
@@ -148,11 +149,13 @@ export default function WorkoutSetupScreen({ navigation }: any) {
             <TouchableOpacity
                 style={[globalStyles.button, styles.startButton]}
                 onPress={handleStartWorkout}
+                accessibilityRole="button"
+                accessibilityLabel="Avvia allenamento"
+                accessibilityHint="Procedi alla calibrazione del campo con le impostazioni selezionate"
             >
                 <Text style={globalStyles.buttonText}>Avvia Allenamento</Text>
             </TouchableOpacity>
 
-            <CustomAlert {...alert} />
         </View>
     )
 }
@@ -160,18 +163,18 @@ export default function WorkoutSetupScreen({ navigation }: any) {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0b0f1a',
+        backgroundColor: colors.background,
         padding: 20,
     },
     title: {
         fontSize: 24,
         fontWeight: 'bold',
-        color: 'white',
+        color: colors.textPrimary,
         marginBottom: 5,
     },
     subtitle: {
         fontSize: 14,
-        color: '#888',
+        color: colors.textMuted,
         marginBottom: 20,
     },
     scrollContainer: {
@@ -193,16 +196,16 @@ const styles = StyleSheet.create({
         marginBottom: 12,
     },
     optionCard: {
-        backgroundColor: '#121826',
+        backgroundColor: colors.surface,
         borderRadius: 12,
         padding: 15,
         marginBottom: 10,
         borderWidth: 1,
-        borderColor: '#2a2a2a',
+        borderColor: colors.cardBorder,
     },
     optionCardActive: {
-        borderColor: '#ff8c00',
-        backgroundColor: '#1a1a1a',
+        borderColor: colors.primary,
+        backgroundColor: colors.surface,
     },
     optionHeader: {
         flexDirection: 'row',
@@ -226,16 +229,16 @@ const styles = StyleSheet.create({
         width: 10,
         height: 10,
         borderRadius: 5,
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
     },
     optionTitle: {
         fontSize: 15,
         fontWeight: '600',
-        color: '#fff',
+        color: colors.textPrimary,
         flex: 1,
     },
     optionTitleActive: {
-        color: '#ff8c00',
+        color: colors.primary,
     },
     optionDescription: {
         fontSize: 13,
@@ -257,7 +260,7 @@ const styles = StyleSheet.create({
     },
     infoText: {
         fontSize: 13,
-        color: '#aaa',
+        color: colors.textSecondary,
         flex: 1,
         lineHeight: 18,
     },
