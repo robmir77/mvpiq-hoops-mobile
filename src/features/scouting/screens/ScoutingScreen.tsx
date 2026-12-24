@@ -123,7 +123,7 @@ export default function ScoutingScreen() {
             <TouchableOpacity
               accessibilityRole="tab"
               accessibilityState={{ selected: searchType === 'athletes' }}
-              accessibilityLabel="Atleti, filtra il ranking"
+              accessibilityLabel="Atleti, consulta profili pubblici"
               style={[
                 styles.typeButton,
                 searchType === 'athletes' && styles.typeButtonActive
