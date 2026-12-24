@@ -26,7 +26,6 @@ import {
     getTrainerProgramInterestRequests,
     respondToTrainingProgramInterestRequest,
     TrainingProgram,
-    TrainingProgramInterestRequest,
 } from '@/features/trainer/api/trainer.api'
 import { getTrainerPlayersProgress } from '@/features/trainerFollow/api/trainerFollow.api'
 import TrainingAssignmentSessionsPanel from '@/features/training/components/TrainingAssignmentSessionsPanel'
