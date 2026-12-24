@@ -5,19 +5,17 @@ import {
     StyleSheet,
     ScrollView,
     TouchableOpacity,
-    Switch,
 } from 'react-native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
-import { User, Shield, Bell, Moon, LogOut, ChevronRight, Info } from 'lucide-react-native'
+import { Shield, Bell, Moon, LogOut, Info } from 'lucide-react-native'
 
 export default function SettingsScreen() {
     const auth = useContext(AuthContext)
     const { alert, showWarning } = useCustomAlert()
 
     const user = auth?.user
-    const [notificationsEnabled, setNotificationsEnabled] = React.useState(true)
 
     const handleLogout = () => {
         showWarning(
@@ -34,7 +32,7 @@ export default function SettingsScreen() {
         <View style={styles.container}>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
                 <View style={styles.header}>
-                    <Text style={styles.title}>Impostazioni</Text>
+                    <Text style={styles.title} accessibilityRole="header">Impostazioni</Text>
                     <Text style={styles.subtitle}>Gestisci il tuo account e le preferenze dell'app</Text>
                 </View>
 
@@ -68,12 +66,7 @@ export default function SettingsScreen() {
                             <Bell size={20} color={colors.primary} />
                             <Text style={styles.settingLabel}>Notifiche Push</Text>
                         </View>
-                        <Switch
-                            value={notificationsEnabled}
-                            onValueChange={setNotificationsEnabled}
-                            trackColor={{ false: '#374151', true: colors.primary }}
-                            thumbColor="#FFF"
-                        />
+                        <Text style={styles.settingValueText}>Non ancora configurabile</Text>
                     </View>
 
                     <View style={[styles.settingItem, styles.settingItemBorder]}>
@@ -87,21 +80,21 @@ export default function SettingsScreen() {
 
                 <Text style={styles.sectionHeader}>Sicurezza & Account</Text>
                 <View style={styles.sectionCard}>
-                    <TouchableOpacity style={styles.settingItem} activeOpacity={0.7}>
+                    <View style={styles.settingItem}>
                         <View style={styles.settingIconLabel}>
                             <Shield size={20} color={colors.primary} />
                             <Text style={styles.settingLabel}>Permessi e Ruoli (RBAC)</Text>
                         </View>
-                        <ChevronRight size={18} color="#6B7280" />
-                    </TouchableOpacity>
+                        <Text style={styles.settingValueText}>Gestione disponibile nelle funzioni account</Text>
+                    </View>
 
-                    <TouchableOpacity style={[styles.settingItem, styles.settingItemBorder]} activeOpacity={0.7}>
+                    <View style={[styles.settingItem, styles.settingItemBorder]}>
                         <View style={styles.settingIconLabel}>
                             <Info size={20} color={colors.primary} />
                             <Text style={styles.settingLabel}>Informazioni sull'app</Text>
                         </View>
                         <Text style={styles.settingValueText}>v1.0.0-SNAPSHOT</Text>
-                    </TouchableOpacity>
+                    </View>
                 </View>
 
                 {/* Logout Button */}
