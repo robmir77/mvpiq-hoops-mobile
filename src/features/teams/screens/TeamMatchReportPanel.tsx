@@ -55,7 +55,7 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
     const refresh = async () => { await qc.invalidateQueries({queryKey:['teams',teamId,'matches',expanded,'report']}); await qc.invalidateQueries({queryKey:['teams',teamId,'matches']}) }
     const parseNonNegativeInteger = (value: string, label: string): number | null => {
         if (value.trim() === '') return null
-        if (!/^\\d+$/.test(value.trim())) throw new Error(label + ': inserisci un numero intero non negativo.')
+        if (!/^\d+$/.test(value.trim())) throw new Error(label + ': inserisci un numero intero non negativo.')
         const parsed = Number(value)
         if (!Number.isSafeInteger(parsed)) throw new Error(label + ': valore non valido.')
         return parsed
@@ -91,7 +91,7 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
         : updateTeamMatchReport(teamId,expanded as string,payload()),
         onSuccess:async()=>{await refresh();showSuccess('Referto salvato','La bozza è stata aggiornata.')},
         onError:e=>showError('Salvataggio non riuscito',(e as any)?.response?.data?.message||'Impossibile salvare il referto.') })
-    const submit = useMutation({mutationFn:()=>submitTeamMatchReport(teamId,expanded as string),onSuccess:async()=>{await refresh();showSuccess('Referto inviato','Il referto è in attesa di conferma.')},onError:e=>showError('Invio non riuscito',(e as any)?.response?.data?.message||'Impossibile inviare il referto.')})
+    const submit = useMutation({mutationFn:async()=>{await updateTeamMatchReport(teamId,expanded as string,payload());return submitTeamMatchReport(teamId,expanded as string)},onSuccess:async()=>{await refresh();showSuccess('Referto inviato','Le modifiche sono state salvate e il referto è in attesa di conferma.')},onError:e=>showError('Invio non riuscito',(e as any)?.response?.data?.message||'Impossibile salvare e inviare il referto.')})
     const confirm = useMutation({mutationFn:()=>confirmTeamMatchReport(teamId,expanded as string),onSuccess:async()=>{await refresh();showSuccess('Referto confermato','Il risultato è stato confermato.')},onError:e=>showError('Conferma non riuscita',(e as any)?.response?.data?.message||'Impossibile confermare il referto.')})
     const attachment = useMutation({
         mutationFn: async (asset: { uri: string; name: string; mimeType: string }) => {
