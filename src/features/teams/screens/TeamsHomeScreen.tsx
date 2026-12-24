@@ -680,6 +680,22 @@ export default function TeamsHomeScreen() {
                                     <TextInput style={styles.input} placeholder="Codice sport (BASKETBALL)" placeholderTextColor="#94A3B8" value={sportCode} onChangeText={setSportCode} autoCapitalize="characters" />
                                     <TextInput style={styles.input} placeholder="Categoria / fascia d’età (opzionale)" placeholderTextColor="#94A3B8" value={ageGroup} onChangeText={setAgeGroup} />
                                     <TextInput style={styles.input} placeholder="Categoria genere (opzionale)" placeholderTextColor="#94A3B8" value={genderCategory} onChangeText={setGenderCategory} />
+                                    <Text style={styles.colorLabel}>Colore principale</Text>
+                                    <View style={styles.colorRow}>
+                                        {['#FF8C00', '#E53935', '#1565C0', '#2E7D32', '#6A1B9A', '#F5F5F5'].map(color => (
+                                            <TouchableOpacity key={'create-primary-' + color} onPress={() => setPrimaryColor(color)} style={[styles.colorSwatch, { backgroundColor: color }, primaryColor === color && styles.colorSwatchSelected]} accessibilityRole="radio" accessibilityLabel={`Colore principale ${color}`} accessibilityState={{ selected: primaryColor === color }} />
+                                        ))}
+                                    </View>
+                                    <Text style={styles.colorLabel}>Colore secondario</Text>
+                                    <View style={styles.colorRow}>
+                                        {['#0B0F1A', '#FFFFFF', '#212121', '#263238', '#37474F', '#455A64'].map(color => (
+                                            <TouchableOpacity key={'create-secondary-' + color} onPress={() => setSecondaryColor(color)} style={[styles.colorSwatch, { backgroundColor: color }, secondaryColor === color && styles.colorSwatchSelected]} accessibilityRole="radio" accessibilityLabel={`Colore secondario ${color}`} accessibilityState={{ selected: secondaryColor === color }} />
+                                        ))}
+                                    </View>
+                                    <View style={[styles.teamPreview, { borderColor: primaryColor, backgroundColor: secondaryColor }]}>
+                                        <View style={[styles.previewDot, { backgroundColor: primaryColor }]} />
+                                        <View><Text style={styles.previewTitle}>{teamName || 'Nome squadra'}</Text><Text style={styles.previewSubtitle}>Anteprima colori sociali</Text></View>
+                                    </View>
                                 </>
                             ) : null}
                             {modal === 'match' || modal === 'editMatch' ? (
@@ -687,7 +703,7 @@ export default function TeamsHomeScreen() {
                                     <Text style={styles.fieldLabel}>Avversario</Text>
                                     <TextInput style={styles.input} placeholder="Nome squadra avversaria" placeholderTextColor={colors.textSecondary} value={matchOpponent} onChangeText={setMatchOpponent} />
                                     <Text style={styles.fieldLabel}>Data della partita</Text>
-                                    <TouchableOpacity style={styles.datePickerButton} onPress={() => setShowMatchDatePicker(true)} accessibilityRole="button">
+                                    <TouchableOpacity style={styles.datePickerButton} onPress={() => setShowMatchDatePicker(true)} accessibilityRole="button" accessibilityLabel={`Seleziona data partita: ${matchDateValue.toLocaleDateString('it-IT')}`}>
                                         <Text style={styles.datePickerValue}>{matchDateValue.toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}</Text>
                                         <Text style={styles.datePickerAction}>Seleziona data</Text>
                                     </TouchableOpacity>
@@ -727,7 +743,7 @@ export default function TeamsHomeScreen() {
                                     <Text style={styles.fieldLabel}>Partita</Text>
                                     <View style={styles.roleRow}>
                                         {(['HOME', 'AWAY', 'NEUTRAL'] as const).map(value => (
-                                            <TouchableOpacity key={value} style={[styles.roleChip, matchHomeAway === value && styles.roleChipActive]} onPress={() => setMatchHomeAway(value)}>
+                                            <TouchableOpacity key={value} style={[styles.roleChip, matchHomeAway === value && styles.roleChipActive]} onPress={() => setMatchHomeAway(value)} accessibilityRole="radio" accessibilityLabel={value === 'HOME' ? 'Casa' : value === 'AWAY' ? 'Trasferta' : 'Neutrale'} accessibilityState={{ selected: matchHomeAway === value }}>
                                                 <Text style={[styles.roleChipText, matchHomeAway === value && styles.roleChipTextActive]}>{value === 'HOME' ? 'Casa' : value === 'AWAY' ? 'Trasferta' : 'Neutrale'}</Text>
                                             </TouchableOpacity>
                                         ))}
@@ -745,13 +761,13 @@ export default function TeamsHomeScreen() {
                                     <Text style={styles.colorLabel}>Colore principale</Text>
                                     <View style={styles.colorRow}>
                                         {['#FF8C00', '#E53935', '#1565C0', '#2E7D32', '#6A1B9A', '#F5F5F5'].map(color => (
-                                            <TouchableOpacity key={'edit-primary-' + color} onPress={() => setTeamEditPrimaryColor(color)} style={[styles.colorSwatch, { backgroundColor: color }, teamEditPrimaryColor === color && styles.colorSwatchSelected]} />
+                                            <TouchableOpacity key={'edit-primary-' + color} onPress={() => setTeamEditPrimaryColor(color)} style={[styles.colorSwatch, { backgroundColor: color }, teamEditPrimaryColor === color && styles.colorSwatchSelected]} accessibilityRole="radio" accessibilityLabel={`Colore principale ${color}`} accessibilityState={{ selected: teamEditPrimaryColor === color }} />
                                         ))}
                                     </View>
                                     <Text style={styles.colorLabel}>Colore secondario</Text>
                                     <View style={styles.colorRow}>
                                         {['#0B0F1A', '#FFFFFF', '#212121', '#263238', '#37474F', '#455A64'].map(color => (
-                                            <TouchableOpacity key={'edit-secondary-' + color} onPress={() => setTeamEditSecondaryColor(color)} style={[styles.colorSwatch, { backgroundColor: color }, teamEditSecondaryColor === color && styles.colorSwatchSelected]} />
+                                            <TouchableOpacity key={'edit-secondary-' + color} onPress={() => setTeamEditSecondaryColor(color)} style={[styles.colorSwatch, { backgroundColor: color }, teamEditSecondaryColor === color && styles.colorSwatchSelected]} accessibilityRole="radio" accessibilityLabel={`Colore secondario ${color}`} accessibilityState={{ selected: teamEditSecondaryColor === color }} />
                                         ))}
                                     </View>
                                     <View style={[styles.teamPreview, { borderColor: teamEditPrimaryColor, backgroundColor: teamEditSecondaryColor }]}>
@@ -860,7 +876,7 @@ export default function TeamsHomeScreen() {
                 contentContainerStyle={styles.content}
                 refreshControl={<RefreshControl refreshing={organizationsQuery.isFetching || myTeamsQuery.isFetching || organizationTeamsQuery.isFetching} onRefresh={refreshAll} tintColor={colors.primary} />}
             >
-                <Text style={styles.title}>Organizzazioni e squadre</Text>
+                <Text style={styles.title} accessibilityRole="header">Organizzazioni e squadre</Text>
                 <Text style={styles.subtitle}>Gestisci le appartenenze e le squadre collegate agli sport.</Text>
 
                 {hasLoadError ? (
@@ -977,10 +993,10 @@ export default function TeamsHomeScreen() {
                                 </View>
                                 {canManageSelectedTeam ? (
                                     <View style={styles.teamProfileActions}>
-                                        <TouchableOpacity style={styles.smallButton} onPress={startEditingTeamProfile}>
+                                        <TouchableOpacity style={styles.smallButton} onPress={startEditingTeamProfile} accessibilityRole="button" accessibilityLabel="Modifica profilo squadra">
                                             <Text style={styles.smallButtonText}>Modifica profilo</Text>
                                         </TouchableOpacity>
-                                        <TouchableOpacity style={styles.smallButton} onPress={pickTeamLogo} disabled={uploadTeamLogoMutation.isPending}>
+                                        <TouchableOpacity style={styles.smallButton} onPress={pickTeamLogo} disabled={uploadTeamLogoMutation.isPending} accessibilityRole="button" accessibilityLabel="Cambia immagine squadra">
                                             {uploadTeamLogoMutation.isPending ? <ActivityIndicator color={colors.textPrimary} /> : <Text style={styles.smallButtonText}>Cambia immagine</Text>}
                                         </TouchableOpacity>
                                     </View>
@@ -1125,7 +1141,7 @@ function TeamCard({ team, selected, onPress }: {
     onPress: () => void
 }) {
     return (
-        <TouchableOpacity style={[styles.teamCard, selected && styles.teamCardSelected]} onPress={onPress}>
+        <TouchableOpacity style={[styles.teamCard, selected && styles.teamCardSelected]} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${team.name}, ${team.sportName || team.sportCode}${team.ageGroup ? ', ' + team.ageGroup : ''}`} accessibilityHint={selected ? 'Nasconde i dettagli della squadra' : 'Mostra profilo, calendario e membri della squadra'} accessibilityState={{ expanded: selected }}>
             <View style={styles.teamCardHeader}>
                 <View style={styles.teamTitleRow}>
                     <View style={{ width: 20, height: 20, borderRadius: 6, backgroundColor: team.primaryColor || colors.primary, borderWidth: 3, borderColor: team.secondaryColor || colors.background }} />
