@@ -228,7 +228,20 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
                                         ) : null}
                                     </>
                                 ) : null}
-                                {callup && callup.status === 'CANCELLED' ? <Text style={styles.meta}>Convocazione annullata.</Text> : null}
+                                {callup && callup.status === 'CANCELLED' ? (
+                                    <>
+                                        <Text style={styles.meta}>Convocazione annullata.</Text>
+                                        {canManage ? (
+                                            <View style={styles.history}>
+                                                <Text style={styles.label}>Storico modifiche</Text>
+                                                {historyQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+                                                {(historyQuery.data || []).map(event => (
+                                                    <Text key={event.id} style={styles.meta}>{new Date(event.createdAt).toLocaleString('it-IT')} · {event.eventType.replace(/_/g, ' ')}{event.actorName ? ' · ' + event.actorName : ''}</Text>
+                                                ))}
+                                            </View>
+                                        ) : null}
+                                    </>
+                                ) : null}
                             </View>
                         ) : null}
                     </View>
