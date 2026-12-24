@@ -12,6 +12,7 @@ import {
 
 import { useNavigation } from '@react-navigation/native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
+import { colors } from '@/shared/theme/colors'
 import { 
     useUserNotifications, 
     useUnreadNotificationsCount,
@@ -147,21 +148,21 @@ export default function NotificationsScreen() {
     const getNotificationColor = (type: NotificationType) => {
         switch (type) {
             case NotificationType.TRAINING_PROGRAM_GENERATED:
-                return '#ff8c00'
+                return colors.primary
             case NotificationType.TRAINING_PROGRAM_ASSIGNED:
-                return '#ff8c00'
+                return colors.primary
             case NotificationType.TRAINING_REMINDER:
-                return '#4CAF50'
+                return colors.success
             case NotificationType.GOAL_ACHIEVED:
-                return '#2196F3'
+                return colors.info
             case NotificationType.PROFILE_UPDATED:
-                return '#9C27B0'
+                return colors.info
             case NotificationType.TEAM_INVITATION:
-                return '#FF9800'
+                return colors.warning
             case NotificationType.VIDEO_ANALYSIS_COMPLETED:
-                return '#F44336'
+                return colors.error
             case NotificationType.SYSTEM_ANNOUNCEMENT:
-                return '#607D8B'
+                return colors.textMuted
             default:
                 return '#757575'
         }
@@ -298,16 +299,16 @@ export default function NotificationsScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#1a1a1a',
+        backgroundColor: colors.background,
     },
     loadingContainer: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#1a1a1a',
+        backgroundColor: colors.background,
     },
     loadingText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 18,
     },
     header: {
@@ -317,15 +318,15 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         paddingVertical: 15,
         borderBottomWidth: 1,
-        borderBottomColor: '#333',
+        borderBottomColor: colors.cardBorder,
     },
     title: {
         fontSize: 24,
         fontWeight: '700',
-        color: '#fff',
+        color: colors.textPrimary,
     },
     badge: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         borderRadius: 12,
         paddingHorizontal: 8,
         paddingVertical: 4,
@@ -333,7 +334,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     badgeText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 12,
         fontWeight: '600',
     },
@@ -344,7 +345,7 @@ const styles = StyleSheet.create({
         gap: 10,
     },
     actionButton: {
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.cardElevated,
         paddingVertical: 8,
         paddingHorizontal: 12,
         borderRadius: 8,
@@ -352,41 +353,41 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     deleteButton: {
-        backgroundColor: '#ff4444',
+        backgroundColor: colors.error,
     },
     actionButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 14,
         fontWeight: '600',
     },
     deleteButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
     },
     emptyState: {
         alignItems: 'center',
         marginTop: 100,
     },
     emptyText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 18,
         fontWeight: '600',
         marginBottom: 8,
     },
     emptySubtext: {
-        color: '#ccc',
+        color: colors.textSecondary,
         fontSize: 14,
     },
     notificationCard: {
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.cardElevated,
         borderRadius: 12,
         padding: 16,
         marginBottom: 12,
         borderLeftWidth: 3,
-        borderLeftColor: '#333',
+        borderLeftColor: colors.cardBorder,
     },
     unreadCard: {
-        backgroundColor: '#333',
-        borderLeftColor: '#ff8c00',
+        backgroundColor: colors.surface,
+        borderLeftColor: colors.primary,
     },
     notificationHeader: {
         flexDirection: 'row',
@@ -396,7 +397,7 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 20,
-        backgroundColor: '#1a1a1a',
+        backgroundColor: colors.background,
         justifyContent: 'center',
         alignItems: 'center',
         marginRight: 12,
@@ -408,7 +409,7 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     notificationTitle: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 16,
         fontWeight: '600',
         marginBottom: 4,
@@ -417,20 +418,20 @@ const styles = StyleSheet.create({
         fontWeight: '700',
     },
     notificationBody: {
-        color: '#ccc',
+        color: colors.textSecondary,
         fontSize: 14,
         marginBottom: 8,
         lineHeight: 20,
     },
     notificationTime: {
-        color: '#888',
+        color: colors.textMuted,
         fontSize: 12,
     },
     unreadDot: {
         width: 8,
         height: 8,
         borderRadius: 4,
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         marginLeft: 8,
         marginTop: 4,
     },
