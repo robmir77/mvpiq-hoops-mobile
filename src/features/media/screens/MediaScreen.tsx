@@ -22,7 +22,7 @@ export default function MediaScreen() {
     useEffect(() => { if (isGuest) setActiveTab('COMMUNITY') }, [isGuest])
     const mediaQuery = useQuery({ queryKey: ['my-media', userId], queryFn: () => fetchMyMedia(userId), enabled: !!userId && !isGuest })
     const publicQuery = useQuery({ queryKey: ['public-media'], queryFn: fetchPublicMedia, enabled: activeTab === 'COMMUNITY' })
-    const visibleItems = activeTab === 'MINE' ? (mediaQuery.data || []) : (publicQuery.data || [])
+    const visibleItems = !isGuest && activeTab === 'MINE' ? (mediaQuery.data || []) : (publicQuery.data || [])
     const uploadMutation = useMutation({
         mutationFn: (asset: { uri: string; fileName?: string | null; mimeType?: string | null }) =>
             uploadMediaVideo(userId, asset, title.trim() || asset.fileName || 'Video allenamento', description.trim(), visibility),

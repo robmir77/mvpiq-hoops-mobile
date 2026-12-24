@@ -78,6 +78,7 @@ export default function EventsHomeScreen({ navigation }: any) {
     const qc = useQueryClient()
 
     const [activeTab, setActiveTab] = useState<FilterTab>('upcoming')
+    React.useEffect(() => { if (isGuest) setActiveTab('upcoming') }, [isGuest])
     const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL')
     const [refreshing, setRefreshing] = useState(false)
 
@@ -86,7 +87,7 @@ export default function EventsHomeScreen({ navigation }: any) {
     const upcoming = useUpcomingEvents(typeParam)
     const myEvents = useEventsByParticipant(isGuest ? '' : userId)
 
-    const activeQuery = activeTab === 'upcoming' ? upcoming : myEvents
+    const activeQuery = isGuest || activeTab === 'upcoming' ? upcoming : myEvents
     const events: Event[] = activeQuery.data ?? []
 
     const onRefresh = async () => {
