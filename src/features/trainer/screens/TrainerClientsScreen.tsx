@@ -17,6 +17,9 @@ import {
     getTrainerPlayersProgress,
     getPlayerDetailsForTrainer,
     addTrainerFeedback,
+    getTrainerFollows,
+    unfollowPlayer,
+    TrainerFollow,
 } from '@/features/trainerFollow/api/trainerFollow.api'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 import { Users, Activity, Award, MessageSquare, X, Send, ChevronRight } from 'lucide-react-native'
@@ -29,6 +32,9 @@ export default function TrainerClientsScreen() {
     const [loading, setLoading] = useState(true)
     const [refreshing, setRefreshing] = useState(false)
     const [clients, setClients] = useState<any[]>([])
+    const [follows, setFollows] = useState<TrainerFollow[]>([])
+    const [activeList, setActiveList] = useState<'managed' | 'following'>('managed')
+    const [busyFollowId, setBusyFollowId] = useState<string | null>(null)
     const [loadError, setLoadError] = useState(false)
 
     // Detail Modal State
@@ -50,8 +56,12 @@ export default function TrainerClientsScreen() {
         try {
             setLoading(true)
             setLoadError(false)
-            const data = await getTrainerPlayersProgress(user.id)
-            setClients(data || [])
+            const [managedPlayers, followedPlayers] = await Promise.all([
+                getTrainerPlayersProgress(user.id),
+                getTrainerFollows(user.id),
+            ])
+            setClients(managedPlayers || [])
+            setFollows(followedPlayers || [])
         } catch (error: any) {
             console.error('Errore caricamento atleti seguiti:', error)
             setLoadError(true)
@@ -64,6 +74,49 @@ export default function TrainerClientsScreen() {
     const handleRefresh = () => {
         setRefreshing(true)
         loadClients()
+    }
+
+    const handleUnfollow = async (follow: TrainerFollow) => {
+        if (!user?.id || !follow.playerId || busyFollowId) return
+        setBusyFollowId(follow.playerId)
+        try {
+            await unfollowPlayer(user.id, follow.playerId)
+            setFollows(current => current.filter(item => item.playerId !== follow.playerId))
+            showSuccess('Follow rimosso', 'Non segui più questo atleta.')
+        } catch (error: any) {
+            showError('Operazione non riuscita', error?.message || 'Impossibile rimuovere il follow.')
+        } finally {
+            setBusyFollowId(null)
+        }
+    }
+
+    const renderFollowCard = ({ item }: { item: TrainerFollow }) => {
+        const name = item.player?.displayName || (item.player ? item.player.username : null) || 'Profilo non più pubblico'
+        return (
+            <View style={styles.followCard}>
+                <View style={styles.followAvatar}>
+                    <Text style={styles.followAvatarText}>{name.charAt(0).toUpperCase()}</Text>
+                </View>
+                <View style={styles.followInfo}>
+                    <Text style={styles.followName}>{name}</Text>
+                    <Text style={styles.followStatus}>
+                        {item.player ? 'Segui sociale · nessun accesso ai dati privati' : 'Visibilità disattivata · puoi rimuovere il follow'}
+                    </Text>
+                </View>
+                <TouchableOpacity
+                    style={styles.unfollowButton}
+                    onPress={() => void handleUnfollow(item)}
+                    disabled={busyFollowId === item.playerId}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Rimuovi follow di ${name}`}
+                    accessibilityState={{ disabled: busyFollowId === item.playerId }}
+                >
+                    {busyFollowId === item.playerId
+                        ? <ActivityIndicator size="small" color={colors.primary} />
+                        : <Text style={styles.unfollowText}>Rimuovi</Text>}
+                </TouchableOpacity>
+            </View>
+        )
     }
 
     const handleOpenDetail = async (player: any) => {
@@ -170,6 +223,29 @@ export default function TrainerClientsScreen() {
                 <Text style={styles.subtitle}>Monitora gli atleti con assegnazione attiva e consenso valido.</Text>
             </View>
 
+            <View style={styles.listTabs}>
+                <TouchableOpacity
+                    style={[styles.listTab, activeList === 'managed' && styles.listTabActive]}
+                    onPress={() => setActiveList('managed')}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: activeList === 'managed' }}
+                >
+                    <Text style={[styles.listTabText, activeList === 'managed' && styles.listTabTextActive]}>
+                        In gestione ({clients.length})
+                    </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                    style={[styles.listTab, activeList === 'following' && styles.listTabActive]}
+                    onPress={() => setActiveList('following')}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: activeList === 'following' }}
+                >
+                    <Text style={[styles.listTabText, activeList === 'following' && styles.listTabTextActive]}>
+                        Seguiti ({follows.length})
+                    </Text>
+                </TouchableOpacity>
+            </View>
+
             {loading ? (
                 <View style={styles.centerContainer}>
                     <ActivityIndicator size="large" color={colors.primary} />
@@ -177,9 +253,9 @@ export default function TrainerClientsScreen() {
                 </View>
             ) : (
                 <FlatList
-                    data={clients}
+                    data={activeList === 'managed' ? clients : follows}
                     keyExtractor={(item, index) => item.id || item.playerId || index.toString()}
-                    renderItem={renderClientCard}
+                    renderItem={activeList === 'managed' ? renderClientCard : renderFollowCard}
                     contentContainerStyle={styles.listContent}
                     refreshControl={
                         <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} />
@@ -187,9 +263,15 @@ export default function TrainerClientsScreen() {
                     ListEmptyComponent={
                         <View style={styles.emptyContainer}>
                             <Users size={48} color="#4B5563" />
-                            <Text style={styles.emptyTitle}>{loadError ? 'Atleti non disponibili' : 'Nessuna assegnazione attiva'}</Text>
+                            <Text style={styles.emptyTitle}>
+                                {loadError ? 'Atleti non disponibili' : activeList === 'managed' ? 'Nessuna assegnazione attiva' : 'Non segui ancora atleti'}
+                            </Text>
                             <Text style={styles.emptySubtitle}>
-                                {loadError ? 'Non è stato possibile recuperare gli atleti. Controlla la connessione e riprova.' : 'Puoi esplorare i profili pubblici in Scouting. Per consultare dati e progressi serve un’assegnazione attiva e il consenso dell’atleta: il semplice follow non autorizza l’accesso.'}
+                                {loadError
+                                    ? 'Non è stato possibile recuperare gli atleti. Controlla la connessione e riprova.'
+                                    : activeList === 'managed'
+                                        ? 'Puoi esplorare i profili pubblici in Scouting. Per consultare dati e progressi serve un’assegnazione attiva e il consenso dell’atleta: il semplice follow non autorizza l’accesso.'
+                                        : 'Apri Scouting, consulta un profilo atleta pubblico e seleziona Segui atleta. Il follow non concede accesso ai dati privati.'}
                             </Text>
                             {loadError ? <TouchableOpacity onPress={() => void loadClients()} disabled={loading}><Text style={styles.emptyTitle}>{loading ? 'Caricamento…' : 'Riprova'}</Text></TouchableOpacity> : null}
                         </View>
@@ -332,6 +414,19 @@ const styles = StyleSheet.create({
     listContent: {
         paddingBottom: 40,
     },
+    listTabs: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: 10, padding: 4, marginBottom: 14 },
+    listTab: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 8 },
+    listTabActive: { backgroundColor: colors.primary },
+    listTabText: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
+    listTabTextActive: { color: colors.background },
+    followCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderColor: colors.cardBorder, borderWidth: 1, borderRadius: 12, padding: 14, marginBottom: 10 },
+    followAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+    followAvatarText: { color: colors.primary, fontSize: 17, fontWeight: '700' },
+    followInfo: { flex: 1, marginRight: 8 },
+    followName: { color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
+    followStatus: { color: colors.textSecondary, fontSize: 11, marginTop: 3 },
+    unfollowButton: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8, backgroundColor: colors.surface, minWidth: 68, alignItems: 'center' },
+    unfollowText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
     card: {
         backgroundColor: '#1F2937',
         borderRadius: 16,
