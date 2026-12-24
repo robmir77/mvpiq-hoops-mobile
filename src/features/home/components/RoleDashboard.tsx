@@ -156,6 +156,8 @@ export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections,
                         onPress={() => onNavigate(action.route)}
                         activeOpacity={0.75}
                         accessibilityRole="button"
+                        accessibilityLabel={`${action.title}. ${action.description}`}
+                        accessibilityHint={`Apre la sezione ${action.title}.`}
                     >
                         <Text style={styles.actionTitle}>{action.title}</Text>
                         <Text style={styles.actionDescription}>{(action.sectionIds.includes('notifications') || action.sectionIds.includes('admin_notifications')) && unreadCount > 0 ? `${unreadCount} ${unreadCount === 1 ? 'notifica da leggere' : 'notifiche da leggere'}` : action.description}</Text>
@@ -203,6 +205,8 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, un
                                 onPress={() => onNavigate(action.route)}
                                 activeOpacity={0.75}
                                 accessibilityRole="button"
+                                accessibilityLabel={`${action.title}. ${action.description}`}
+                                accessibilityHint={`Apre la sezione ${action.title}.`}
                             >
                                 <Text style={styles.actionTitle}>{action.title}</Text>
                                 <Text style={styles.actionDescription}>{(action.sectionIds.includes('notifications') || action.sectionIds.includes('admin_notifications')) && unreadCount > 0 ? `${unreadCount} ${unreadCount === 1 ? 'notifica da leggere' : 'notifiche da leggere'}` : action.description}</Text>
