@@ -22,7 +22,13 @@ const STATUS_LABELS: Record<TrainingProgramAssignmentStatus, string> = {
 function getProgramDays(assignment: TrainingProgramAssignment): any[] {
     const json = assignment.program?.programJson as any
     const weeks = Array.isArray(json?.weeks) ? json.weeks : []
-    return weeks.flatMap((week: any) => Array.isArray(week?.days) ? week.days : [])
+    return weeks.flatMap((week: any, weekIndex: number) =>
+        (Array.isArray(week?.days) ? week.days : []).map((day: any, dayIndex: number) => ({
+            ...day,
+            weekNumber: Number(week?.week) || weekIndex + 1,
+            sessionNumber: Number(day?.day) || dayIndex + 1,
+        }))
+    )
 }
 
 export default function AssignedTrainingProgramsScreen() {
@@ -45,6 +51,18 @@ export default function AssignedTrainingProgramsScreen() {
         onError: (error: any) => showError('Aggiornamento non riuscito', error?.message || 'Riprova più tardi.'),
     })
 
+    const assignmentStats = {
+        active: (assignmentsQuery.data || []).filter(item => ['ASSIGNED', 'IN_PROGRESS'].includes(item.status)).length,
+        inProgress: (assignmentsQuery.data || []).filter(item => item.status === 'IN_PROGRESS').length,
+        completed: (assignmentsQuery.data || []).filter(item => item.status === 'COMPLETED').length,
+        overdue: (assignmentsQuery.data || []).filter(item => {
+            if (!['ASSIGNED', 'IN_PROGRESS'].includes(item.status) || !item.targetEndAt) return false
+            const date = new Date(item.targetEndAt)
+            if (Number.isNaN(date.getTime())) return false
+            return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999).getTime() < Date.now()
+        }).length,
+    }
+
     return (
         <View style={styles.container}>
             <ScrollView
@@ -54,6 +72,17 @@ export default function AssignedTrainingProgramsScreen() {
                 <Text style={styles.title}>Programmi assegnati</Text>
                 <Text style={styles.subtitle}>I programmi condivisi con te dai Trainer autorizzati.</Text>
 
+                {!assignmentsQuery.isLoading && !assignmentsQuery.isError && assignmentsQuery.data?.length ? (
+                    <View style={styles.overviewCard}>
+                        <Text style={styles.overviewTitle}>Il tuo percorso</Text>
+                        <View style={styles.overviewGrid}>
+                            <View style={styles.overviewItem}><Text style={styles.overviewValue}>{assignmentStats.active}</Text><Text style={styles.overviewLabel}>Attivi</Text></View>
+                            <View style={styles.overviewItem}><Text style={styles.overviewValue}>{assignmentStats.inProgress}</Text><Text style={styles.overviewLabel}>In corso</Text></View>
+                            <View style={styles.overviewItem}><Text style={styles.overviewValue}>{assignmentStats.completed}</Text><Text style={styles.overviewLabel}>Completati</Text></View>
+                        </View>
+                        {assignmentStats.overdue > 0 && <Text style={styles.overdueSummary}>{assignmentStats.overdue} programmi oltre la scadenza</Text>}
+                    </View>
+                ) : null}
                 {!assignmentsQuery.isLoading && !assignmentsQuery.isError && <TrainingSessionsCalendar assignments={assignmentsQuery.data || []} mode="athlete" />}
 
                 {assignmentsQuery.isLoading ? (
@@ -86,11 +115,11 @@ export default function AssignedTrainingProgramsScreen() {
                                 </View>
                                 {!!program?.description && <Text style={styles.description}>{program.description}</Text>}
                                 <Text style={styles.meta}>{program?.difficulty || 'Livello non indicato'} · {program?.estimatedDurationMinutes || '—'} min stimati</Text>
-                                {!!assignment.startsAt && <Text style={styles.meta}>Inizio: {new Date(assignment.startsAt).toLocaleDateString('it-IT')}</Text>}
-                                {!!assignment.targetEndAt && <Text style={[styles.meta, isOverdue && styles.overdueMeta]}>Da completare entro: {new Date(assignment.targetEndAt).toLocaleDateString('it-IT')}{isOverdue ? ' · Scadenza superata' : ''}</Text>}
+                                {!!assignment.startsAt && !Number.isNaN(new Date(assignment.startsAt).getTime()) && <Text style={styles.meta}>Inizio: {new Date(assignment.startsAt).toLocaleDateString('it-IT')}</Text>}
+                                {!!assignment.targetEndAt && !Number.isNaN(new Date(assignment.targetEndAt).getTime()) && <Text style={[styles.meta, isOverdue && styles.overdueMeta]}>Da completare entro: {new Date(assignment.targetEndAt).toLocaleDateString('it-IT')}{isOverdue ? ' · Scadenza superata' : ''}</Text>}
                                 {days.map((day: any, index: number) => (
-                                    <View key={day?.day ?? index} style={styles.dayCard}>
-                                        <Text style={styles.dayTitle}>{day?.title || `Sessione ${index + 1}`}</Text>
+                                    <View key={`${day.weekNumber}-${day.sessionNumber}-${index}`} style={styles.dayCard}>
+                                        <Text style={styles.dayTitle}>S{day.weekNumber} · {day?.title || `Sessione ${day.sessionNumber}`}</Text>
                                         {(Array.isArray(day?.exercises) ? day.exercises : []).map((exercise: any, exerciseIndex: number) => (
                                             <View key={exercise?.id ?? exerciseIndex} style={styles.exerciseRow}>
                                                 <Text style={styles.exerciseName}>{exercise?.name || exercise?.exerciseName || 'Esercizio'}</Text>
@@ -132,6 +161,13 @@ const styles = StyleSheet.create({
     content: { padding: 20, paddingBottom: 40 },
     title: { color: colors.textPrimary, fontSize: 24, fontWeight: '800' },
     subtitle: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 6, marginBottom: 20 },
+    overviewCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 14, padding: 14, marginBottom: 16 },
+    overviewTitle: { color: colors.textPrimary, fontSize: 15, fontWeight: '800', marginBottom: 12 },
+    overviewGrid: { flexDirection: 'row', justifyContent: 'space-between' },
+    overviewItem: { flex: 1, alignItems: 'center' },
+    overviewValue: { color: colors.primary, fontSize: 21, fontWeight: '800' },
+    overviewLabel: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
+    overdueSummary: { color: colors.warning, fontSize: 12, fontWeight: '700', marginTop: 10 },
     stateCard: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 16, padding: 20, alignItems: 'center' },
     stateTitle: { color: colors.textPrimary, fontWeight: '800', fontSize: 17 },
     stateText: { color: colors.textSecondary, textAlign: 'center', lineHeight: 19, marginTop: 8, fontSize: 13 },
