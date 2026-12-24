@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 
 import { AuthContext } from '@/features/auth/context/AuthContext'
+import { colors } from '@/shared/theme/colors'
 import { useTrainingStats, useTrainingPrograms } from '../hooks/useTraining'
 
 export default function TrainingScreen() {
@@ -51,7 +52,7 @@ export default function TrainingScreen() {
     if (isLoading) {
         return (
             <View style={styles.loaderContainer}>
-                <ActivityIndicator size="large" color="#ff8c00" />
+                <ActivityIndicator size="large" color={colors.primary} />
             </View>
         )
     }
@@ -64,7 +65,7 @@ export default function TrainingScreen() {
                     <RefreshControl
                         refreshing={isRefreshing}
                         onRefresh={handleRefresh}
-                        tintColor="#ff8c00"
+                        tintColor={colors.primary}
                     />
                 }
             >
@@ -145,6 +146,7 @@ export default function TrainingScreen() {
                 ) : null}
 
                 <Text style={styles.sectionTitle}>Programmi</Text>
+                <Text style={styles.programsHint}>Qui trovi il catalogo. Per seguire e consuntivare un percorso assegnato, apri “I miei programmi assegnati” nella sezione AI Training.</Text>
 
                 {programsError ? (
                     <View style={styles.errorState}>
@@ -164,9 +166,6 @@ export default function TrainingScreen() {
                         <View key={program.id} style={styles.programCard}>
                             <Text style={styles.programTitle}>{program.title}</Text>
                             <Text style={styles.programDesc}>{program.description}</Text>
-                            <Text style={styles.pendingAction}>
-                                Avvio sessione da programma non ancora disponibile
-                            </Text>
                         </View>
                     ))
                 )}
@@ -178,17 +177,17 @@ export default function TrainingScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0F172A',
+        backgroundColor: colors.background,
     },
     loaderContainer: {
         flex: 1,
         justifyContent: 'center',
-        backgroundColor: '#0F172A',
+        backgroundColor: colors.background,
     },
     title: {
         fontSize: 28,
         fontWeight: '700',
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         marginBottom: 20,
     },
     statsRow: {
@@ -197,7 +196,7 @@ const styles = StyleSheet.create({
         marginBottom: 24,
     },
     weeklyCard: {
-        backgroundColor: '#1E293B',
+        backgroundColor: colors.surface,
         borderRadius: 16,
         padding: 14,
         marginBottom: 28,
@@ -209,33 +208,33 @@ const styles = StyleSheet.create({
         gap: 7,
     },
     legendDot: { width: 8, height: 8, borderRadius: 4 },
-    plannedDot: { backgroundColor: '#64748B' },
-    completedDot: { backgroundColor: '#F97316' },
-    weekLegend: { color: '#CBD5E1', fontSize: 10, marginRight: 8 },
+    plannedDot: { backgroundColor: colors.textMuted },
+    completedDot: { backgroundColor: colors.primary },
+    weekLegend: { color: colors.textSecondary, fontSize: 10, marginRight: 8 },
     weekRow: {
         paddingVertical: 9,
         borderTopWidth: 1,
-        borderTopColor: '#334155',
+        borderTopColor: colors.cardBorder,
     },
     weekHeader: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         marginBottom: 6,
     },
-    weekLabel: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
-    weekSummary: { color: '#CBD5E1', fontSize: 11 },
+    weekLabel: { color: colors.textPrimary, fontSize: 12, fontWeight: '700' },
+    weekSummary: { color: colors.textSecondary, fontSize: 11 },
     barTrack: {
         height: 6,
-        backgroundColor: '#334155',
+        backgroundColor: colors.cardBorder,
         borderRadius: 4,
         overflow: 'hidden',
         marginBottom: 4,
     },
-    plannedBar: { height: 6, backgroundColor: '#64748B', borderRadius: 4 },
-    completedBar: { height: 6, backgroundColor: '#F97316', borderRadius: 4 },
-    weekMeta: { color: '#94A3B8', fontSize: 10, marginTop: 3 },
+    plannedBar: { height: 6, backgroundColor: colors.textMuted, borderRadius: 4 },
+    completedBar: { height: 6, backgroundColor: colors.primary, borderRadius: 4 },
+    weekMeta: { color: colors.textMuted, fontSize: 10, marginTop: 3 },
     statCard: {
-        backgroundColor: '#1E293B',
+        backgroundColor: colors.surface,
         flex: 1,
         marginHorizontal: 5,
         padding: 20,
@@ -245,63 +244,64 @@ const styles = StyleSheet.create({
     statNumber: {
         fontSize: 22,
         fontWeight: '700',
-        color: '#F97316',
+        color: colors.primary,
     },
     statLabel: {
-        color: '#94A3B8',
+        color: colors.textMuted,
         marginTop: 4,
     },
     sectionTitle: {
         fontSize: 18,
         fontWeight: '600',
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         marginBottom: 15,
     },
+    programsHint: {
+        color: colors.textMuted,
+        fontSize: 12,
+        lineHeight: 18,
+        marginTop: -7,
+        marginBottom: 14,
+    },
     programCard: {
-        backgroundColor: '#1E293B',
+        backgroundColor: colors.surface,
         padding: 20,
         borderRadius: 18,
         marginBottom: 15,
     },
     programTitle: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontWeight: '700',
     },
     programDesc: {
-        color: '#94A3B8',
+        color: colors.textMuted,
         marginVertical: 8,
     },
-    pendingAction: {
-        color: '#94A3B8',
-        fontSize: 12,
-        marginTop: 12,
-        fontStyle: 'italic',
-    },
     emptyState: {
-        backgroundColor: '#1E293B',
+        backgroundColor: colors.surface,
         padding: 20,
         borderRadius: 18,
         alignItems: 'center',
         marginBottom: 15,
     },
     emptyText: {
-        color: '#94A3B8',
+        color: colors.textMuted,
         fontSize: 16,
         textAlign: 'center',
     },
     errorState: {
-        backgroundColor: '#1E293B',
+        backgroundColor: colors.surface,
         padding: 20,
         borderRadius: 18,
         marginBottom: 15,
     },
     errorText: {
-        color: '#FCA5A5',
+        color: colors.error,
         fontSize: 14,
         marginBottom: 10,
     },
     retryText: {
-        color: '#F97316',
+        color: colors.primary,
         fontWeight: '700',
     },
 })
