@@ -23,6 +23,7 @@ export default function StatsScreen({ navigation, route }: any) {
     const [coldZoneShots, setColdZoneShots] = useState<any[]>([])
     const [careerStats, setCareerStats] = useState<CareerStats | null>(null)
     const [isLoading, setIsLoading] = useState(true)
+    const [loadError, setLoadError] = useState(false)
     const { alert, showError } = useCustomAlert()
 
     useEffect(() => { loadAllStats() }, [sessionId, user?.id])
@@ -34,6 +35,7 @@ export default function StatsScreen({ navigation, route }: any) {
         }
 
         setIsLoading(true)
+        setLoadError(false)
         try {
             // Le statistiche carriera sono indipendenti dalla singola sessione:
             // la schermata può quindi essere aperta anche dal menu principale.
@@ -59,6 +61,7 @@ export default function StatsScreen({ navigation, route }: any) {
                 }
             }
         } catch (e: any) {
+            setLoadError(true)
             showError('Errore', e.message || 'Impossibile caricare le statistiche')
         } finally {
             setIsLoading(false)
@@ -193,10 +196,10 @@ export default function StatsScreen({ navigation, route }: any) {
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <TouchableOpacity onPress={handleBack} style={styles.headerBtn}>
+                <TouchableOpacity onPress={handleBack} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="Torna indietro">
                     <Text style={styles.headerBtnText}>←</Text>
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>Statistiche</Text>
+                <Text accessibilityRole="header" style={styles.headerTitle}>Statistiche</Text>
                 {sessionId ? (
                     <TouchableOpacity
                         style={styles.chartBtn}
@@ -211,6 +214,14 @@ export default function StatsScreen({ navigation, route }: any) {
                 {isLoading ? (
                     <View style={styles.loading}>
                         <Text style={styles.loadingText}>Caricamento statistiche...</Text>
+                    </View>
+                ) : loadError ? (
+                    <View style={styles.card}>
+                        <Text style={styles.cardTitle}>Statistiche non disponibili</Text>
+                        <Text style={styles.emptyText}>Non è stato possibile recuperare i dati. Controlla la connessione e riprova.</Text>
+                        <TouchableOpacity style={styles.homeBtn} onPress={() => void loadAllStats()} accessibilityRole="button" accessibilityLabel="Riprova a caricare le statistiche">
+                            <Text style={styles.homeBtnText}>Riprova</Text>
+                        </TouchableOpacity>
                     </View>
                 ) : (
                     <>
@@ -229,7 +240,7 @@ export default function StatsScreen({ navigation, route }: any) {
                         )}
 
                         {/* Torna alla home */}
-                        <TouchableOpacity style={styles.homeBtn} onPress={handleBack}>
+                        <TouchableOpacity style={styles.homeBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel="Torna agli allenamenti">
                             <Text style={styles.homeBtnText}>🏠 Torna agli Allenamenti</Text>
                         </TouchableOpacity>
                     </>
