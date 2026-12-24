@@ -69,7 +69,7 @@ export default function AssignedTrainingProgramsScreen() {
                 contentContainerStyle={styles.content}
                 refreshControl={<RefreshControl refreshing={assignmentsQuery.isFetching} onRefresh={() => void assignmentsQuery.refetch()} tintColor={colors.primary} />}
             >
-                <Text style={styles.title}>Programmi assegnati</Text>
+                <Text accessibilityRole="header" style={styles.title}>Programmi assegnati</Text>
                 <Text style={styles.subtitle}>I programmi condivisi con te dai Trainer autorizzati.</Text>
 
                 {!assignmentsQuery.isLoading && !assignmentsQuery.isError && assignmentsQuery.data?.length ? (
@@ -91,7 +91,7 @@ export default function AssignedTrainingProgramsScreen() {
                     <View style={styles.stateCard}>
                         <Text style={styles.stateTitle}>Programmi non disponibili</Text>
                         <Text style={styles.stateText}>Non è stato possibile caricare i programmi assegnati.</Text>
-                        <TouchableOpacity onPress={() => void assignmentsQuery.refetch()}><Text style={styles.linkText}>Riprova</Text></TouchableOpacity>
+                        <TouchableOpacity onPress={() => void assignmentsQuery.refetch()} accessibilityRole="button" accessibilityLabel="Riprova a caricare i programmi assegnati"><Text style={styles.linkText}>Riprova</Text></TouchableOpacity>
                     </View>
                 ) : assignmentsQuery.data?.length ? (
                     assignmentsQuery.data.map(assignment => {
@@ -132,12 +132,12 @@ export default function AssignedTrainingProgramsScreen() {
                                 <TrainingAssignmentSessionsPanel assignmentId={assignment.id} mode="athlete" assignmentStatus={assignment.status} programJson={program?.programJson} />
                                 {!!assignment.notes && <Text style={styles.coachNote}>Nota del Trainer: {assignment.notes}</Text>}
                                 {canStart && (
-                                    <TouchableOpacity style={styles.actionButton} disabled={statusMutation.isPending} onPress={() => statusMutation.mutate({ id: assignment.id, status: 'IN_PROGRESS' })}>
+                                    <TouchableOpacity style={styles.actionButton} disabled={statusMutation.isPending} onPress={() => statusMutation.mutate({ id: assignment.id, status: 'IN_PROGRESS' })} accessibilityRole="button" accessibilityLabel={`Avvia il programma ${program?.title || 'di allenamento'}`}>
                                         {statusMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.actionText}>Avvia programma</Text>}
                                     </TouchableOpacity>
                                 )}
                                 {canComplete && (
-                                    <TouchableOpacity style={styles.actionButton} disabled={statusMutation.isPending} onPress={() => statusMutation.mutate({ id: assignment.id, status: 'COMPLETED' })}>
+                                    <TouchableOpacity style={styles.actionButton} disabled={statusMutation.isPending} onPress={() => statusMutation.mutate({ id: assignment.id, status: 'COMPLETED' })} accessibilityRole="button" accessibilityLabel={`Segna come completato il programma ${program?.title || 'di allenamento'}`}>
                                         {statusMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.actionText}>Segna come completato</Text>}
                                     </TouchableOpacity>
                                 )}
