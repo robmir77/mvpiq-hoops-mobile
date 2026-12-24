@@ -114,7 +114,7 @@ export default function TrainingSessionsCalendar({ assignments, mode, loading = 
     </View>
     <View style={styles.agendaHeader}>
       <Text style={styles.agendaTitle}>{selectedDate.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</Text>
-      <Text style={styles.count}>{selectedEntries.length} sessioni</Text>
+      <Text style={styles.count}>{loading ? '…' : `${selectedEntries.length} sessioni`}</Text>
     </View>
     {loading ? <ActivityIndicator color={colors.primary} style={{margin:12}} /> : assignments.length === 0 ? <Text style={styles.empty}>{mode === 'trainer' ? 'Non hai ancora programmi assegnati da pianificare.' : 'Non hai ancora sessioni assegnate.'}</Text> :
       query.isLoading ? <ActivityIndicator color={colors.primary} style={{margin:12}}/> :
