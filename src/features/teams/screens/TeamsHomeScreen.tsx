@@ -302,7 +302,6 @@ export default function TeamsHomeScreen() {
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ['teams', selectedTeamId, 'matches'] })
             setMatchOpponent('')
-            setMatchDateTime('')
             setMatchVenue('')
             setMatchCompetition('')
             setMatchHomeAway('HOME')
