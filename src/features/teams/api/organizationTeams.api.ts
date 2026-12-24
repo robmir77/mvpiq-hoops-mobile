@@ -30,6 +30,7 @@ export interface OrganizationTeam {
     status: string
     membershipRole?: TeamMembershipRole
     activeMemberCount?: number
+    publiclyDiscoverable?: boolean
 }
 
 export interface OrganizationMember {
@@ -153,6 +154,7 @@ export const updateTeamProfile = async (teamId: string, payload: {
     genderCategory?: string | null
     primaryColor: string
     secondaryColor: string
+    publiclyDiscoverable?: boolean
 }): Promise<OrganizationTeam> =>
     unwrap<OrganizationTeam>(await apiClient.put('/teams/' + teamId, payload))
 

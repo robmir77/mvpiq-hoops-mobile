@@ -9,6 +9,7 @@ import {
     RefreshControl,
     ScrollView,
     StyleSheet,
+    Switch,
     Text,
     TextInput,
     TouchableOpacity,
@@ -76,6 +77,7 @@ export default function TeamsHomeScreen() {
     const [teamEditGenderCategory, setTeamEditGenderCategory] = useState('')
     const [teamEditPrimaryColor, setTeamEditPrimaryColor] = useState('#FF8C00')
     const [teamEditSecondaryColor, setTeamEditSecondaryColor] = useState('#0B0F1A')
+    const [teamEditPubliclyDiscoverable, setTeamEditPubliclyDiscoverable] = useState(false)
     const [sportCode, setSportCode] = useState('BASKETBALL')
     const [ageGroup, setAgeGroup] = useState('')
     const [genderCategory, setGenderCategory] = useState('')
@@ -338,7 +340,7 @@ export default function TeamsHomeScreen() {
     const updateTeamProfileMutation = useMutation({
         mutationFn: (input: { teamId: string; payload: {
             name: string; ageGroup?: string | null; genderCategory?: string | null
-            primaryColor: string; secondaryColor: string
+            primaryColor: string; secondaryColor: string; publiclyDiscoverable?: boolean
         } }) => updateTeamProfile(input.teamId, input.payload),
         onSuccess: async () => {
             await Promise.all([
@@ -453,6 +455,7 @@ export default function TeamsHomeScreen() {
         setTeamEditGenderCategory(team.genderCategory ?? '')
         setTeamEditPrimaryColor(team.primaryColor || '#FF8C00')
         setTeamEditSecondaryColor(team.secondaryColor || '#0B0F1A')
+        setTeamEditPubliclyDiscoverable(team.publiclyDiscoverable === true)
         setModal('editTeamProfile')
     }
 
@@ -469,6 +472,7 @@ export default function TeamsHomeScreen() {
                 genderCategory: teamEditGenderCategory.trim() || null,
                 primaryColor: teamEditPrimaryColor,
                 secondaryColor: teamEditSecondaryColor,
+                publiclyDiscoverable: teamEditPubliclyDiscoverable,
             },
         })
     }
@@ -713,6 +717,19 @@ export default function TeamsHomeScreen() {
                                     <View style={[styles.teamPreview, { borderColor: teamEditPrimaryColor, backgroundColor: teamEditSecondaryColor }]}>
                                         <View style={[styles.previewDot, { backgroundColor: teamEditPrimaryColor }]} />
                                         <View><Text style={styles.previewTitle}>{teamEditName || 'Nome squadra'}</Text><Text style={styles.previewSubtitle}>Anteprima colori sociali</Text></View>
+                                    </View>
+                                    <View style={styles.publicDiscoveryRow}>
+                                        <View style={{ flex: 1 }}>
+                                            <Text style={styles.fieldLabel}>Mostra la squadra nella ricerca pubblica</Text>
+                                            <Text style={styles.publicDiscoveryHint}>Se attivi, nome, sport, logo e colori saranno visibili anche agli ospiti. Roster e dati dei membri resteranno privati.</Text>
+                                        </View>
+                                        <Switch
+                                            value={teamEditPubliclyDiscoverable}
+                                            onValueChange={setTeamEditPubliclyDiscoverable}
+                                            trackColor={{ false: colors.disabled, true: colors.primary }}
+                                            thumbColor="#FFFFFF"
+                                            accessibilityLabel="Rendi la squadra pubblicamente visibile"
+                                        />
                                     </View>
                                 </>
                             ) : null}
@@ -1153,6 +1170,8 @@ const styles = StyleSheet.create({
     colorRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 12 },
     colorSwatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.cardBorder },
     colorSwatchSelected: { borderColor: colors.textPrimary, borderWidth: 3, transform: [{ scale: 1.12 }] },
+    publicDiscoveryRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, padding: 14, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
+    publicDiscoveryHint: { color: colors.textSecondary, fontSize: 12, lineHeight: 17, marginTop: 4 },
     teamPreview: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderRadius: 12, padding: 14, marginBottom: 10, gap: 12 },
     previewDot: { width: 22, height: 22, borderRadius: 11 },
     previewTitle: { color: colors.textPrimary, fontSize: 16, fontWeight: '700' },
