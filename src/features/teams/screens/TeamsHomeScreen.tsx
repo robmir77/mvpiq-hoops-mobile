@@ -47,6 +47,7 @@ import {
 } from '../api/organizationTeams.api'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { colors } from '@/shared/theme/colors'
+import TeamMatchCallupPanel from './TeamMatchCallupPanel'
 
 type ModalKind = 'organization' | 'team' | 'organizationMember' | 'teamMember' | 'editTeamMember' | 'editTeamProfile' | 'match' | 'editMatch' | null
 
@@ -56,6 +57,7 @@ const messageFromError = (error: any, fallback: string) =>
 export default function TeamsHomeScreen() {
     const auth = useContext(AuthContext)
     const activeRole = auth?.activeRole ?? 'anonymous'
+    const currentUserId = auth?.user?.id
     const queryClient = useQueryClient()
     const { showSuccess, showError, showInfo, showWarning } = useGlobalAlert()
 
@@ -973,6 +975,16 @@ export default function TeamsHomeScreen() {
                             <Text style={styles.emptyText}>Nessuna partita in calendario. Aggiungi la prima partita.</Text>
                         ) : null}
                     </View>
+                ) : null}
+
+                {selectedTeamId ? (
+                    <TeamMatchCallupPanel
+                        teamId={selectedTeamId}
+                        matches={teamMatchesQuery.data ?? []}
+                        members={teamMembersQuery.data ?? []}
+                        currentUserId={currentUserId}
+                        canManage={canManageSelectedTeam}
+                    />
                 ) : null}
 
                 {selectedTeamId ? (

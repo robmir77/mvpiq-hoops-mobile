@@ -221,3 +221,68 @@ export const updateTeamMatch = async (teamId: string, matchId: string, payload: 
 
 export const cancelTeamMatch = async (teamId: string, matchId: string): Promise<TeamMatch> =>
     unwrap<TeamMatch>(await apiClient.delete('/teams/' + teamId + '/matches/' + matchId))
+
+
+export type CallupStatus = 'NOT_CREATED' | 'DRAFT' | 'PUBLISHED' | 'CANCELLED'
+export type CallupLineupRole = 'UNASSIGNED' | 'STARTER' | 'SUBSTITUTE'
+export type CallupResponseStatus = 'PENDING' | 'AVAILABLE' | 'UNAVAILABLE'
+
+export interface TeamMatchCallupPlayer {
+    id: string
+    membershipId: string
+    userId: string
+    username?: string
+    displayName?: string | null
+    avatarUrl?: string | null
+    jerseyNumber?: number | null
+    lineupRole: CallupLineupRole
+    responseStatus: CallupResponseStatus
+    responseNote?: string | null
+    respondedAt?: string | null
+}
+
+export interface TeamMatchCallup {
+    id: string | null
+    teamId: string
+    matchId: string
+    matchOpponent?: string
+    matchStartsAt?: string
+    status: CallupStatus
+    notes?: string | null
+    publishedAt?: string | null
+    players: TeamMatchCallupPlayer[]
+}
+
+const callupPath = (teamId: string, matchId: string) =>
+    '/teams/' + teamId + '/matches/' + matchId + '/callup'
+
+export const getTeamMatchCallup = async (teamId: string, matchId: string): Promise<TeamMatchCallup> =>
+    unwrap<TeamMatchCallup>(await apiClient.get(callupPath(teamId, matchId)))
+
+export const createTeamMatchCallup = async (
+    teamId: string,
+    matchId: string,
+    notes?: string
+): Promise<TeamMatchCallup> =>
+    unwrap<TeamMatchCallup>(await apiClient.post(callupPath(teamId, matchId), { notes }))
+
+export const updateTeamMatchCallup = async (
+    teamId: string,
+    matchId: string,
+    payload: { notes?: string; players: Array<{ membershipId: string; lineupRole: CallupLineupRole }> }
+): Promise<TeamMatchCallup> =>
+    unwrap<TeamMatchCallup>(await apiClient.put(callupPath(teamId, matchId), payload))
+
+export const publishTeamMatchCallup = async (teamId: string, matchId: string): Promise<TeamMatchCallup> =>
+    unwrap<TeamMatchCallup>(await apiClient.post(callupPath(teamId, matchId) + '/publish'))
+
+export const respondToTeamMatchCallup = async (
+    teamId: string,
+    matchId: string,
+    responseStatus: Exclude<CallupResponseStatus, 'PENDING'>,
+    responseNote?: string
+): Promise<TeamMatchCallupPlayer> =>
+    unwrap<TeamMatchCallupPlayer>(await apiClient.patch(callupPath(teamId, matchId) + '/response', {
+        responseStatus,
+        responseNote,
+    }))
