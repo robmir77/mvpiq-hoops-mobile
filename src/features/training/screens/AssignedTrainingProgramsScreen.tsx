@@ -129,7 +129,7 @@ export default function AssignedTrainingProgramsScreen() {
                                         ))}
                                     </View>
                                 ))}
-                                <TrainingAssignmentSessionsPanel assignmentId={assignment.id} mode="athlete" programJson={program?.programJson} />
+                                <TrainingAssignmentSessionsPanel assignmentId={assignment.id} mode="athlete" assignmentStatus={assignment.status} programJson={program?.programJson} />
                                 {!!assignment.notes && <Text style={styles.coachNote}>Nota del Trainer: {assignment.notes}</Text>}
                                 {canStart && (
                                     <TouchableOpacity style={styles.actionButton} disabled={statusMutation.isPending} onPress={() => statusMutation.mutate({ id: assignment.id, status: 'IN_PROGRESS' })}>
