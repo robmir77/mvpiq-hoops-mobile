@@ -95,6 +95,9 @@ export default function AiTrainingGeneratorScreen() {
         <View style={styles.container}>
             <ScrollView contentContainerStyle={{ padding: 20 }}>
                 <Text style={styles.title}>Genera Programma con AI</Text>
+                <TouchableOpacity style={styles.assignedProgramsButton} onPress={() => navigation.navigate('AssignedTrainingPrograms')}>
+                    <Text style={styles.assignedProgramsButtonText}>I miei programmi assegnati →</Text>
+                </TouchableOpacity>
                 
                 <View style={styles.form}>
                     <View style={styles.field}>
@@ -222,6 +225,21 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: '#1a1a1a',
+    },
+    assignedProgramsButton: {
+        alignSelf: 'stretch',
+        backgroundColor: '#2a2a2a',
+        borderWidth: 1,
+        borderColor: '#ff8c00',
+        borderRadius: 10,
+        padding: 12,
+        alignItems: 'center',
+        marginBottom: 18,
+    },
+    assignedProgramsButtonText: {
+        color: '#ff8c00',
+        fontSize: 13,
+        fontWeight: '700',
     },
     title: {
         fontSize: 28,
