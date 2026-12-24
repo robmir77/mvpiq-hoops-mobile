@@ -8,6 +8,14 @@ export interface TrainerFollow {
     trainerId: string
     playerId: string
     followDate?: string
+    createdAt?: string
+    player?: {
+        id: string
+        username?: string
+        displayName?: string
+        avatarUrl?: string | null
+        publicProfile?: boolean
+    } | null
 }
 
 export interface FollowRequest {
@@ -42,9 +50,9 @@ export const unfollowPlayer = async (
     playerId: string
 ): Promise<void> => {
     try {
-        await apiClient.delete(
-            `/trainer/follow?trainerId=${trainerId}&playerId=${playerId}`
-        )
+        await apiClient.delete('/trainer/follow', {
+            params: { trainerId, playerId },
+        })
     } catch (error: any) {
         console.error(
             'Errore unfollow giocatore:',
