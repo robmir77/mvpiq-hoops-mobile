@@ -114,8 +114,7 @@ const ROLE_ACTIONS: Record<UserRole, DashboardAction[]> = {
     ],
     [UserRole.GUEST]: [
         { sectionIds: ['player_events'], title: 'Eventi', description: 'Scopri gli eventi pubblici' },
-        { sectionIds: ['player_cv'], title: 'Profili pubblici', description: 'Scopri i profili condivisi' },
-        { sectionIds: ['player_media'], title: 'Media', description: 'Contenuti disponibili' },
+        { sectionIds: ['player_media'], title: 'Media', description: 'Video pubblici della community' },
     ],
 }
 

@@ -1,22 +1,26 @@
-import React, { useContext, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, ActivityIndicator, RefreshControl, Linking, Alert } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AuthContext } from '@/features/auth/context/AuthContext'
+import { UserRole } from '@/features/auth/types/auth.types'
 import { colors } from '@/shared/theme/colors'
 import { globalStyles } from '@/shared/theme/globalStyles'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 import { deleteMedia, fetchMyMedia, fetchPublicMedia, MediaAsset, uploadMediaVideo } from '../api/media.api'
 
 export default function MediaScreen() {
-    const userId = useContext(AuthContext)?.user?.id ?? ''
+    const auth = useContext(AuthContext)
+    const userId = auth?.user?.id ?? ''
+    const isGuest = auth?.activeRole === UserRole.GUEST
     const qc = useQueryClient()
     const { alert, showError, showSuccess } = useCustomAlert()
     const [title, setTitle] = useState('')
     const [description, setDescription] = useState('')
     const [visibility, setVisibility] = useState<'PRIVATE' | 'PUBLIC'>('PRIVATE')
-    const [activeTab, setActiveTab] = useState<'MINE' | 'COMMUNITY'>('MINE')
-    const mediaQuery = useQuery({ queryKey: ['my-media', userId], queryFn: () => fetchMyMedia(userId), enabled: !!userId })
+    const [activeTab, setActiveTab] = useState<'MINE' | 'COMMUNITY'>(isGuest ? 'COMMUNITY' : 'MINE')
+    useEffect(() => { if (isGuest) setActiveTab('COMMUNITY') }, [isGuest])
+    const mediaQuery = useQuery({ queryKey: ['my-media', userId], queryFn: () => fetchMyMedia(userId), enabled: !!userId && !isGuest })
     const publicQuery = useQuery({ queryKey: ['public-media'], queryFn: fetchPublicMedia, enabled: activeTab === 'COMMUNITY' })
     const visibleItems = activeTab === 'MINE' ? (mediaQuery.data || []) : (publicQuery.data || [])
     const uploadMutation = useMutation({
@@ -78,10 +82,10 @@ export default function MediaScreen() {
                         <Text style={styles.heading}>Media</Text>
                         <Text style={styles.subtitle}>Raccogli i video delle tue sessioni e scopri i contenuti condivisi dagli altri atleti.</Text>
                         <View style={styles.tabs}>
-                            <TouchableOpacity onPress={() => setActiveTab('MINE')} style={[styles.tab, activeTab === 'MINE' && styles.tabActive]}><Text style={[styles.tabText, activeTab === 'MINE' && styles.tabTextActive]}>I miei contenuti</Text></TouchableOpacity>
+                            {!isGuest && <TouchableOpacity onPress={() => setActiveTab('MINE')} style={[styles.tab, activeTab === 'MINE' && styles.tabActive]}><Text style={[styles.tabText, activeTab === 'MINE' && styles.tabTextActive]}>I miei contenuti</Text></TouchableOpacity>}
                             <TouchableOpacity onPress={() => setActiveTab('COMMUNITY')} style={[styles.tab, activeTab === 'COMMUNITY' && styles.tabActive]}><Text style={[styles.tabText, activeTab === 'COMMUNITY' && styles.tabTextActive]}>Community</Text></TouchableOpacity>
                         </View>
-                        {activeTab === 'MINE' && <View style={styles.uploadPanel}>
+                        {activeTab === 'MINE' && !isGuest && <View style={styles.uploadPanel}>
                             <Text style={styles.panelTitle}>Carica un video</Text>
                             <TextInput style={styles.input} placeholder="Titolo del video" placeholderTextColor={colors.textSecondary} value={title} onChangeText={setTitle} />
                             <TextInput style={[styles.input, { minHeight: 70 }]} placeholder="Descrizione (facoltativa)" placeholderTextColor={colors.textSecondary} value={description} onChangeText={setDescription} multiline />
@@ -97,11 +101,11 @@ export default function MediaScreen() {
                             </TouchableOpacity>
                             <Text style={styles.limit}>Solo video · massimo 60 secondi e 10 MB per caricamento.</Text>
                         </View>}
-                        <Text style={styles.sectionTitle}>{activeTab === 'MINE' ? 'I miei contenuti' : 'Video pubblici della community'}</Text>
+                        <Text style={styles.sectionTitle}>{activeTab === 'MINE' && !isGuest ? 'I miei contenuti' : 'Video pubblici della community'}</Text>
                         {(activeTab === 'MINE' ? mediaQuery.isLoading : publicQuery.isLoading) && <ActivityIndicator color={colors.primary} />}
                     </View>
                 }
-                ListEmptyComponent={!(activeTab === 'MINE' ? mediaQuery.isLoading : publicQuery.isLoading) ? <Text style={styles.empty}>{activeTab === 'MINE' ? 'Non hai ancora caricato video.' : 'Non ci sono ancora video pubblici.'}</Text> : null}
+                ListEmptyComponent={!(activeTab === 'MINE' ? mediaQuery.isLoading : publicQuery.isLoading) ? <Text style={styles.empty}>{activeTab === 'MINE' && !isGuest ? 'Non hai ancora caricato video.' : 'Non ci sono ancora video pubblici.'}</Text> : null}
             />
         </View>
     )

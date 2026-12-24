@@ -9,6 +9,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { useUpcomingEvents, useEventsByParticipant } from '../hooks/useEvents'
 import { useQueryClient } from '@tanstack/react-query'
 import { Event, EventType } from '../types/events.types'
+import { UserRole } from '@/features/auth/types/auth.types'
 
 type FilterTab = 'upcoming' | 'mine'
 type TypeFilter = 'ALL' | EventType
@@ -73,6 +74,7 @@ function EventCard({ event, onPress }: { event: Event; onPress: () => void }) {
 export default function EventsHomeScreen({ navigation }: any) {
     const auth = useContext(AuthContext)
     const userId = auth?.user?.id ?? ''
+    const isGuest = auth?.activeRole === UserRole.GUEST
     const qc = useQueryClient()
 
     const [activeTab, setActiveTab] = useState<FilterTab>('upcoming')
@@ -82,7 +84,7 @@ export default function EventsHomeScreen({ navigation }: any) {
     const typeParam = typeFilter === 'ALL' ? undefined : typeFilter
 
     const upcoming = useUpcomingEvents(typeParam)
-    const myEvents = useEventsByParticipant(userId)
+    const myEvents = useEventsByParticipant(isGuest ? '' : userId)
 
     const activeQuery = activeTab === 'upcoming' ? upcoming : myEvents
     const events: Event[] = activeQuery.data ?? []
@@ -98,18 +100,18 @@ export default function EventsHomeScreen({ navigation }: any) {
             {/* Header */}
             <View style={styles.header}>
                 <Text style={styles.headerTitle}>Eventi</Text>
-                <TouchableOpacity
+                {!isGuest && <TouchableOpacity
                     style={styles.createButton}
                     onPress={() => navigation.navigate('EventCreate')}
                     activeOpacity={0.8}
                 >
                     <Text style={styles.createButtonText}>+ Crea</Text>
-                </TouchableOpacity>
+                </TouchableOpacity>}
             </View>
 
             {/* Tab: Upcoming / I miei */}
             <View style={styles.tabRow}>
-                {(['upcoming', 'mine'] as FilterTab[]).map(tab => (
+                {(isGuest ? ['upcoming'] as FilterTab[] : ['upcoming', 'mine'] as FilterTab[]).map(tab => (
                     <TouchableOpacity
                         key={tab}
                         style={[styles.tab, activeTab === tab && styles.tabActive]}
