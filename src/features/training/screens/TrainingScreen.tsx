@@ -130,6 +130,7 @@ export default function TrainingScreen() {
                                             </View>
                                             <Text style={styles.weekMeta}>
                                                 {week.actualMinutes} min effettivi · {week.plannedMinutes} min previsti
+                                                {(week.otherCompletedSessions || 0) > 0 ? ` · ${week.otherCompletedSessions} extra` : ''}
                                             </Text>
                                         </View>
                                     )

@@ -4,6 +4,7 @@ export interface TrainingWeeklyProgress {
     completedSessions: number
     plannedMinutes: number
     actualMinutes: number
+    otherCompletedSessions?: number
 }
 
 export interface TrainingStats {
