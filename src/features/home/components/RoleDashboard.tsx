@@ -170,12 +170,15 @@ export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections,
 export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, upcomingMatches = [], matchesLoading = false, matchesError = false, callupSummary, recentNotifications = [], notificationsLoading = false, notificationsError = false, notificationRoute, onRetry, scoutRanking = [], scoutRankingLoading = false, scoutRankingError = false, trainerClients = [], trainerClientsLoading = false, trainerClientsError = false, trainerPrograms = [], trainerProgramsLoading = false, trainerProgramsError = false, onNavigate }) => {
     const copy = ROLE_COPY[role]
     const actions = getAvailableActions(role, sections)
-    const hasEditorialTools = role === UserRole.CREATOR && actions.length > 0
-    const emptyMessage = role === UserRole.CREATOR
-        ? 'Carica e organizza i tuoi video, scegliendo se mantenerli privati o condividerli con la community.'
-        : role === UserRole.GUEST
-            ? 'Consulta gli eventi e i video pubblici disponibili. I contenuti privati restano protetti.'
-            : 'Non risultano funzioni disponibili per il ruolo attivo. Verifica le autorizzazioni del tuo account.'
+    const emptyMessage = role === UserRole.GUEST
+        ? 'Consulta gli eventi e i video pubblici disponibili. I contenuti privati restano protetti.'
+        : role === UserRole.CREATOR
+            ? 'La sezione Contenuti non è al momento abilitata per questo profilo. Le funzioni disponibili compariranno qui quando saranno attive.'
+            : role === UserRole.SCOUT
+                ? 'Non risultano strumenti di scouting abilitati per il profilo attivo. Verifica le autorizzazioni del tuo account.'
+                : role === UserRole.TRAINER
+                    ? 'Non risultano funzioni Trainer abilitate per il profilo attivo. Verifica le autorizzazioni del tuo account.'
+                    : 'Non risultano funzioni disponibili per il ruolo attivo. Verifica le autorizzazioni del tuo account.'
 
     return (
         <View style={styles.container}>
