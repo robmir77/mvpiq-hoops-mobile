@@ -8,21 +8,17 @@ import {
   TextInput,
   ActivityIndicator,
 } from 'react-native'
-import { searchTrainers, TrainerProfile, TrainerSpecialization, SPECIALIZATION_LABELS } from '@/features/trainer/api/trainer.api'
+import { searchTrainers, PublicTrainerProfile } from '@/features/trainer/api/trainer.api'
 import { getScoutPlayerProfile, searchPlayers, ScoutPublicPlayer } from '../api/scouting.api'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
-
-type SearchFilters = { position: string }
 
 export default function ScoutingScreen() {
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [filters, setFilters] = useState<SearchFilters>({ position: '' })
   const [results, setResults] = useState<any[]>([])
   const [selectedAthlete, setSelectedAthlete] = useState<(ScoutPublicPlayer & { publicProfile: boolean }) | null>(null)
   const [profileLoading, setProfileLoading] = useState(false)
-  const [showFilters, setShowFilters] = useState(false)
   const [searchType, setSearchType] = useState<'athletes' | 'trainers'>('athletes')
   const { alert, showError } = useCustomAlert()
 
@@ -49,17 +45,8 @@ export default function ScoutingScreen() {
     setLoadError(false)
     try {
       if (searchType === 'trainers') {
-        const trainerFilters = {
-          specialization: (filters.position as TrainerSpecialization) || undefined,
-        }
-        const trainerResults = await searchTrainers(trainerFilters)
-        const normalizedQuery = searchQuery.trim().toLocaleLowerCase()
-        setResults(normalizedQuery
-          ? trainerResults.filter(trainer =>
-              trainer.bio?.toLocaleLowerCase().includes(normalizedQuery) ||
-              trainer.specializations?.some(spec => SPECIALIZATION_LABELS[spec]?.toLocaleLowerCase().includes(normalizedQuery))
-            )
-          : trainerResults)
+        const trainerResults = await searchTrainers({ query: searchQuery.trim() || undefined })
+        setResults(trainerResults)
       } else {
         const athleteResults = await searchPlayers({ query: searchQuery.trim() || undefined, limit: 50 })
         setResults(athleteResults)
@@ -85,14 +72,6 @@ export default function ScoutingScreen() {
     }
   }
 
-  const hasActiveFilters = () => {
-    return filters.position.trim() !== ''
-  }
-
-  const clearFilters = () => {
-    setFilters({ position: '' })
-  }
-
   const renderAthleteCard = (athlete: ScoutPublicPlayer) => (
     <View key={athlete.playerId} style={styles.athleteCard}>
       <View style={styles.athleteHeader}>
@@ -116,21 +95,12 @@ export default function ScoutingScreen() {
     </View>
   )
 
-  const renderTrainerCard = (trainer: TrainerProfile) => (
+  const renderTrainerCard = (trainer: PublicTrainerProfile) => (
     <View key={trainer.id} style={styles.trainerCard}>
       <View style={styles.trainerHeader}>
         <View style={styles.trainerInfo}>
-          <Text style={styles.trainerName}>Trainer MVPiQ</Text>
-          <Text style={styles.trainerDetails}>
-            {trainer.experience} anni exp • ⭐ {trainer.rating}
-          </Text>
-          <View style={styles.specializations}>
-            {(trainer.specializations ?? []).slice(0, 3).map(spec => (
-              <View key={spec} style={styles.specializationTag}>
-                <Text style={styles.specializationText}>{SPECIALIZATION_LABELS[spec] || spec}</Text>
-              </View>
-            ))}
-          </View>
+          <Text style={styles.trainerName}>{trainer.displayName || 'Trainer'}</Text>
+          <Text style={styles.trainerDetails}>Profilo pubblico</Text>
         </View>
         {trainer.isVerified && (
           <View style={styles.verifiedBadge}>
@@ -140,7 +110,7 @@ export default function ScoutingScreen() {
       </View>
       
       {!!trainer.bio?.trim() && <Text style={styles.trainerDetails} numberOfLines={3}>{trainer.bio.trim()}</Text>}
-      <Text style={styles.trainerDetails}>Scheda completa, programmi e contatto diretto non ancora disponibili.</Text>
+      <Text style={styles.trainerDetails}>Sono mostrate solo le informazioni che il trainer ha scelto di rendere pubbliche.</Text>
     </View>
   )
 
@@ -158,7 +128,7 @@ export default function ScoutingScreen() {
                 styles.typeButton,
                 searchType === 'athletes' && styles.typeButtonActive
               ]}
-              onPress={() => { setSearchType('athletes'); setShowFilters(false); setFilters({ position: '' }); setSelectedAthlete(null); void loadInitialData() }}
+              onPress={() => { setSearchType('athletes'); setSelectedAthlete(null); void loadInitialData() }}
             >
               <Text style={[
                 styles.typeButtonText,
@@ -175,7 +145,7 @@ export default function ScoutingScreen() {
                 styles.typeButton,
                 searchType === 'trainers' && styles.typeButtonActive
               ]}
-              onPress={() => { setSearchType('trainers'); setShowFilters(false); setSelectedAthlete(null) }}
+              onPress={() => { setSearchType('trainers'); setSelectedAthlete(null); setSearchQuery(''); setLoading(true); setLoadError(false); void searchTrainers().then(setResults).catch(() => setLoadError(true)).finally(() => setLoading(false)) }}
             >
               <Text style={[
                 styles.typeButtonText,
@@ -190,43 +160,21 @@ export default function ScoutingScreen() {
         <View style={styles.searchSection}>
           <TextInput
             style={styles.searchInput}
-            placeholder={searchType === 'athletes' ? 'Cerca tra i profili atleta pubblici...' : 'Cerca per bio o specializzazione...'}
+            placeholder={searchType === 'athletes' ? 'Cerca tra i profili atleta pubblici...' : 'Cerca tra i trainer pubblici...'}
             placeholderTextColor="#6B7280"
             value={searchQuery}
             onChangeText={setSearchQuery}
-            accessibilityLabel={searchType === 'athletes' ? 'Cerca tra i profili atleta pubblici' : 'Cerca trainer per bio o specializzazione'}
+            accessibilityLabel={searchType === 'athletes' ? 'Cerca tra i profili atleta pubblici' : 'Cerca tra i trainer pubblici'}
           />
           
           <View style={styles.searchActions}>
-            {searchType === 'trainers' ? <TouchableOpacity style={styles.filterButton} onPress={() => setShowFilters(!showFilters)} accessibilityRole="button" accessibilityLabel="Mostra o nascondi filtro specializzazione trainer" accessibilityState={{ expanded: showFilters }}>
-              <Text style={styles.filterButtonText}>Filtri {hasActiveFilters() && '•'}</Text>
-            </TouchableOpacity> : null}
-            <TouchableOpacity style={styles.searchButton} onPress={handleSearch} accessibilityRole="button" accessibilityLabel="Avvia ricerca">
+              <TouchableOpacity style={styles.searchButton} onPress={handleSearch} accessibilityRole="button" accessibilityLabel="Avvia ricerca">
               <Text style={styles.searchButtonText}>Cerca</Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        {showFilters && searchType === 'trainers' && (
-          <View style={styles.filtersSection}>
-            <View style={styles.filterRow}>
-              <TextInput
-                style={styles.filterInput}
-                placeholder="Specializzazione trainer"
-                placeholderTextColor="#6B7280"
-                value={filters.position}
-                onChangeText={(text) => setFilters({ position: text })}
-                accessibilityLabel="Filtra trainer per specializzazione"
-              />
-            </View>
 
-            <View style={styles.filterActions}>
-              <TouchableOpacity style={styles.clearButton} onPress={clearFilters}>
-                <Text style={styles.clearButtonText}>Pulisci</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
 
         <View style={styles.resultsSection}>
           <Text style={styles.resultsTitle} accessibilityRole="header">
@@ -244,7 +192,7 @@ export default function ScoutingScreen() {
             </View>
           ) : null}
           
-          {loadError && !loading ? <View style={styles.emptyState} accessibilityRole="alert"><Text style={styles.emptyText}>Caricamento o ricerca non riusciti.</Text><TouchableOpacity onPress={() => { void (searchQuery.trim() || hasActiveFilters() ? handleSearch() : loadInitialData()) }} accessibilityRole="button" accessibilityLabel="Riprova a caricare i risultati"><Text style={styles.actionButtonText}>Riprova</Text></TouchableOpacity></View> : null}
+          {loadError && !loading ? <View style={styles.emptyState} accessibilityRole="alert"><Text style={styles.emptyText}>Caricamento o ricerca non riusciti.</Text><TouchableOpacity onPress={() => { void handleSearch() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare i risultati"><Text style={styles.actionButtonText}>Riprova</Text></TouchableOpacity></View> : null}
           {loading ? (
             <View style={styles.loadingContainer}>
               <ActivityIndicator size="large" color="#F97316" />
