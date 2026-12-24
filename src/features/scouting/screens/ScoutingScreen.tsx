@@ -193,6 +193,9 @@ export default function ScoutingScreen() {
           <Text style={styles.title} accessibilityRole="header">Scouting</Text>
           <View style={styles.searchTypeToggle}>
             <TouchableOpacity
+              accessibilityRole="tab"
+              accessibilityState={{ selected: searchType === 'athletes' }}
+              accessibilityLabel="Atleti, filtra il ranking"
               style={[
                 styles.typeButton,
                 searchType === 'athletes' && styles.typeButtonActive
@@ -207,6 +210,9 @@ export default function ScoutingScreen() {
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="tab"
+              accessibilityState={{ selected: searchType === 'trainers' }}
+              accessibilityLabel="Cerca trainer"
               style={[
                 styles.typeButton,
                 searchType === 'trainers' && styles.typeButtonActive
