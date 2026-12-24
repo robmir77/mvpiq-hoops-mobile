@@ -12,6 +12,7 @@ type DashboardAction = {
 type RoleDashboardProps = {
     role: UserRole
     sections: NavigationSection[]
+    unreadCount?: number
     onNavigate: (route: string) => void
 }
 
@@ -90,7 +91,7 @@ const getAvailableActions = (role: UserRole, sections: NavigationSection[]) =>
         return match ? [{ ...action, route: match.id }] : []
     })
 
-export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections, onNavigate }) => {
+export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, onNavigate }) => {
     const actions = getAvailableActions(role, sections)
     if (!actions.length) return null
 
@@ -112,7 +113,7 @@ export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections,
                         accessibilityRole="button"
                     >
                         <Text style={styles.actionTitle}>{action.title}</Text>
-                        <Text style={styles.actionDescription}>{action.description}</Text>
+                        <Text style={styles.actionDescription}>{(action.sectionIds.includes('notifications') || action.sectionIds.includes('admin_notifications')) && unreadCount > 0 ? `${unreadCount} ${unreadCount === 1 ? 'notifica da leggere' : 'notifiche da leggere'}` : action.description}</Text>
                         <Text style={styles.actionArrow}>›</Text>
                     </TouchableOpacity>
                 ))}
@@ -121,7 +122,7 @@ export const RoleQuickActions: React.FC<RoleDashboardProps> = ({ role, sections,
     )
 }
 
-export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, onNavigate }) => {
+export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, unreadCount = 0, onNavigate }) => {
     const copy = ROLE_COPY[role]
     const actions = getAvailableActions(role, sections)
     const hasEditorialTools = role === UserRole.CREATOR && actions.length > 0
@@ -156,7 +157,7 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, on
                                 accessibilityRole="button"
                             >
                                 <Text style={styles.actionTitle}>{action.title}</Text>
-                                <Text style={styles.actionDescription}>{action.description}</Text>
+                                <Text style={styles.actionDescription}>{(action.sectionIds.includes('notifications') || action.sectionIds.includes('admin_notifications')) && unreadCount > 0 ? `${unreadCount} ${unreadCount === 1 ? 'notifica da leggere' : 'notifiche da leggere'}` : action.description}</Text>
                                 <Text style={styles.actionArrow}>›</Text>
                             </TouchableOpacity>
                         ))}

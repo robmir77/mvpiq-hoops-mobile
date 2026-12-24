@@ -17,6 +17,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Goal } from '@/features/goals/types/goals.types'
 import { useNavigationSections } from '@/features/navigation/hooks/useNavigationSections'
 import { RoleDashboard, RoleQuickActions } from '@/features/home/components/RoleDashboard'
+import { useUnreadNotificationsCount } from '@/features/notifications/hooks/useNotifications'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 const percent = (goal: Goal) => Math.max(0, Math.min(100, Number(goal.progressPercentage || 0)))
@@ -42,6 +43,9 @@ export default function HomeScreen() {
     const isAdmin = auth?.activeRole === UserRole.ADMIN
     const isPlayer = auth?.activeRole === UserRole.PLAYER
     const { accessibleSections, isLoading: navigationLoading } = useNavigationSections()
+    const canReadNotifications = accessibleSections.some(section => section.id === 'notifications' || section.id === 'admin_notifications')
+    const { data: unreadNotifications } = useUnreadNotificationsCount(canReadNotifications ? user?.id : undefined)
+    const unreadCount = unreadNotifications?.count ?? 0
     const { data: profile, isLoading: profileLoading } = useProfile(isPlayer ? user?.id : undefined)
     const { data: goals = [], isLoading: goalsLoading, isError: goalsError, refetch, isRefetching } = useGoals(isPlayer ? user?.id : undefined)
     const { data: onlineUsers = [], isLoading: onlineUsersLoading } = useOnlineUsers(isAdmin ? 15 : undefined)
@@ -142,7 +146,7 @@ export default function HomeScreen() {
 
             {isPlayer ? (
                 <>
-                    <RoleQuickActions role={UserRole.PLAYER} sections={accessibleSections} onNavigate={(route) => navigation.navigate(route as never)} />
+                    <RoleQuickActions role={UserRole.PLAYER} sections={accessibleSections} unreadCount={unreadCount} onNavigate={(route) => navigation.navigate(route as never)} />
                     <View style={styles.hero}>
                         <View style={styles.heroTop}>
                             <View style={{ flex: 1 }}>
@@ -251,7 +255,7 @@ export default function HomeScreen() {
                 </>
             ) : isAdmin ? (
                 <>
-                    <RoleQuickActions role={UserRole.ADMIN} sections={accessibleSections} onNavigate={(route) => navigation.navigate(route as never)} />
+                    <RoleQuickActions role={UserRole.ADMIN} sections={accessibleSections} unreadCount={unreadCount} onNavigate={(route) => navigation.navigate(route as never)} />
                     <View style={styles.adminCard}>
                         <Text style={styles.sectionTitle}>Panoramica piattaforma</Text>
                         <Text style={styles.sectionSubtitle}>Utenti attivi negli ultimi 15 minuti</Text>
@@ -275,6 +279,7 @@ export default function HomeScreen() {
                 <RoleDashboard
                     role={auth.activeRole ?? UserRole.GUEST}
                     sections={accessibleSections}
+                    unreadCount={unreadCount}
                     onNavigate={(route) => navigation.navigate(route as never)}
                 />
             )}
