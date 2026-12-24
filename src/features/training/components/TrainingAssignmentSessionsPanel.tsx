@@ -191,7 +191,7 @@ export default function TrainingAssignmentSessionsPanel({ assignmentId, mode, as
         </View>
       </View>}
       {sessionsQuery.isLoading ? <ActivityIndicator color={colors.primary} /> :
-        sessionsQuery.isError ? <TouchableOpacity onPress={() => void sessionsQuery.refetch()}><Text style={styles.muted}>Sessioni non disponibili · Riprova</Text></TouchableOpacity> :
+        sessionsQuery.isError ? <TouchableOpacity onPress={() => void sessionsQuery.refetch()} disabled={sessionsQuery.isFetching}><Text style={styles.muted}>{sessionsQuery.isFetching ? 'Caricamento sessioni…' : 'Sessioni non disponibili · Riprova'}</Text></TouchableOpacity> :
         sessions.length === 0 ? <Text style={styles.muted}>{mode === 'trainer' ? 'Non hai ancora pianificato sessioni.' : 'Il Trainer non ha ancora pianificato le sessioni.'}</Text> :
         sessions.map(session => (
           <View key={session.id} style={styles.sessionCard}>
