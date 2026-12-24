@@ -15,6 +15,10 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
     const [expanded, setExpanded] = useState<string | null>(null)
     const [home, setHome] = useState(''); const [away, setAway] = useState('')
     const [periods, setPeriods] = useState([{home:'',away:''},{home:'',away:''},{home:'',away:''},{home:'',away:''}])
+    const [statistics, setStatistics] = useState<Record<string, {home:string;away:string}>>({
+        rebounds:{home:'',away:''}, assists:{home:'',away:''}, turnovers:{home:'',away:''},
+        steals:{home:'',away:''}, blocks:{home:'',away:''}, fouls:{home:'',away:''},
+    })
     const [notes, setNotes] = useState(''); const [officialUrl, setOfficialUrl] = useState('')
     const query = useQuery({ queryKey:['teams',teamId,'matches',expanded,'report'], queryFn:()=>getTeamMatchReport(teamId,expanded as string), enabled:!!expanded, retry:false })
     const report = query.data
@@ -23,16 +27,31 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
         setHome(report.homeScore == null ? '' : String(report.homeScore))
         setAway(report.awayScore == null ? '' : String(report.awayScore))
         setNotes(report.notes || ''); setOfficialUrl(report.officialReportUrl || '')
-        setPeriods([1,2,3,4].map(p => {
+        const savedPeriods = report.periodScores || []
+        setPeriods(Array.from({length:Math.max(4,...savedPeriods.map(x=>x.period))},(_,i)=> {
+            const p=i+1;
             const row = report.periodScores?.find(x=>x.period===p)
             return {home: row ? String(row.homeScore) : '', away: row ? String(row.awayScore) : ''}
         }))
+        const savedStats = (report.statistics || {}) as Record<string, any>
+        setStatistics(old => Object.fromEntries(Object.keys(old).map(key => [key, {
+            home: savedStats.home?.[key] == null ? '' : String(savedStats.home[key]),
+            away: savedStats.away?.[key] == null ? '' : String(savedStats.away[key]),
+        }])))
     }, [report?.id, report?.status, report?.homeScore, report?.awayScore])
     const refresh = async () => { await qc.invalidateQueries({queryKey:['teams',teamId,'matches',expanded,'report']}); await qc.invalidateQueries({queryKey:['teams',teamId,'matches']}) }
     const payload = (): Partial<TeamMatchReport> => ({
         homeScore: home.trim()==='' ? null : Number(home),
         awayScore: away.trim()==='' ? null : Number(away),
-        periodScores: periods.map((p,i)=>({period:i+1,homeScore:p.home===''?0:Number(p.home),awayScore:p.away===''?0:Number(p.away)})),
+        periodScores: periods.flatMap((p,i)=> {
+            if (p.home === '' && p.away === '') return []
+            if (p.home === '' || p.away === '') throw new Error('Completa entrambi i punteggi del periodo ' + (i+1))
+            return [{period:i+1,homeScore:Number(p.home),awayScore:Number(p.away)}]
+        }),
+        statistics: {
+            home: Object.fromEntries(Object.entries(statistics).filter(([,v])=>v.home!=='').map(([k,v])=>[k,Number(v.home)])),
+            away: Object.fromEntries(Object.entries(statistics).filter(([,v])=>v.away!=='').map(([k,v])=>[k,Number(v.away)])),
+        },
         notes, officialReportUrl: officialUrl.trim() || null,
     })
     const save = useMutation({ mutationFn:()=>report?.status==='NOT_CREATED'
@@ -71,14 +90,24 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
                             <Text style={styles.vs}>—</Text>
                             <TextInput style={styles.periodInput} value={p.away} onChangeText={v=>setPeriods(old=>old.map((x,j)=>j===i?{...x,away:v}:x))} keyboardType="number-pad" placeholder="Ospiti" placeholderTextColor={colors.textMuted}/>
                         </View>)}
-                        <Text style={styles.label}>Note e statistiche aggiuntive</Text>
+                        <TouchableOpacity style={styles.addPeriod} disabled={periods.length>=8} onPress={()=>setPeriods(old=>[...old,{home:'',away:''}])}>
+                            <Text style={styles.action}>+ Aggiungi overtime</Text>
+                        </TouchableOpacity>
+                        <Text style={styles.label}>Statistiche squadra</Text>
+                        {Object.entries(statistics).map(([key,value])=><View key={key} style={styles.statRow}>
+                            <Text style={styles.statLabel}>{({rebounds:'Rimbalzi',assists:'Assist',turnovers:'Palle perse',steals:'Palle recuperate',blocks:'Stoppate',fouls:'Falli'} as Record<string,string>)[key]}</Text>
+                            <TextInput style={styles.statInput} value={value.home} onChangeText={v=>setStatistics(old=>({...old,[key]:{...old[key],home:v}}))} keyboardType="number-pad" placeholder="Casa" placeholderTextColor={colors.textMuted}/>
+                            <TextInput style={styles.statInput} value={value.away} onChangeText={v=>setStatistics(old=>({...old,[key]:{...old[key],away:v}}))} keyboardType="number-pad" placeholder="Ospiti" placeholderTextColor={colors.textMuted}/>
+                        </View>)}
+                        <Text style={styles.label}>Note e referto ufficiale</Text>
                         <TextInput style={[styles.input,styles.multiline]} multiline value={notes} onChangeText={setNotes} placeholder="Note sul referto" placeholderTextColor={colors.textMuted}/>
                         <TextInput style={styles.input} value={officialUrl} onChangeText={setOfficialUrl} autoCapitalize="none" placeholder="Link al referto ufficiale (facoltativo)" placeholderTextColor={colors.textMuted}/>
                         <TouchableOpacity style={styles.secondary} disabled={busy} onPress={()=>save.mutate()}><Text style={styles.buttonText}>Salva bozza</Text></TouchableOpacity>
                         {report.status==='DRAFT' ? <TouchableOpacity style={styles.primary} disabled={busy} onPress={()=>showWarning('Inviare il referto?','Dopo l’invio non sarà più modificabile.',()=>submit.mutate())}><Text style={styles.buttonText}>Invia per conferma</Text></TouchableOpacity> : null}
                     </> : <>
                         <Text style={styles.finalScore}>{report.homeScore ?? '—'} : {report.awayScore ?? '—'}</Text>
-                        {report.periodScores?.map(p=><Text key={p.period} style={styles.hint}>Periodo {p.period}: {p.homeScore} – {p.awayScore}</Text>)}
+                        {report.periodScores?.map(p=><Text key={p.period} style={styles.hint}>{p.period<=4?'Q'+p.period:'OT'+(p.period-4)}: {p.homeScore} – {p.awayScore}</Text>)}
+                        {Object.keys(report.statistics?.home || {}).length>0 || Object.keys(report.statistics?.away || {}).length>0 ? <Text style={styles.hint}>Statistiche — Casa: {JSON.stringify(report.statistics.home)} · Ospiti: {JSON.stringify(report.statistics.away)}</Text> : null}
                         {!!report.notes && <Text style={styles.hint}>{report.notes}</Text>}
                         {!!report.officialReportUrl && <Text style={styles.hint}>Referto ufficiale: {report.officialReportUrl}</Text>}
                     </>}
@@ -97,6 +126,8 @@ const styles=StyleSheet.create({
  scoreRow:{flexDirection:'row',alignItems:'center',gap:10},score:{flex:1,backgroundColor:colors.background,color:colors.textPrimary,borderRadius:8,padding:12,textAlign:'center',fontSize:20,fontWeight:'700'},
  vs:{color:colors.textSecondary,fontWeight:'700'},periodRow:{flexDirection:'row',alignItems:'center',gap:7,marginTop:6},periodLabel:{color:colors.textSecondary,width:32,fontSize:11},
  periodInput:{flex:1,backgroundColor:colors.background,color:colors.textPrimary,borderRadius:7,padding:9,textAlign:'center'},
+ addPeriod:{alignSelf:'flex-start',paddingVertical:8},statRow:{flexDirection:'row',alignItems:'center',gap:6,marginTop:6},
+ statLabel:{color:colors.textSecondary,fontSize:11,width:100},statInput:{flex:1,backgroundColor:colors.background,color:colors.textPrimary,borderRadius:7,padding:8,textAlign:'center'},
  input:{backgroundColor:colors.background,color:colors.textPrimary,borderWidth:1,borderColor:colors.cardBorder,borderRadius:8,padding:10,marginTop:8},
  multiline:{minHeight:62,textAlignVertical:'top'},secondary:{borderWidth:1,borderColor:colors.primary,borderRadius:8,padding:11,alignItems:'center',marginTop:10},
  primary:{backgroundColor:colors.primary,borderRadius:8,padding:11,alignItems:'center',marginTop:8},buttonText:{color:colors.textPrimary,fontSize:12,fontWeight:'700'},
