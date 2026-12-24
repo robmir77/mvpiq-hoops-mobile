@@ -16,10 +16,9 @@ import { MainStackParamList } from '@/app/navigation/types'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Goal } from '@/features/goals/types/goals.types'
 import { useNavigationSections } from '@/features/navigation/hooks/useNavigationSections'
-import { RoleDashboard, RoleQuickActions } from '@/features/home/components/RoleDashboard'
+import { RoleDashboard, RoleQuickActions, RoleScheduleWidget } from '@/features/home/components/RoleDashboard'
 import { useUnreadNotificationsCount } from '@/features/notifications/hooks/useNotifications'
 import { getMyTeams, getTeamMatches } from '@/features/teams/api/organizationTeams.api'
-import { RoleScheduleWidget } from '@/features/home/components/RoleDashboard'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 const percent = (goal: Goal) => Math.max(0, Math.min(100, Number(goal.progressPercentage || 0)))
@@ -56,7 +55,7 @@ export default function HomeScreen() {
         return { from: from.toISOString(), to: to.toISOString(), key: `${today.getFullYear()}-${today.getMonth()}` }
     }, [user?.id, auth?.activeRole])
     const myTeamsQuery = useQuery({
-        queryKey: ['teams', 'mine'],
+        queryKey: ['dashboard-teams', 'mine', user?.id, auth?.activeRole],
         queryFn: getMyTeams,
         enabled: hasTeamCalendar && !!user?.id,
         staleTime: 60_000,
