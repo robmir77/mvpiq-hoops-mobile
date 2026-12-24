@@ -125,7 +125,7 @@ export default function HomeScreen() {
     const callupSummary = { ...callupCounts, loading: callupsLoading, error: callupsError }
     const { data: profile, isLoading: profileLoading } = useProfile(isPlayer ? user?.id : undefined)
     const { data: goals = [], isLoading: goalsLoading, isError: goalsError, refetch, isRefetching } = useGoals(isPlayer ? user?.id : undefined)
-    const { data: onlineUsers = [], isLoading: onlineUsersLoading } = useOnlineUsers(isAdmin ? 15 : undefined)
+    const { data: onlineUsers = [], isLoading: onlineUsersLoading, isError: onlineUsersError, isFetching: onlineUsersFetching, refetch: refetchOnlineUsers } = useOnlineUsers(isAdmin ? 15 : undefined)
     const hasRankingAccess = accessibleSections.some(section => section.id === 'scout_rankings' || section.id === 'ranking')
     const { data: scoutRanking = [], isLoading: scoutRankingLoading, isError: scoutRankingError } = useGlobalRanking(isScout && hasRankingAccess)
     const activeGoals = goals.filter(g => g.status === 'ACTIVE' && !g.completed)
@@ -196,7 +196,7 @@ export default function HomeScreen() {
         <ScrollView
             style={styles.container}
             contentContainerStyle={styles.content}
-            refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refresh} tintColor="#ff8c00" />}
+            refreshControl={<RefreshControl refreshing={isAdmin ? onlineUsersFetching : isRefetching} onRefresh={refresh} tintColor="#ff8c00" />}
         >
             <View style={styles.header}>
                 <View style={{ flex: 1 }}>
@@ -342,22 +342,49 @@ export default function HomeScreen() {
                     <RoleQuickActions role={UserRole.ADMIN} sections={accessibleSections} unreadCount={unreadCount} onNavigate={(route) => navigation.navigate(route as never)} />
                     {canReadNotifications && <RoleRecentNotifications notifications={userNotifications} loading={notificationsLoading} error={notificationsError} onNavigate={() => notificationRoute && navigation.navigate(notificationRoute as never)} />}
                     <View style={styles.adminCard}>
-                        <Text style={styles.sectionTitle}>Panoramica piattaforma</Text>
-                        <Text style={styles.sectionSubtitle}>Utenti attivi negli ultimi 15 minuti</Text>
-                        <Text style={styles.adminCount}>{onlineUsers.length}</Text>
-                        {onlineUsersLoading ? <ActivityIndicator color="#ff8c00" /> :
-                            onlineUsers.length === 0 ? <Text style={styles.emptyText}>Nessun utente online negli ultimi 15 minuti.</Text> :
-                            onlineUsers.slice(0, 6).map(item => (
-                                <View key={item.userId} style={styles.onlineRow}>
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.goalTitle}>{item.displayName || item.username}</Text>
-                                        <Text style={styles.goalMeta}>{item.roles?.[0] || 'Utente'}</Text>
+                        <View style={styles.adminHeader}>
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.sectionTitle}>Panoramica piattaforma</Text>
+                                <Text style={styles.sectionSubtitle}>Attività rilevata negli ultimi 15 minuti</Text>
+                            </View>
+                            <TouchableOpacity onPress={() => refetchOnlineUsers()} accessibilityRole="button">
+                                <Text style={styles.link}>Aggiorna</Text>
+                            </TouchableOpacity>
+                        </View>
+                        <View style={styles.adminMetrics}>
+                            <View style={styles.adminMetric}>
+                                <Text style={styles.adminMetricValue}>{onlineUsersLoading ? '—' : onlineUsers.length}</Text>
+                                <Text style={styles.adminMetricLabel}>Utenti attivi</Text>
+                            </View>
+                            <View style={styles.adminMetric}>
+                                <Text style={styles.adminMetricValue}>{unreadCount}</Text>
+                                <Text style={styles.adminMetricLabel}>Notifiche da leggere</Text>
+                            </View>
+                        </View>
+                        {onlineUsersLoading ? <ActivityIndicator color="#ff8c00" /> : onlineUsersError ? (
+                            <View style={styles.adminEmpty}>
+                                <Text style={styles.emptyText}>Non è stato possibile caricare gli utenti attivi.</Text>
+                                <TouchableOpacity onPress={() => refetchOnlineUsers()}><Text style={styles.link}>Riprova</Text></TouchableOpacity>
+                            </View>
+                        ) : onlineUsers.length === 0 ? (
+                            <View style={styles.adminEmpty}>
+                                <Text style={styles.emptyText}>Nessun utente online negli ultimi 15 minuti.</Text>
+                            </View>
+                        ) : (
+                            <>
+                                <Text style={styles.adminListTitle}>Ultimi utenti attivi</Text>
+                                {onlineUsers.slice(0, 6).map(item => (
+                                    <View key={item.userId} style={styles.onlineRow}>
+                                        <View style={{ flex: 1 }}>
+                                            <Text style={styles.goalTitle}>{item.displayName || item.username}</Text>
+                                            <Text style={styles.goalMeta}>{item.roles?.[0] || 'Utente'}</Text>
+                                        </View>
+                                        <Text style={styles.onlineStatus}>{item.activityType || 'Attivo'}</Text>
                                     </View>
-                                    <Text style={styles.onlineStatus}>{item.activityType || 'Attivo'}</Text>
-                                </View>
-                            ))
-                        }
-                        {onlineUsers.length > 6 && <TouchableOpacity onPress={() => navigation.navigate('admin_users' as never)}><Text style={styles.link}>Vedi tutti ({onlineUsers.length})</Text></TouchableOpacity>}
+                                ))}
+                                {onlineUsers.length > 6 && <TouchableOpacity onPress={() => navigation.navigate('admin_users' as never)}><Text style={styles.link}>Vedi tutti ({onlineUsers.length})</Text></TouchableOpacity>}
+                            </>
+                        )}
                     </View>
                 </>
             ) : (
@@ -448,7 +475,13 @@ const styles = StyleSheet.create({
     completedTitle: { color: '#d6f5e9', fontSize: 13, fontWeight: '800' },
     completedText: { color: '#8bb6a8', fontSize: 11, marginTop: 4 },
     adminCard: { backgroundColor: '#121c2c', borderRadius: 18, padding: 18, borderWidth: 1, borderColor: '#26354b' },
-    adminCount: { color: '#ff9d26', fontSize: 38, fontWeight: '900', marginVertical: 12 },
+    adminHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
+    adminMetrics: { flexDirection: 'row', gap: 10, marginBottom: 14 },
+    adminMetric: { flex: 1, backgroundColor: '#0b1422', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: '#26354b' },
+    adminMetricValue: { color: '#ff9d26', fontSize: 28, fontWeight: '900' },
+    adminMetricLabel: { color: '#aaaaaa', fontSize: 11, marginTop: 4 },
+    adminListTitle: { color: '#ffffff', fontSize: 13, fontWeight: '800', marginBottom: 4 },
+    adminEmpty: { paddingVertical: 12 },
     onlineRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: '#27364b' },
     onlineStatus: { color: '#65d6a5', fontSize: 11, fontWeight: '700' },
 })
