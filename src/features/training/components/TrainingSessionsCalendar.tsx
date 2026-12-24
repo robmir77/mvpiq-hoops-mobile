@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { colors } from '@/shared/theme/colors'
 import { getTrainingAssignmentSessions, TrainingProgramAssignment, TrainingAssignmentSession } from '@/features/trainer/api/trainer.api'
 
-type Props = { assignments: TrainingProgramAssignment[]; mode: 'trainer' | 'athlete' }
+type Props = { assignments: TrainingProgramAssignment[]; mode: 'trainer' | 'athlete'; loading?: boolean }
 type CalendarEntry = { session: TrainingAssignmentSession; assignment: TrainingProgramAssignment }
 
 const DAY_LABELS = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
@@ -13,7 +13,7 @@ const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(),
 const addDays = (date: Date, count: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate()+count)
 const mondayIndex = (date: Date) => (date.getDay()+6)%7
 
-export default function TrainingSessionsCalendar({ assignments, mode }: Props) {
+export default function TrainingSessionsCalendar({ assignments, mode, loading = false }: Props) {
   const [view, setView] = useState<'month'|'week'>('month')
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()))
   const [selectedDate, setSelectedDate] = useState(() => startOfDay(new Date()))
@@ -88,15 +88,15 @@ export default function TrainingSessionsCalendar({ assignments, mode }: Props) {
         <Text style={styles.subtitle}>{title}</Text>
       </View>
       <View style={styles.navigation}>
-        <TouchableOpacity onPress={()=>move(-1)} style={styles.arrow}><Text style={styles.arrowText}>‹</Text></TouchableOpacity>
-        <TouchableOpacity onPress={()=>move(1)} style={styles.arrow}><Text style={styles.arrowText}>›</Text></TouchableOpacity>
+        <TouchableOpacity onPress={()=>move(-1)} style={styles.arrow} accessibilityRole="button" accessibilityLabel={view === 'month' ? 'Mese precedente' : 'Settimana precedente'}><Text style={styles.arrowText}>‹</Text></TouchableOpacity>
+        <TouchableOpacity onPress={()=>move(1)} style={styles.arrow} accessibilityRole="button" accessibilityLabel={view === 'month' ? 'Mese successivo' : 'Settimana successiva'}><Text style={styles.arrowText}>›</Text></TouchableOpacity>
       </View>
     </View>
     <View style={styles.controls}>
-      <TouchableOpacity onPress={()=>{const today=startOfDay(new Date());setAnchor(today);setSelectedDate(today)}}><Text style={styles.today}>Oggi</Text></TouchableOpacity>
+      <TouchableOpacity onPress={()=>{const today=startOfDay(new Date());setAnchor(today);setSelectedDate(today)}} accessibilityRole="button" accessibilityLabel="Vai a oggi"><Text style={styles.today}>Oggi</Text></TouchableOpacity>
       <View style={styles.toggle}>
-        <TouchableOpacity onPress={()=>setView('month')} style={[styles.toggleItem,view==='month'&&styles.toggleActive]}><Text style={[styles.toggleText,view==='month'&&styles.toggleTextActive]}>Mese</Text></TouchableOpacity>
-        <TouchableOpacity onPress={()=>setView('week')} style={[styles.toggleItem,view==='week'&&styles.toggleActive]}><Text style={[styles.toggleText,view==='week'&&styles.toggleTextActive]}>Settimana</Text></TouchableOpacity>
+        <TouchableOpacity onPress={()=>setView('month')} style={[styles.toggleItem,view==='month'&&styles.toggleActive]} accessibilityRole="button" accessibilityLabel="Visualizzazione mensile" accessibilityState={{ selected: view==='month' }}><Text style={[styles.toggleText,view==='month'&&styles.toggleTextActive]}>Mese</Text></TouchableOpacity>
+        <TouchableOpacity onPress={()=>setView('week')} style={[styles.toggleItem,view==='week'&&styles.toggleActive]} accessibilityRole="button" accessibilityLabel="Visualizzazione settimanale" accessibilityState={{ selected: view==='week' }}><Text style={[styles.toggleText,view==='week'&&styles.toggleTextActive]}>Settimana</Text></TouchableOpacity>
       </View>
     </View>
     <View style={styles.grid}>
@@ -106,7 +106,7 @@ export default function TrainingSessionsCalendar({ assignments, mode }: Props) {
         const isSelected=key===dateKey(selectedDate)
         const inMonth=day.getMonth()===anchor.getMonth()
         const count=(byDay[key]||[]).length
-        return <TouchableOpacity key={key} onPress={()=>setSelectedDate(startOfDay(day))} style={[styles.day,isSelected&&styles.daySelected,view==='month'&&!inMonth&&styles.outsideDay]}>
+        return <TouchableOpacity key={key} onPress={()=>setSelectedDate(startOfDay(day))} style={[styles.day,isSelected&&styles.daySelected,view==='month'&&!inMonth&&styles.outsideDay]} accessibilityRole="button" accessibilityLabel={day.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) + (count > 0 ? ', ' + count + ' sessioni' : ', nessuna sessione')} accessibilityState={{ selected: isSelected }}>
           <Text style={[styles.dayText,isSelected&&styles.dayTextSelected,view==='month'&&!inMonth&&styles.outsideText]}>{day.getDate()}</Text>
           {count>0&&<View style={[styles.dot,count>1&&styles.multiDot]} />}
         </TouchableOpacity>
@@ -116,7 +116,7 @@ export default function TrainingSessionsCalendar({ assignments, mode }: Props) {
       <Text style={styles.agendaTitle}>{selectedDate.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</Text>
       <Text style={styles.count}>{selectedEntries.length} sessioni</Text>
     </View>
-    {assignments.length === 0 ? <Text style={styles.empty}>{mode === 'trainer' ? 'Non hai ancora programmi assegnati da pianificare.' : 'Non hai ancora sessioni assegnate.'}</Text> :
+    {loading ? <ActivityIndicator color={colors.primary} style={{margin:12}} /> : assignments.length === 0 ? <Text style={styles.empty}>{mode === 'trainer' ? 'Non hai ancora programmi assegnati da pianificare.' : 'Non hai ancora sessioni assegnate.'}</Text> :
       query.isLoading ? <ActivityIndicator color={colors.primary} style={{margin:12}}/> :
       query.isError ? <TouchableOpacity onPress={() => void query.refetch()} disabled={query.isFetching}><Text style={styles.empty}>{query.isFetching ? 'Caricamento calendario…' : 'Calendario non disponibile · Tocca per riprovare'}</Text></TouchableOpacity> :
       <>
