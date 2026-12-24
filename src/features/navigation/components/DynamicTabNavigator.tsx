@@ -79,7 +79,7 @@ const SCREEN_MAP: Record<string, React.ComponentType<any>> = {
     trainer_clients:      TrainerClientsScreen,
     trainer_exercises:    ExercisesScreen,
     trainer_ai:           AiTrainingNavigator,
-    creator_content:      CreatorContentScreen,
+    creator_content:      MediaScreen,
     creator_templates:    CreatorTemplatesScreen,
     creator_analytics:    CreatorAnalyticsScreen,
     admin_users:          OnlineUsersScreen,
@@ -196,7 +196,6 @@ const MAX_VISIBLE_TABS = 5
 // Do not advertise routes that still render placeholders or have no screen mapping.
 const UNIMPLEMENTED_SECTION_IDS = new Set([
     'scout_reports',
-    'creator_content',
     'creator_templates',
     'creator_analytics',
 ])

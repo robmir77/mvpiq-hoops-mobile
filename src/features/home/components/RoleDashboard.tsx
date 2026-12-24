@@ -99,7 +99,10 @@ const ROLE_ACTIONS: Record<UserRole, DashboardAction[]> = {
         { sectionIds: ['scout_rankings', 'ranking'], title: 'Ranking', description: 'Classifiche disponibili' },
         { sectionIds: ['notifications'], title: 'Notifiche', description: 'Aggiornamenti e avvisi' },
     ],
-    [UserRole.CREATOR]: [],
+    [UserRole.CREATOR]: [
+        { sectionIds: ['creator_content'], title: 'Contenuti', description: 'Carica e condividi video' },
+        { sectionIds: ['notifications'], title: 'Notifiche', description: 'Aggiornamenti e avvisi' },
+    ],
     [UserRole.ADMIN]: [
         { sectionIds: ['admin_users'], title: 'Utenti', description: 'Account e attività' },
         { sectionIds: ['admin_subscriptions'], title: 'Abbonamenti', description: 'Gestione abbonamenti' },
@@ -155,7 +158,7 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, un
     const actions = getAvailableActions(role, sections)
     const hasEditorialTools = role === UserRole.CREATOR && actions.length > 0
     const emptyMessage = role === UserRole.CREATOR
-        ? 'Gli strumenti editoriali non sono ancora disponibili in questa versione. Le funzioni non operative restano nascoste.'
+        ? 'Carica e organizza i tuoi video, scegliendo se mantenerli privati o condividerli con la community.'
         : role === UserRole.GUEST
             ? 'Al momento non sono disponibili sezioni pubbliche per questo profilo. I contenuti privati restano protetti.'
             : 'Non risultano funzioni disponibili per il ruolo attivo. Verifica le autorizzazioni del tuo account.'
