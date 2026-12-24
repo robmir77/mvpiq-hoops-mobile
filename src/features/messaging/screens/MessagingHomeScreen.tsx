@@ -16,7 +16,7 @@ export default function MessagingHomeScreen() {
     const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>()
     const auth = useContext(AuthContext)
     const currentUserId = auth?.user?.id ?? ''
-    const { conversations, loading, conversationsError, refreshConversations, selectConversation } = useMessaging()
+    const { conversations, loading, conversationsError, refreshConversations } = useMessaging()
     const [refreshing, setRefreshing] = useState(false)
     const onRefresh = async () => { setRefreshing(true); try { await refreshConversations() } finally { setRefreshing(false) } }
     const [searchQuery, setSearchQuery] = useState('')
@@ -92,7 +92,6 @@ export default function MessagingHomeScreen() {
                             accessibilityRole="button"
                             accessibilityLabel={`Apri conversazione con ${displayName}${(conversation.unreadCount ?? 0) > 0 ? ', messaggi non letti' : ''}`}
                             onPress={async () => {
-                                await selectConversation(conversation)
                                 navigation.navigate('ChatScreen', { conversationId: conversation.id })
                             }}
                         >
