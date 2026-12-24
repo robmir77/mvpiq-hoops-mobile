@@ -189,13 +189,57 @@ export const getPublicTrainerProfile = async (trainerId: string): Promise<Public
   return unwrapApiResponse<PublicTrainerProfile>(response.data)
 }
 
-export const enrollInProgram = async (programId: string): Promise<void> => {
-  try {
-    await apiClient.post(`/training/programs/${programId}/enroll`)
-  } catch (error) {
-    console.error('Error enrolling in program:', error)
-    throw error
-  }
+export type TrainingProgramInterestStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN'
+
+export type TrainingProgramInterestRequest = {
+  id: string
+  programId: string
+  programTitle: string
+  trainerId: string
+  trainerDisplayName?: string | null
+  athleteId: string
+  athleteDisplayName?: string | null
+  message?: string | null
+  status: TrainingProgramInterestStatus
+  createdAt: string
+  respondedAt?: string | null
+}
+
+export const getPublicTrainerPrograms = async (trainerId: string): Promise<TrainingProgram[]> => {
+  const response = await apiClient.get(`/trainer/public/${encodeURIComponent(trainerId)}/programs`)
+  return response.data
+}
+
+export const requestTrainingProgramInterest = async (
+  programId: string,
+  message?: string
+): Promise<TrainingProgramInterestRequest> => {
+  const response = await apiClient.post(`/training/programs/${encodeURIComponent(programId)}/interest`, {
+    message: message?.trim() || null,
+  })
+  return response.data
+}
+
+export const getMyTrainingProgramInterestRequests = async (): Promise<TrainingProgramInterestRequest[]> => {
+  const response = await apiClient.get('/training/program-interest/mine')
+  return response.data
+}
+
+export const getTrainerProgramInterestRequests = async (): Promise<TrainingProgramInterestRequest[]> => {
+  const response = await apiClient.get('/training/program-interest/inbox')
+  return response.data
+}
+
+export const respondToTrainingProgramInterestRequest = async (
+  requestId: string,
+  status: 'ACCEPTED' | 'DECLINED'
+): Promise<TrainingProgramInterestRequest> => {
+  const response = await apiClient.patch(`/training/program-interest/${encodeURIComponent(requestId)}`, { status })
+  return response.data
+}
+
+export const withdrawTrainingProgramInterestRequest = async (requestId: string): Promise<void> => {
+  await apiClient.delete(`/training/program-interest/${encodeURIComponent(requestId)}`)
 }
 
 // Constants for UI
