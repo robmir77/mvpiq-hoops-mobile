@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Linking, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import * as DocumentPicker from 'expo-document-picker'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -9,11 +9,19 @@ import {
     updateTeamMatchReport, submitTeamMatchReport, confirmTeamMatchReport, uploadTeamMatchReportAttachment,
 } from '../api/organizationTeams.api'
 
-type Props = { teamId: string; matches: TeamMatch[]; canManage: boolean; canConfirm: boolean }
-export default function TeamMatchReportPanel({ teamId, matches, canManage, canConfirm }: Props) {
+type Props = { teamId: string; matches: TeamMatch[]; canManage: boolean; canConfirm: boolean; initialMatchId?: string | null; initialMatchKey?: string | null }
+export default function TeamMatchReportPanel({ teamId, matches, canManage, canConfirm, initialMatchId, initialMatchKey }: Props) {
     const qc = useQueryClient()
     const { showSuccess, showError, showWarning } = useGlobalAlert()
     const [expanded, setExpanded] = useState<string | null>(null)
+    const handledInitialMatchKey = useRef<string | null>(null)
+    useEffect(() => {
+        if (!initialMatchId || !matches.some(match => match.id === initialMatchId)) return
+        const key = initialMatchKey ?? initialMatchId
+        if (handledInitialMatchKey.current === key) return
+        handledInitialMatchKey.current = key
+        setExpanded(initialMatchId)
+    }, [initialMatchId, initialMatchKey, matches])
     const [home, setHome] = useState(''); const [away, setAway] = useState('')
     const [periods, setPeriods] = useState([{home:'',away:''},{home:'',away:''},{home:'',away:''},{home:'',away:''}])
     const [statistics, setStatistics] = useState<Record<string, {home:string;away:string}>>({

@@ -46,7 +46,21 @@ export default function NotificationsScreen() {
     const handleNotificationPress = (notification: Notification) => {
         handleMarkAsRead(notification.id)
         if (notification.type === NotificationType.TEAM_MATCH_REPORT || notification.data?.action === 'OPEN_TEAM_MATCH_REPORT') {
-            navigation.navigate('Main', { screen: 'organizations_teams' })
+            const teamId = notification.data?.teamId
+            const matchId = notification.data?.matchId
+            if (teamId && matchId) {
+                navigation.navigate('Main', {
+                    screen: 'organizations_teams',
+                    params: {
+                        teamId,
+                        matchId,
+                        notificationId: notification.id,
+                        openKey: notification.id + '-' + Date.now(),
+                    },
+                })
+            } else {
+                navigation.navigate('Main', { screen: 'organizations_teams' })
+            }
             return
         }
         if (notification.type === NotificationType.FRIEND_REQUEST || notification.type === NotificationType.FRIEND_REQUEST_ACCEPTED) {

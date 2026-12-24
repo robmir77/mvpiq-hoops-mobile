@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from 'react'
+import { useRoute } from '@react-navigation/native'
 import * as ImagePicker from 'expo-image-picker'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { Picker } from '@react-native-picker/picker'
@@ -57,6 +58,8 @@ const messageFromError = (error: any, fallback: string) =>
     error?.response?.data?.message || error?.message || fallback
 
 export default function TeamsHomeScreen() {
+    const route = useRoute<any>()
+    const routeParams = route.params ?? {}
     const auth = useContext(AuthContext)
     const activeRole = auth?.activeRole ?? 'anonymous'
     const currentUserId = auth?.user?.id
@@ -65,6 +68,11 @@ export default function TeamsHomeScreen() {
 
     const [selectedOrganizationId, setSelectedOrganizationId] = useState<string | null>(null)
     const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null)
+    const [initialReportMatchId, setInitialReportMatchId] = useState<string | null>(null)
+    useEffect(() => {
+        if (typeof routeParams.teamId === 'string') setSelectedTeamId(routeParams.teamId)
+        if (typeof routeParams.matchId === 'string') setInitialReportMatchId(routeParams.matchId)
+    }, [routeParams.openKey, routeParams.notificationId, routeParams.teamId, routeParams.matchId])
     const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
     const [editingMatch, setEditingMatch] = useState<TeamMatch | null>(null)
     const [modal, setModal] = useState<ModalKind>(null)
@@ -164,6 +172,12 @@ export default function TeamsHomeScreen() {
         enabled: !!selectedTeamId,
         retry: 1,
     })
+    useEffect(() => {
+        const organizationId = selectedTeamProfileQuery.data?.organizationId
+        if (organizationId && organizations.some(item => item.id === organizationId)) {
+            setSelectedOrganizationId(organizationId)
+        }
+    }, [selectedTeamProfileQuery.data?.organizationId, organizations])
 
     const calendarMonthStart = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1)
     const calendarMonthEnd = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0, 23, 59, 59, 999)
@@ -173,6 +187,20 @@ export default function TeamsHomeScreen() {
         enabled: !!selectedTeamId,
         retry: 1,
     })
+    const notificationMatchLookupQuery = useQuery({
+        queryKey: ['teams', selectedTeamId, 'notification-match-lookup', initialReportMatchId],
+        queryFn: () => getTeamMatches(selectedTeamId as string),
+        enabled: !!selectedTeamId && !!initialReportMatchId,
+        retry: false,
+    })
+    useEffect(() => {
+        const targetMatch = notificationMatchLookupQuery.data?.find(match => match.id === initialReportMatchId)
+        if (!targetMatch) return
+        const startsAt = new Date(targetMatch.startsAt)
+        if (!Number.isNaN(startsAt.getTime())) {
+            setCalendarMonth(new Date(startsAt.getFullYear(), startsAt.getMonth(), 1))
+        }
+    }, [initialReportMatchId, notificationMatchLookupQuery.data])
 
     const teamMembersQuery = useQuery({
         queryKey: ['teams', selectedTeamId, 'members'],
@@ -188,6 +216,7 @@ export default function TeamsHomeScreen() {
     const selectedTeam = [
         ...(organizationTeamsQuery.data ?? []),
         ...(myTeamsQuery.data ?? []),
+        ...(selectedTeamProfileQuery.data ? [selectedTeamProfileQuery.data] : []),
     ].find(team => team.id === selectedTeamId)
     const canManageSelectedTeam = activeRole === 'ADMIN' || (
         !!selectedTeam?.organizationId &&
@@ -1013,6 +1042,8 @@ export default function TeamsHomeScreen() {
                         matches={teamMatchesQuery.data ?? []}
                         canManage={canManageSelectedTeam}
                         canConfirm={activeRole === 'ADMIN' || selectedOrganization?.membershipRole === 'OWNER' || selectedOrganization?.membershipRole === 'ADMIN'}
+                        initialMatchId={initialReportMatchId}
+                        initialMatchKey={routeParams.openKey ?? routeParams.notificationId ?? initialReportMatchId}
                     />
                 ) : null}
 
