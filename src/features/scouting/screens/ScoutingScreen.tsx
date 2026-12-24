@@ -8,7 +8,7 @@ import {
   TextInput,
   ActivityIndicator,
 } from 'react-native'
-import { searchTrainers, TrainerProfile, TrainerSpecialization } from '@/features/trainer/api/trainer.api'
+import { searchTrainers, TrainerProfile, TrainerSpecialization, SPECIALIZATION_LABELS } from '@/features/trainer/api/trainer.api'
 import { getGlobalRanking } from '@/features/ranking/api/ranking.api'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 
@@ -56,7 +56,13 @@ export default function ScoutingScreen() {
           specialization: (filters.position as TrainerSpecialization) || undefined,
         }
         const trainerResults = await searchTrainers(trainerFilters)
-        setResults(trainerResults)
+        const normalizedQuery = searchQuery.trim().toLocaleLowerCase()
+        setResults(normalizedQuery
+          ? trainerResults.filter(trainer =>
+              trainer.bio?.toLocaleLowerCase().includes(normalizedQuery) ||
+              trainer.specializations?.some(spec => SPECIALIZATION_LABELS[spec]?.toLocaleLowerCase().includes(normalizedQuery))
+            )
+          : trainerResults)
       } else {
         // Athlete search currently filters the global ranking, not a complete player directory.
         const athleteResults = await searchAthletes()
@@ -118,9 +124,9 @@ export default function ScoutingScreen() {
             {trainer.experience} anni exp • ⭐ {trainer.rating}
           </Text>
           <View style={styles.specializations}>
-            {trainer.specializations.slice(0, 3).map(spec => (
+            {(trainer.specializations ?? []).slice(0, 3).map(spec => (
               <View key={spec} style={styles.specializationTag}>
-                <Text style={styles.specializationText}>{spec}</Text>
+                <Text style={styles.specializationText}>{SPECIALIZATION_LABELS[spec] || spec}</Text>
               </View>
             ))}
           </View>
@@ -132,7 +138,8 @@ export default function ScoutingScreen() {
         )}
       </View>
       
-      <Text style={styles.trainerDetails}>Programmi e funzione Segui non ancora disponibili.</Text>
+      {!!trainer.bio?.trim() && <Text style={styles.trainerDetails} numberOfLines={3}>{trainer.bio.trim()}</Text>}
+      <Text style={styles.trainerDetails}>Scheda completa, programmi e contatto diretto non ancora disponibili.</Text>
     </View>
   )
 
@@ -182,11 +189,11 @@ export default function ScoutingScreen() {
         <View style={styles.searchSection}>
           <TextInput
             style={styles.searchInput}
-            placeholder={`Cerca ${searchType === 'athletes' ? 'atleti' : 'trainer'}...`}
+            placeholder={searchType === 'athletes' ? 'Cerca nel ranking atleti...' : 'Cerca per bio o specializzazione...'}
             placeholderTextColor="#6B7280"
             value={searchQuery}
             onChangeText={setSearchQuery}
-            accessibilityLabel={`Cerca ${searchType === 'athletes' ? 'nel ranking atleti' : 'trainer'}`}
+            accessibilityLabel={searchType === 'athletes' ? 'Cerca nel ranking atleti' : 'Cerca trainer per bio o specializzazione'}
           />
           
           <View style={styles.searchActions}>
