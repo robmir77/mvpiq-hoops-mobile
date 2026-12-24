@@ -312,15 +312,27 @@ export default function TrainerProgramsScreen() {
                                     )}
                                 </View>
                             </View>
-                            {(assignmentsQuery.data || []).filter(assignment => assignment.program?.id === program.id).map(assignment => (
-                                <View key={assignment.id} style={styles.assignmentRow}>
-                                    <View style={styles.assignmentSummary}>
-                                        <Text style={styles.assignmentName}>{assignment.athleteDisplayName || 'Atleta'}</Text>
-                                        <Text style={styles.assignmentStatus}>{assignment.status.replace('_', ' ')}</Text>
+                            {(assignmentsQuery.data || []).filter(assignment => assignment.program?.id === program.id).map(assignment => {
+                                const targetDate = assignment.targetEndAt ? new Date(assignment.targetEndAt) : null
+                                const targetDateEnd = targetDate ? new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 23, 59, 59, 999) : null
+                                const isOverdue = !!targetDateEnd && targetDateEnd.getTime() < Date.now() && ['ASSIGNED', 'IN_PROGRESS'].includes(assignment.status)
+                                const statusLabel = { ASSIGNED: 'Assegnato', IN_PROGRESS: 'In corso', COMPLETED: 'Completato', CANCELLED: 'Annullato' }[assignment.status] || assignment.status
+                                return (
+                                    <View key={assignment.id} style={styles.assignmentRow}>
+                                        <View style={styles.assignmentSummary}>
+                                            <View style={styles.assignmentIdentity}>
+                                                <Text style={styles.assignmentName}>{assignment.athleteDisplayName || 'Atleta'}</Text>
+                                                <Text style={styles.assignmentStatus}>{statusLabel}</Text>
+                                            </View>
+                                            <View style={styles.assignmentDates}>
+                                                {!!assignment.startsAt && <Text style={styles.assignmentDate}>Inizio: {new Date(assignment.startsAt).toLocaleDateString('it-IT')}</Text>}
+                                                {!!assignment.targetEndAt && <Text style={[styles.assignmentDate, isOverdue && styles.assignmentDateOverdue]}>Scadenza: {new Date(assignment.targetEndAt).toLocaleDateString('it-IT')}{isOverdue ? ' · In ritardo' : ''}</Text>}
+                                            </View>
+                                        </View>
+                                        <TrainingAssignmentSessionsPanel assignmentId={assignment.id} mode="trainer" programJson={assignment.program?.programJson} />
                                     </View>
-                                    <TrainingAssignmentSessionsPanel assignmentId={assignment.id} mode="trainer" programJson={assignment.program?.programJson} />
-                                </View>
-                            ))}
+                                )
+                            })}
                         </View>
                     ))
                 ) : (
@@ -582,7 +594,11 @@ const styles = StyleSheet.create({
     assignButton: { backgroundColor: colors.primary, borderRadius: 9, paddingHorizontal: 13, paddingVertical: 7 },
     assignButtonText: { color: '#fff', fontWeight: '800', fontSize: 12 },
     assignmentRow: { flexDirection: 'column', paddingTop: 10, marginTop: 10, borderTopWidth: 1, borderTopColor: colors.cardBorder },
-    assignmentSummary: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    assignmentSummary: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+    assignmentIdentity: { flex: 1 },
+    assignmentDates: { alignItems: 'flex-end', gap: 3 },
+    assignmentDate: { color: colors.textMuted, fontSize: 10 },
+    assignmentDateOverdue: { color: colors.warning, fontWeight: '800' },
     assignmentName: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
     assignmentStatus: { color: colors.textMuted, fontSize: 11 },
     assignmentOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', padding: 18 },
