@@ -23,7 +23,10 @@ import {
     updateTrainingProgram,
     getTrainerProgramAssignments,
     assignTrainingProgram,
+    getTrainerProgramInterestRequests,
+    respondToTrainingProgramInterestRequest,
     TrainingProgram,
+    TrainingProgramInterestRequest,
 } from '@/features/trainer/api/trainer.api'
 import { getTrainerPlayersProgress } from '@/features/trainerFollow/api/trainerFollow.api'
 import TrainingAssignmentSessionsPanel from '@/features/training/components/TrainingAssignmentSessionsPanel'
@@ -104,6 +107,26 @@ export default function TrainerProgramsScreen() {
         queryFn: () => getTrainerProgramAssignments(userId!),
         enabled: !!userId && auth?.activeRole === 'TRAINER',
         staleTime: 30_000,
+    })
+
+    const interestRequestsQuery = useQuery({
+        queryKey: ['trainer-program-interest-requests', userId],
+        queryFn: getTrainerProgramInterestRequests,
+        enabled: !!userId && auth?.activeRole === 'TRAINER',
+        staleTime: 30_000,
+    })
+
+    const respondInterestMutation = useMutation({
+        mutationFn: ({ requestId, status }: { requestId: string; status: 'ACCEPTED' | 'DECLINED' }) =>
+            respondToTrainingProgramInterestRequest(requestId, status),
+        onSuccess: async (_result, variables) => {
+            await queryClient.invalidateQueries({ queryKey: ['trainer-program-interest-requests', userId] })
+            showSuccess(variables.status === 'ACCEPTED' ? 'Richiesta accettata' : 'Richiesta rifiutata',
+                variables.status === 'ACCEPTED'
+                    ? 'L’atleta è stato informato. L’accettazione non crea un’assegnazione né concede accesso ai dati privati.'
+                    : 'L’atleta è stato informato della risposta.')
+        },
+        onError: (error: any) => showError('Risposta non riuscita', error?.message || 'Impossibile aggiornare la richiesta.'),
     })
 
     const assignMutation = useMutation({
@@ -258,7 +281,7 @@ export default function TrainerProgramsScreen() {
         <View style={styles.container}>
             <ScrollView
                 contentContainerStyle={styles.content}
-                refreshControl={<RefreshControl refreshing={programsQuery.isFetching || assignmentsQuery.isFetching || athletesQuery.isFetching} onRefresh={() => { void Promise.all([programsQuery.refetch(), assignmentsQuery.refetch(), athletesQuery.refetch()]) }} tintColor={colors.primary} />}
+                refreshControl={<RefreshControl refreshing={programsQuery.isFetching || assignmentsQuery.isFetching || athletesQuery.isFetching || interestRequestsQuery.isFetching} onRefresh={() => { void Promise.all([programsQuery.refetch(), assignmentsQuery.refetch(), athletesQuery.refetch(), interestRequestsQuery.refetch()]) }} tintColor={colors.primary} />}
             >
                 <View style={styles.header}>
                     <View style={styles.headerCopy}>
@@ -268,6 +291,60 @@ export default function TrainerProgramsScreen() {
                     <TouchableOpacity style={styles.primaryButton} onPress={openCreate}>
                         <Text style={styles.primaryButtonText}>+ Nuovo</Text>
                     </TouchableOpacity>
+                </View>
+
+                <View style={styles.interestInbox}>
+                    <View style={styles.overviewHeader}>
+                        <Text style={styles.overviewTitle}>Richieste di interesse</Text>
+                        <Text style={styles.overviewTotal}>
+                            {(interestRequestsQuery.data || []).filter(item => item.status === 'PENDING').length} nuove
+                        </Text>
+                    </View>
+                    {interestRequestsQuery.isLoading ? (
+                        <ActivityIndicator color={colors.primary} size="small" />
+                    ) : interestRequestsQuery.isError ? (
+                        <View style={styles.stateCard}>
+                            <Text style={styles.stateText}>Non è stato possibile caricare le richieste.</Text>
+                            <TouchableOpacity onPress={() => void interestRequestsQuery.refetch()} accessibilityRole="button">
+                                <Text style={styles.linkText}>Riprova</Text>
+                            </TouchableOpacity>
+                        </View>
+                    ) : (interestRequestsQuery.data || []).filter(item => item.status === 'PENDING').length === 0 ? (
+                        <Text style={styles.programMeta}>Non ci sono richieste in attesa.</Text>
+                    ) : (
+                        (interestRequestsQuery.data || []).filter(item => item.status === 'PENDING').map(request => (
+                            <View key={request.id} style={styles.interestRequestCard}>
+                                <Text style={styles.programTitle}>{request.athleteDisplayName || 'Atleta'} · {request.programTitle}</Text>
+                                {!!request.message && <Text style={styles.programDescription}>{request.message}</Text>}
+                                <Text style={styles.programMeta}>
+                                    {new Date(request.createdAt).toLocaleDateString('it-IT')}
+                                </Text>
+                                <View style={styles.programActions}>
+                                    <TouchableOpacity
+                                        style={styles.assignButton}
+                                        disabled={respondInterestMutation.isPending}
+                                        onPress={() => respondInterestMutation.mutate({ requestId: request.id, status: 'ACCEPTED' })}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Accetta la richiesta di ${request.athleteDisplayName || 'atleta'} per ${request.programTitle}`}
+                                    >
+                                        <Text style={styles.assignButtonText}>Accetta</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity
+                                        style={styles.editButton}
+                                        disabled={respondInterestMutation.isPending}
+                                        onPress={() => respondInterestMutation.mutate({ requestId: request.id, status: 'DECLINED' })}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Rifiuta la richiesta di ${request.athleteDisplayName || 'atleta'} per ${request.programTitle}`}
+                                    >
+                                        <Text style={styles.editButtonText}>Rifiuta</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+                        ))
+                    )}
+                    <Text style={styles.programMeta}>
+                        Accettare una richiesta esprime disponibilità al contatto: non crea un incarico e non sostituisce il consenso dell’atleta per l’accesso ai dati.
+                    </Text>
                 </View>
 
                 {assignmentsQuery.isError ? (
@@ -548,6 +625,8 @@ const styles = StyleSheet.create({
     linkText: { color: colors.primary, fontWeight: '700', marginTop: 14 },
     secondaryButton: { backgroundColor: colors.primary, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 10, marginTop: 16 },
     secondaryButtonText: { color: '#fff', fontWeight: '700' },
+    interestInbox: { backgroundColor: colors.surface, borderColor: colors.cardBorder, borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 16 },
+    interestRequestCard: { backgroundColor: colors.background, borderColor: colors.cardBorder, borderWidth: 1, borderRadius: 10, padding: 12, marginTop: 10, marginBottom: 4 },
     programCard: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 16, padding: 16, marginBottom: 12 },
     programTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
     programCopy: { flex: 1 },
