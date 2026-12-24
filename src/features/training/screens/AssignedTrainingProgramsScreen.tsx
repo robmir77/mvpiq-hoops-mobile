@@ -2,6 +2,7 @@ import React from 'react'
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { colors } from '@/shared/theme/colors'
+import TrainingAssignmentSessionsPanel from '@/features/training/components/TrainingAssignmentSessionsPanel'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 import {
     getMyTrainingProgramAssignments,
@@ -93,6 +94,7 @@ export default function AssignedTrainingProgramsScreen() {
                                         ))}
                                     </View>
                                 ))}
+                                <TrainingAssignmentSessionsPanel assignmentId={assignment.id} mode="athlete" programJson={program?.programJson} />
                                 {!!assignment.notes && <Text style={styles.coachNote}>Nota del Trainer: {assignment.notes}</Text>}
                                 {canStart && (
                                     <TouchableOpacity style={styles.actionButton} disabled={statusMutation.isPending} onPress={() => statusMutation.mutate({ id: assignment.id, status: 'IN_PROGRESS' })}>

@@ -26,6 +26,7 @@ import {
     TrainingProgram,
 } from '@/features/trainer/api/trainer.api'
 import { getTrainerPlayersProgress } from '@/features/trainerFollow/api/trainerFollow.api'
+import TrainingAssignmentSessionsPanel from '@/features/training/components/TrainingAssignmentSessionsPanel'
 
 type ExerciseDraft = { name: string; durationMinutes: string; repetitions: string; notes: string }
 type DayDraft = { title: string; exercises: ExerciseDraft[] }
@@ -265,6 +266,7 @@ export default function TrainerProgramsScreen() {
                                 <View key={assignment.id} style={styles.assignmentRow}>
                                     <Text style={styles.assignmentName}>{assignment.athleteDisplayName || 'Atleta'}</Text>
                                     <Text style={styles.assignmentStatus}>{assignment.status.replace('_', ' ')}</Text>
+                                    <TrainingAssignmentSessionsPanel assignmentId={assignment.id} mode="trainer" programJson={assignment.program?.programJson} />
                                 </View>
                             ))}
                         </View>

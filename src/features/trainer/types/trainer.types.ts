@@ -111,3 +111,22 @@ export type TrainingProgramAssignment = {
   athleteDisplayName?: string | null
   program: TrainingProgram
 }
+
+
+export type TrainingAssignmentSessionStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'
+export type TrainingAssignmentSession = {
+  id: string
+  weekNumber: number
+  sessionNumber: number
+  title: string
+  scheduledAt: string
+  plannedDurationMinutes?: number | null
+  exercises: any[]
+  status: TrainingAssignmentSessionStatus
+  startedAt?: string | null
+  completedAt?: string | null
+  actualDurationMinutes?: number | null
+  perceivedEffort?: number | null
+  athleteNotes?: string | null
+  trainerNotes?: string | null
+}

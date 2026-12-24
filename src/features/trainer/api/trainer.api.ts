@@ -6,10 +6,11 @@ import {
   TrainerSpecialization,
   TrainingProgramAssignment,
   TrainingProgramAssignmentStatus,
+  TrainingAssignmentSession,
 } from '../types/trainer.types'
 
 // Export types for use in other components
-export type { TrainerProfile, TrainingProgram, TrainerReview, TrainerSpecialization, TrainingProgramAssignment, TrainingProgramAssignmentStatus }
+export type { TrainerProfile, TrainingProgram, TrainerReview, TrainerSpecialization, TrainingProgramAssignment, TrainingProgramAssignmentStatus, TrainingAssignmentSession }
 
 export const getTrainerProfile = async (userId: string): Promise<TrainerProfile> => {
   try {
@@ -97,6 +98,38 @@ export const updateTrainingProgramAssignmentStatus = async (
   status: TrainingProgramAssignmentStatus
 ): Promise<TrainingProgramAssignment> => {
   const response = await apiClient.patch(`/training/assignments/${assignmentId}/status`, { status })
+  return response.data
+}
+
+export const getTrainingAssignmentSessions = async (assignmentId: string): Promise<TrainingAssignmentSession[]> => {
+  const response = await apiClient.get(`/training/assignments/${assignmentId}/sessions`)
+  return response.data
+}
+
+export const createTrainingAssignmentSession = async (
+  assignmentId: string,
+  input: { weekNumber: number; sessionNumber: number; title: string; scheduledAt: string; plannedDurationMinutes?: number; exercises: any[]; trainerNotes?: string | null }
+): Promise<TrainingAssignmentSession> => {
+  const response = await apiClient.post(`/training/assignments/${assignmentId}/sessions`, input)
+  return response.data
+}
+
+export const startTrainingAssignmentSession = async (assignmentId: string, sessionId: string): Promise<TrainingAssignmentSession> => {
+  const response = await apiClient.post(`/training/assignments/${assignmentId}/sessions/${sessionId}/start`)
+  return response.data
+}
+
+export const completeTrainingAssignmentSession = async (
+  assignmentId: string,
+  sessionId: string,
+  input: { actualDurationMinutes?: number; perceivedEffort?: number; athleteNotes?: string }
+): Promise<TrainingAssignmentSession> => {
+  const response = await apiClient.post(`/training/assignments/${assignmentId}/sessions/${sessionId}/complete`, input)
+  return response.data
+}
+
+export const cancelTrainingAssignmentSession = async (assignmentId: string, sessionId: string): Promise<TrainingAssignmentSession> => {
+  const response = await apiClient.post(`/training/assignments/${assignmentId}/sessions/${sessionId}/cancel`)
   return response.data
 }
 
