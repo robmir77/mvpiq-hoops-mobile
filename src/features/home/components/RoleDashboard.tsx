@@ -80,7 +80,7 @@ const ROLE_COPY: Record<UserRole, { eyebrow: string; title: string; description:
     [UserRole.GUEST]: {
         eyebrow: 'SCOPRI MVPIQ HOOPS',
         title: 'Entra nel mondo del basket.',
-        description: 'Esplora contenuti e profili pubblici, senza accedere a informazioni private.',
+        description: 'Scopri eventi e video pubblici della community, senza accedere a informazioni private.',
     },
 }
 
@@ -166,7 +166,7 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, sections, un
     const emptyMessage = role === UserRole.CREATOR
         ? 'Carica e organizza i tuoi video, scegliendo se mantenerli privati o condividerli con la community.'
         : role === UserRole.GUEST
-            ? 'Al momento non sono disponibili sezioni pubbliche per questo profilo. I contenuti privati restano protetti.'
+            ? 'Consulta gli eventi e i video pubblici disponibili. I contenuti privati restano protetti.'
             : 'Non risultano funzioni disponibili per il ruolo attivo. Verifica le autorizzazioni del tuo account.'
 
     return (
