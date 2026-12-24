@@ -40,22 +40,25 @@ const DIFFICULTIES = [
     { value: 'ADVANCED', label: 'Avanzato' },
 ] as const
 
-function readDays(program: TrainingProgram): DayDraft[] {
+function readWeeks(program: TrainingProgram): DayDraft[][] {
     const json = program.programJson as any
-    const weeks = Array.isArray(json?.weeks) ? json.weeks : []
-    const rawDays = Array.isArray(weeks[0]?.days) ? weeks[0].days : []
-    const days = rawDays.map((day: any, index: number) => ({
-        title: typeof day?.title === 'string' && day.title.trim() ? day.title : `Sessione ${index + 1}`,
-        exercises: Array.isArray(day?.exercises) && day.exercises.length
-            ? day.exercises.map((exercise: any) => ({
-                name: String(exercise?.name ?? exercise?.exerciseName ?? ''),
-                durationMinutes: String(exercise?.durationMinutes ?? 10),
-                repetitions: exercise?.repetitions == null ? '' : String(exercise.repetitions),
-                notes: String(exercise?.notes ?? ''),
-            }))
-            : [emptyExercise()],
-    }))
-    return days.length ? days : [emptyDay(0)]
+    const sourceWeeks = Array.isArray(json?.weeks) ? json.weeks : []
+    const parsed = sourceWeeks.slice(0, 12).map((week: any) => {
+        const rawDays = Array.isArray(week?.days) ? week.days : []
+        const days = rawDays.slice(0, 14).map((day: any, index: number) => ({
+            title: typeof day?.title === 'string' && day.title.trim() ? day.title : `Sessione ${index + 1}`,
+            exercises: Array.isArray(day?.exercises) && day.exercises.length
+                ? day.exercises.map((exercise: any) => ({
+                    name: String(exercise?.name ?? exercise?.exerciseName ?? ''),
+                    durationMinutes: String(exercise?.durationMinutes ?? 10),
+                    repetitions: exercise?.repetitions == null ? '' : String(exercise.repetitions),
+                    notes: String(exercise?.notes ?? ''),
+                }))
+                : [emptyExercise()],
+        }))
+        return days.length ? days : [emptyDay(0)]
+    })
+    return parsed.length ? parsed : [[emptyDay(0)]]
 }
 
 export default function TrainerProgramsScreen() {
@@ -71,7 +74,10 @@ export default function TrainerProgramsScreen() {
     const [duration, setDuration] = useState('60')
     const [tagsText, setTagsText] = useState('')
     const [isPublic, setIsPublic] = useState(false)
-    const [days, setDays] = useState<DayDraft[]>([emptyDay(0)])
+    const [weeks, setWeeks] = useState<DayDraft[][]>([[emptyDay(0)]])
+    const [activeWeek, setActiveWeek] = useState(0)
+    const days = weeks[activeWeek] || [emptyDay(0)]
+    const updateCurrentWeekDays = (updater: (current: DayDraft[]) => DayDraft[]) => setWeeks(current => current.map((week, index) => index === activeWeek ? updater(week) : week))
     const [assignmentProgram, setAssignmentProgram] = useState<TrainingProgram | null>(null)
     const [selectedAthleteId, setSelectedAthleteId] = useState('')
     const [assignmentStartDate, setAssignmentStartDate] = useState<Date>(new Date())
@@ -128,7 +134,8 @@ export default function TrainerProgramsScreen() {
         mutationFn: async () => {
             const cleanTitle = title.trim()
             if (!cleanTitle) throw new Error('Inserisci il titolo del programma.')
-            const normalizedDays = days.map((day, dayIndex) => {
+            const normalizedWeeks = weeks.map((weekDays, weekIndex) => {
+                const normalizedDays = weekDays.map((day, dayIndex) => {
                 const exercises = day.exercises
                     .filter(exercise => exercise.name.trim())
                     .map(exercise => ({
@@ -138,12 +145,14 @@ export default function TrainerProgramsScreen() {
                         notes: exercise.notes.trim() || null,
                     }))
                 if (!exercises.length) throw new Error(`Aggiungi almeno un esercizio alla ${day.title || `sessione ${dayIndex + 1}`}.`)
-                return { day: dayIndex + 1, title: day.title.trim() || `Sessione ${dayIndex + 1}`, exercises }
+                    return { day: dayIndex + 1, title: day.title.trim() || `Sessione ${dayIndex + 1}`, exercises }
+                })
+                return { week: weekIndex + 1, days: normalizedDays }
             })
             const payload = {
                 title: cleanTitle,
                 description: description.trim(),
-                programJson: { weeks: [{ week: 1, days: normalizedDays }] },
+                programJson: { weeks: normalizedWeeks },
                 isPublic,
                 estimatedDurationMinutes: Math.min(1440, Math.max(1, Number(duration) || 60)),
                 difficulty,
@@ -180,7 +189,8 @@ export default function TrainerProgramsScreen() {
         setDuration('60')
         setTagsText('')
         setIsPublic(false)
-        setDays([emptyDay(0)])
+        setWeeks([[emptyDay(0)]])
+        setActiveWeek(0)
         setEditorVisible(true)
     }
 
@@ -192,22 +202,23 @@ export default function TrainerProgramsScreen() {
         setDuration(String(program.estimatedDurationMinutes || 60))
         setTagsText((program.tags || []).join(', '))
         setIsPublic(Boolean(program.isPublic))
-        setDays(readDays(program))
+        setWeeks(readWeeks(program))
+        setActiveWeek(0)
         setEditorVisible(true)
     }
 
     const updateDay = (dayIndex: number, patch: Partial<DayDraft>) => {
-        setDays(current => current.map((day, index) => index === dayIndex ? { ...day, ...patch } : day))
+        updateCurrentWeekDays(current => current.map((day, index) => index === dayIndex ? { ...day, ...patch } : day))
     }
 
     const updateExercise = (dayIndex: number, exerciseIndex: number, patch: Partial<ExerciseDraft>) => {
-        setDays(current => current.map((day, index) => index !== dayIndex ? day : ({
+        updateCurrentWeekDays(current => current.map((day, index) => index !== dayIndex ? day : ({
             ...day,
             exercises: day.exercises.map((exercise, itemIndex) => itemIndex === exerciseIndex ? { ...exercise, ...patch } : exercise),
         })))
     }
 
-    const totalExercises = useMemo(() => days.reduce((total, day) => total + day.exercises.filter(exercise => exercise.name.trim()).length, 0), [days])
+    const totalExercises = useMemo(() => weeks.reduce((total, week) => total + week.reduce((weekTotal, day) => weekTotal + day.exercises.filter(exercise => exercise.name.trim()).length, 0), 0), [weeks])
 
     if (!userId) return null
 
@@ -321,17 +332,18 @@ export default function TrainerProgramsScreen() {
 
                         <View style={styles.sectionHeader}>
                             <View style={{ flex: 1 }}>
-                                <Text style={styles.sectionTitle}>Sessioni della prima settimana</Text>
-                                <Text style={styles.sectionHint}>{totalExercises} esercizi inseriti</Text>
+                                <Text style={styles.sectionTitle}>Settimana {activeWeek + 1} di {weeks.length}</Text>
+                                <Text style={styles.sectionHint}>{totalExercises} esercizi · massimo 12 settimane</Text>
                             </View>
-                            <TouchableOpacity onPress={() => setDays(current => current.length >= 14 ? current : [...current, emptyDay(current.length)])} style={styles.addSmallButton}><Text style={styles.addSmallText}>+ Sessione</Text></TouchableOpacity>
+                            <View style={styles.weekActions}><TouchableOpacity disabled={weeks.length >= 12} onPress={() => { if (weeks.length < 12) { setWeeks(current => [...current, [emptyDay(0)]]); setActiveWeek(weeks.length) } }} style={styles.addSmallButton}><Text style={styles.addSmallText}>+ Settimana</Text></TouchableOpacity><TouchableOpacity onPress={() => updateCurrentWeekDays(current => current.length >= 14 ? current : [...current, emptyDay(current.length)])} style={styles.addSmallButton}><Text style={styles.addSmallText}>+ Sessione</Text></TouchableOpacity></View>
                         </View>
 
+                        <View style={styles.weekTabs}>{weeks.map((_, weekIndex) => <TouchableOpacity key={weekIndex} onPress={() => setActiveWeek(weekIndex)} style={[styles.weekTab, activeWeek === weekIndex && styles.weekTabActive]}><Text style={[styles.weekTabText, activeWeek === weekIndex && styles.weekTabTextActive]}>S{weekIndex + 1}</Text></TouchableOpacity>)}{weeks.length > 1 && <TouchableOpacity onPress={() => { setWeeks(current => current.filter((_, index) => index !== activeWeek)); setActiveWeek(Math.max(0, activeWeek - 1)) }} style={styles.removeWeek}><Text style={styles.removeText}>Rimuovi settimana</Text></TouchableOpacity>}</View>
                         {days.map((day, dayIndex) => (
                             <View key={dayIndex} style={styles.dayCard}>
                                 <View style={styles.dayHeader}>
                                     <Text style={styles.dayNumber}>SESSIONE {dayIndex + 1}</Text>
-                                    {days.length > 1 && <TouchableOpacity onPress={() => setDays(current => current.filter((_, index) => index !== dayIndex))}><Text style={styles.removeText}>Rimuovi</Text></TouchableOpacity>}
+                                    {days.length > 1 && <TouchableOpacity onPress={() => updateCurrentWeekDays(current => current.filter((_, index) => index !== dayIndex))}><Text style={styles.removeText}>Rimuovi</Text></TouchableOpacity>}
                                 </View>
                                 <TextInput value={day.title} onChangeText={value => updateDay(dayIndex, { title: value })} placeholder="Nome sessione" placeholderTextColor={colors.textMuted} style={styles.input} />
                                 {day.exercises.map((exercise, exerciseIndex) => (
@@ -493,6 +505,13 @@ const styles = StyleSheet.create({
     switchTrackActive: { backgroundColor: colors.primary },
     switchThumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#fff' },
     switchThumbActive: { alignSelf: 'flex-end' },
+    weekActions: { flexDirection: 'row', gap: 7 },
+    weekTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 },
+    weekTab: { minWidth: 34, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center' },
+    weekTabActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    weekTabText: { color: colors.textSecondary, fontSize: 11, fontWeight: '800' },
+    weekTabTextActive: { color: '#fff' },
+    removeWeek: { justifyContent: 'center', paddingHorizontal: 6 },
     sectionHeader: { flexDirection: 'row', alignItems: 'center', marginTop: 24, marginBottom: 10 },
     sectionTitle: { color: colors.textPrimary, fontSize: 16, fontWeight: '800' },
     sectionHint: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
