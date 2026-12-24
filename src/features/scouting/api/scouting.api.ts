@@ -149,11 +149,21 @@ export const searchScoutFilters = async (
     }
 }
 
+export interface ScoutPublicPlayer {
+    playerId: string
+    displayName: string
+    avatarUrl?: string | null
+    bio?: string | null
+    level?: string | null
+    position?: string | null
+    verified?: boolean
+}
+
 export const searchPlayers = async (
-    filters: Record<string, any>
-): Promise<any[]> => {
+    filters: { query?: string; level?: string; position?: string; limit?: number }
+): Promise<ScoutPublicPlayer[]> => {
     try {
-        const response = await apiClient.post<any[]>(
+        const response = await apiClient.post<ScoutPublicPlayer[]>(
             '/scout/search',
             filters
         )
@@ -195,7 +205,7 @@ export const getScoutRankings = async (
 
 export const getScoutPlayerProfile = async (
     playerId: string
-): Promise<any> => {
+): Promise<ScoutPublicPlayer & { publicProfile: boolean }> => {
     try {
         const response = await apiClient.get(
             `/scout/players/${playerId}/profile`
