@@ -188,11 +188,12 @@ export default function TrainerProgramsScreen() {
             assigned: assignments.filter(item => item.status === 'ASSIGNED').length,
             inProgress: assignments.filter(item => item.status === 'IN_PROGRESS').length,
             completed: assignments.filter(item => item.status === 'COMPLETED').length,
-            overdue: assignments.filter(item =>
-                ['ASSIGNED', 'IN_PROGRESS'].includes(item.status)
-                && item.targetEndAt
-                && new Date(item.targetEndAt).getTime() < now.getTime()
-            ).length,
+            overdue: assignments.filter(item => {
+                if (!['ASSIGNED', 'IN_PROGRESS'].includes(item.status) || !item.targetEndAt) return false
+                const targetDate = new Date(item.targetEndAt)
+                const targetDateEnd = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 23, 59, 59, 999)
+                return targetDateEnd.getTime() < now.getTime()
+            }).length,
         }
     }, [assignmentsQuery.data])
 
