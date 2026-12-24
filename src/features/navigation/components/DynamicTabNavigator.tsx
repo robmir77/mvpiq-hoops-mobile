@@ -113,7 +113,7 @@ interface LucideIconProps {
     color?: string
 }
 
-const LucideIcon: React.FC<LucideIconProps> = ({ name, size = 22, color = '#888' }) => {
+const LucideIcon: React.FC<LucideIconProps> = ({ name, size = 22, color = colors.textMuted }) => {
     if (!name) return <Text style={{ fontSize: size }}>📱</Text>
 
     const pascal = toPascalCase(name)
@@ -371,7 +371,7 @@ export const DynamicTabNavigator: React.FC = () => {
                     unmountOnBlur: false,
                     lazy: true,
                     tabBarActiveTintColor: colors.primary,
-                    tabBarInactiveTintColor: '#555',
+                    tabBarInactiveTintColor: colors.textMuted,
                     tabBarStyle: {
                         backgroundColor: colors.background,
                         borderTopColor: colors.cardBorder,
