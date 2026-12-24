@@ -12,7 +12,6 @@ import {
     TrainingProgramAssignmentStatus,
     getMyTrainingProgramInterestRequests,
     withdrawTrainingProgramInterestRequest,
-    TrainingProgramInterestRequest,
 } from '@/features/trainer/api/trainer.api'
 
 const STATUS_LABELS: Record<TrainingProgramAssignmentStatus, string> = {
