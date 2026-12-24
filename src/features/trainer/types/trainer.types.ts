@@ -69,17 +69,18 @@ export type SocialLink = {
 
 export type TrainingProgram = {
   id: string
-  trainerId: string
+  ownerId: string
   title: string
-  description: string
-  category: TrainerSpecialization
-  difficulty: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
-  duration: number // in days
-  price: number
+  description?: string | null
+  programJson?: Record<string, unknown> | unknown[] | null
   isPublic: boolean
-  rating: number
-  reviewCount: number
-  enrollmentCount: number
+  estimatedDurationMinutes?: number | null
+  difficulty?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null
+  tags: string[]
+  sourceType: 'MANUAL' | 'AI_GENERATED' | 'AI_ADAPTED'
+  generatedByAi: boolean
+  generationStatus: 'PENDING' | 'GENERATING' | 'COMPLETED' | 'FAILED'
+  publishedAt?: string | null
   createdAt: string
   updatedAt: string
 }
