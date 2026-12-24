@@ -116,6 +116,8 @@ export default function EventsHomeScreen({ navigation }: any) {
                     style={styles.createButton}
                     onPress={() => navigation.navigate('EventCreate')}
                     activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Crea un nuovo evento"
                 >
                     <Text style={styles.createButtonText}>+ Crea</Text>
                 </TouchableOpacity>}
