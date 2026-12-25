@@ -76,7 +76,7 @@ export const getSocialFeed = async (cursor?: string, limit = 20): Promise<Social
   }
 }
 
-export const getUserActivity/ = async (userId: string, limit = 20): Promise<Activity[]> => {
+export const getUserActivity = async (userId: string, limit = 20): Promise<Activity[]> => {
   try {
     const response = await apiClient.get(`/social/users/${userId}/activity?limit=${limit}`)
     return response.data
