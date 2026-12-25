@@ -16,7 +16,7 @@ import {
     TeamMember,
     updateTeamMatchCallup,
     CallupLineupRole,
-} from '../api/organizationTeams.api'
+} from '@/features/teams/api/organizationTeams.api'
 
 type Props = {
     teamId: string
