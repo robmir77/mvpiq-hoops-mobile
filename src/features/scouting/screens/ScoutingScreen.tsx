@@ -208,10 +208,8 @@ export default function ScoutingScreen() {
           <Text style={styles.trainerName}>{trainer.displayName || 'Trainer'}</Text>
           <Text style={styles.trainerDetails}>Profilo pubblico</Text>
         </View>
-        {trainer.isVerified && (
-          <View style={styles.verifiedBadge}>
-            <Text style={styles.verifiedText}>✓</Text>
-          </View>
+        {!!trainer.headline?.trim() && (
+          <Text style={styles.trainerDetails}>{trainer.headline.trim()}</Text>
         )}
       </View>
       
@@ -300,7 +298,8 @@ export default function ScoutingScreen() {
             <View style={styles.publicProfileCard} accessibilityRole="summary">
               <Text style={styles.publicProfileTitle}>{selectedTrainer.displayName || 'Profilo Trainer'}</Text>
               {!!selectedTrainer.bio?.trim() && <Text style={styles.athleteDetails}>{selectedTrainer.bio.trim()}</Text>}
-              {selectedTrainer.isVerified ? <Text style={styles.verifiedText}>✓ Profilo verificato</Text> : null}
+              {!!selectedTrainer.headline?.trim() && <Text style={styles.athleteDetails}>{selectedTrainer.headline.trim()}</Text>}
+              {selectedTrainer.experienceYears != null ? <Text style={styles.athleteDetails}>Esperienza: {selectedTrainer.experienceYears} {selectedTrainer.experienceYears === 1 ? 'anno' : 'anni'}</Text> : null}
               <Text style={styles.publicProfileNote}>Scheda limitata ai dati pubblicati dal trainer.</Text>
               <Text style={styles.publicProfileTitle}>Programmi pubblici</Text>
               {trainerProgramsLoading ? <ActivityIndicator size="small" color={colors.primary} /> : null}
