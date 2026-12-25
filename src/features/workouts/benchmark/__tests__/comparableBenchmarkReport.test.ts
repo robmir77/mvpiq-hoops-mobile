@@ -97,6 +97,12 @@ describe('buildComparableBenchmarkReport', () => {
     expect(report.runs[0].overall.outcome.accuracy).toBe(1)
     expect(report.runs[0].byDevice).toHaveLength(1)
     expect(report.runs[0].byDevice[0].deviceModel).toBe('Samsung Galaxy S21 Ultra')
+    expect(report.runs[0].byCaptureFactor).toEqual(expect.arrayContaining([
+      expect.objectContaining({ factor: 'lighting', value: 'NORMAL', clipCount: 1 }),
+      expect.objectContaining({ factor: 'distance', value: 'KNOWN_STANDARD', clipCount: 1 }),
+      expect.objectContaining({ factor: 'cameraAngle', value: 'SIDE', clipCount: 1 }),
+      expect.objectContaining({ factor: 'occlusion', value: 'NONE', clipCount: 1 }),
+    ]))
   })
 
   it('does not expose asset references, subject IDs, or annotator IDs', () => {
