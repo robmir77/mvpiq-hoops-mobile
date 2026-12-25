@@ -26,11 +26,11 @@ const comparative = (overrides: Partial<any> = {}) => ({
     ...overrides.dataset,
   },
   toleranceMs: 1000,
-  runs: [{ run: { runId: 'run-1', modelName: 'YOLO', modelVersion: 'v1', appCommit: 'abc1234',
+  runs: ['run-1', 'run-2', 'run-3'].map((runId) => ({ run: { runId, modelName: 'YOLO', modelVersion: 'v1', appCommit: 'abc1234',
     delegate: 'gpu', thresholdProfile: 'p1' }, overall: metric(), byDevice: [
       { deviceModel: 'Device A', osVersion: 'OS 1', clipCount: 20, metrics: deviceMetric() },
       { deviceModel: 'Device B', osVersion: 'OS 2', clipCount: 20, metrics: deviceMetric() },
-    ], byCaptureFactor: (['lighting', 'distance', 'cameraAngle', 'occlusion'] as const).map((factor) => ({ factor, value: 'NORMAL', clipCount: 10, metrics: deviceMetric() })), byCondition: [] }],
+    ], byCaptureFactor: (['lighting', 'distance', 'cameraAngle', 'occlusion'] as const).map((factor) => ({ factor, value: 'NORMAL', clipCount: 10, metrics: deviceMetric() })), byCondition: [] })),
 })
 const repeatability = (overrides: Partial<any> = {}) => ({
   schemaVersion: '1.0' as const,
@@ -144,6 +144,26 @@ describe('evaluateBenchmarkAcceptance', () => {
     customProfile.eventF1Min = 0.99
     expect(result.profile.eventF1Min).toBe(0.9)
     expect(Object.isFrozen(result.profile)).toBe(true)
+  })
+
+
+  it('rejects a partial comparative report even when repeatability covers a complete campaign', () => {
+    const report = comparative()
+    report.runs = report.runs.slice(0, 1)
+    expect(() => evaluateBenchmarkAcceptance(report, repeatability()))
+      .toThrow('comparative report must contain exactly the runs covered by repeatability report')
+  })
+
+  it('rejects duplicate run references and configuration metadata drift', () => {
+    const duplicate = repeatability()
+    duplicate.configurations[0].comparisons[0].runId = 'run-1'
+    expect(() => evaluateBenchmarkAcceptance(comparative(), duplicate))
+      .toThrow('Duplicate runId in repeatability report')
+
+    const mismatch = repeatability()
+    mismatch.configurations[0].modelVersion = 'v2'
+    expect(() => evaluateBenchmarkAcceptance(comparative(), mismatch))
+      .toThrow('repeatability configuration metadata mismatch')
   })
 
   it('rejects mismatched reports and invalid profile sample minimums', () => {
