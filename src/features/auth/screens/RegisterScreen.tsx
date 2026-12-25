@@ -85,7 +85,7 @@ const RegisterScreen = ({ navigation }: Props) => {
                 // Registrazione riuscita ma senza token - reindirizza al login
                 showSuccess(
                     'Registrazione completata!',
-                    'Account creato con successo. Ora puoi accedere con le tue credenziali.',
+                    'Account creato. Inserisci il codice ricevuto via email per attivarlo.',
                     () => navigation.navigate('VerifyEmail', { email: normalizedEmail })
                 );
                 return;
