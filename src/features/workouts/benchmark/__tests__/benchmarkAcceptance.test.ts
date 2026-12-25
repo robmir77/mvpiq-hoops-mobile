@@ -25,8 +25,8 @@ const comparative = (overrides: Partial<any> = {}) => ({
 const repeatability = (overrides: Partial<any> = {}) => ({
   schemaVersion: '1.0' as const,
   campaignId: 'campaign-1',
-  benchmarkId: 'benchmark-pilot-1',
-  toleranceMs: 1000,
+  benchmarkId: overrides.benchmarkId ?? 'benchmark-pilot-1',
+  toleranceMs: overrides.toleranceMs ?? 1000,
   configurations: [{
     configurationId: 'config-1', modelName: 'YOLO', modelVersion: 'v1', delegate: 'gpu',
     thresholdProfile: 'p1', repetitions: 3, baselineRunId: 'run-1',
