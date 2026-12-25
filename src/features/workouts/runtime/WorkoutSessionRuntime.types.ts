@@ -168,6 +168,6 @@ export interface WorkoutSessionRuntime {
     playerDetected: number
   }
   exportDiagnostics(): string
-  exportBenchmarkPredictions(): string
+  exportBenchmarkPredictions(clipId: string): string
   clearDiagnostics(): void
 }
