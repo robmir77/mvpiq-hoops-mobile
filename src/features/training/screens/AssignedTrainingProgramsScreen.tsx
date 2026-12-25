@@ -210,7 +210,7 @@ export default function AssignedTrainingProgramsScreen() {
                                 ) : null}
                                 {request.status === 'ACCEPTED' ? (
                                     <View>
-                                        <Text style={styles.meta}>Il Trainer ha accettato la richiesta. Puoi scegliere separatamente se autorizzarlo all’accesso ai dati privati: il consenso vale solo per questo Trainer e non assegna automaticamente il programma.</Text>
+                                        <Text style={styles.meta}>Il Trainer ha accettato la richiesta. Il tuo consenso esplicito attiverà l’incarico Trainer-atleta solo con lui; il programma verrà assegnato separatamente dal Trainer.</Text>
                                         {consentLoadingByTrainer[request.trainerId] ? (
                                             <ActivityIndicator size="small" color={colors.primary} style={{ marginTop: 10 }} />
                                         ) : consentByTrainer[request.trainerId] === undefined ? (
