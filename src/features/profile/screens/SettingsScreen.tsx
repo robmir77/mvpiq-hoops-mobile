@@ -15,6 +15,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 import { Shield, Bell, Moon, LogOut, Info } from 'lucide-react-native'
+import AdminUserManagementSection from '@/features/users/screens/AdminUserManagementSection'
 import * as Clipboard from 'expo-clipboard'
 import {
     GuardianRelationship,
@@ -481,6 +482,8 @@ export default function SettingsScreen() {
 
                 {isAdmin && (
                     <>
+                        <Text style={styles.sectionHeader}>Gestione utenti e ruoli</Text>
+                        <AdminUserManagementSection />
                         <Text style={styles.sectionHeader}>Verifica amministrativa delle relazioni</Text>
                         <View style={styles.sectionCard}>
                             <Text style={styles.explainer}>
