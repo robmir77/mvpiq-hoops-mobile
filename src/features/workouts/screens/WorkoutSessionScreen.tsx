@@ -13,6 +13,7 @@ import {
 import { GestureHandlerRootView, PinchGestureHandler, State } from 'react-native-gesture-handler'
 import { captureRef } from 'react-native-view-shot'
 import * as MediaLibrary from 'expo-media-library/legacy'
+import * as Clipboard from 'expo-clipboard'
 import {
     Canvas, Path as SkiaPath, Circle as SkiaCircle,
     Group, Line as SkiaLine, vec, Skia,
@@ -1572,6 +1573,30 @@ export default function WorkoutSessionScreen({ navigation, route }: any) {
                         }}
                     >
                         <Text style={styles.diagnosticExportBtnText}>Esporta Log</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        style={styles.diagnosticExportBtn}
+                        onPress={async () => {
+                            const runtimeForBenchmark = runtimeRef.current as WorkoutSessionRuntime | null
+                            if (!runtimeForBenchmark) {
+                                showError('Export non disponibile', 'Runtime workout non disponibile.')
+                                return
+                            }
+                            try {
+                                const benchmarkExport = JSON.parse(runtimeForBenchmark.exportBenchmarkPredictions())
+                                if (!benchmarkExport.predictions?.length) {
+                                    showWarning('Nessun tiro confermato', 'Completa almeno un tiro AI confermato prima di esportare il benchmark.')
+                                    return
+                                }
+                                await Clipboard.setStringAsync(JSON.stringify(benchmarkExport, null, 2))
+                                showSuccess('Benchmark copiato', 'Dati pseudonimizzati copiati negli appunti. Usa il clipId nel manifest del dataset.')
+                            } catch (error: any) {
+                                showError('Export benchmark non riuscito', error?.message || 'Impossibile copiare i dati.')
+                            }
+                        }}
+                    >
+                        <Text style={styles.diagnosticExportBtnText}>Copia Benchmark</Text>
                     </TouchableOpacity>
                 </View>
             )}
