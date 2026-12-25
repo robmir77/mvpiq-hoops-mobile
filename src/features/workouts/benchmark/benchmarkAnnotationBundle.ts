@@ -5,6 +5,9 @@ import {
   validateHumanAnnotation,
 } from './benchmarkDataset'
 
+/** Candidate tolerance for human event-time agreement; must be calibrated on the pilot dataset. */
+export const PROPOSED_ANNOTATION_MATCH_TOLERANCE_MS = 1000
+
 export interface ValidatedClipAnnotationBundle {
   clipId: string
   independentAnnotations: [HumanAnnotationFileV1, HumanAnnotationFileV1]
@@ -104,8 +107,11 @@ export const validateBenchmarkAnnotationBundle = (
           ? finalAnnotation.attempts.find((attempt) => attempt.attemptId === resolution.finalAttemptId)
           : undefined
         if (!a || !b || !finalAttempt || a.outcome !== b.outcome || a.eventVisible !== b.eventVisible
-          || finalAttempt.outcome !== a.outcome || finalAttempt.eventVisible !== a.eventVisible) {
-          throw new Error(`${clip.clipId} AGREED resolution must have matching source outcomes and visibility`)
+          || finalAttempt.outcome !== a.outcome || finalAttempt.eventVisible !== a.eventVisible
+          || Math.abs(a.timestampMs - b.timestampMs) > PROPOSED_ANNOTATION_MATCH_TOLERANCE_MS
+          || Math.abs(finalAttempt.timestampMs - a.timestampMs) > PROPOSED_ANNOTATION_MATCH_TOLERANCE_MS
+          || Math.abs(finalAttempt.timestampMs - b.timestampMs) > PROPOSED_ANNOTATION_MATCH_TOLERANCE_MS) {
+          throw new Error(`${clip.clipId} AGREED resolution must have matching outcomes, visibility and timestamps within the proposed tolerance`)
         }
       }
     })
