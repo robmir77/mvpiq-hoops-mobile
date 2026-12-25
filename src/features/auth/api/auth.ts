@@ -29,6 +29,9 @@ export const login = async (
             error?.response?.data || error.message
         )
 
+        if (error?.response?.status === 403) {
+            throw new Error('Verifica il tuo indirizzo email prima di accedere.')
+        }
         throw new Error(
             error?.response?.data?.message || 'Credenziali errate'
         )
@@ -74,6 +77,9 @@ export const register = async (
 
         if (status === 409) {
             throw new Error('Email o username già in uso. Verifica i dati oppure accedi.')
+        }
+        if (status === 503) {
+            throw new Error('Il servizio email non è ancora configurato. La registrazione sarà disponibile appena attivato.')
         }
         if (status === 400) {
             throw new Error('I dati inseriti non sono validi. Controlla username, email e password.')
