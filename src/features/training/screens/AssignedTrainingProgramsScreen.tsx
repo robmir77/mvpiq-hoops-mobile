@@ -110,8 +110,8 @@ export default function AssignedTrainingProgramsScreen() {
             showSuccess(
                 variables.status === 'GRANTED' ? 'Consenso registrato' : 'Consenso revocato',
                 variables.status === 'GRANTED'
-                    ? 'Hai autorizzato questo Trainer, e soltanto questo Trainer, all’accesso ai dati coperti dal consenso. L’assegnazione del programma resta un passaggio separato.'
-                    : 'Il Trainer non potrà più accedere ai dati privati coperti da questo consenso.'
+                    ? 'Hai autorizzato soltanto questo Trainer. È stato attivato l’incarico Trainer-atleta; il Trainer dovrà comunque assegnarti il programma separatamente.'
+                    : 'Il consenso è revocato e l’incarico Trainer-atleta è terminato. Il Trainer non potrà più accedere ai dati privati coperti dal consenso.'
             )
         },
         onError: (error: any) => showError('Consenso non aggiornato', error?.message || 'Non è stato possibile registrare la scelta.'),
@@ -122,8 +122,8 @@ export default function AssignedTrainingProgramsScreen() {
         Alert.alert(
             granting ? 'Autorizzare questo Trainer?' : 'Revocare il consenso?',
             granting
-                ? 'Autorizzi esclusivamente questo Trainer ad accedere ai dati privati previsti dal consenso TRAINER_DATA_ACCESS. Il consenso non crea un incarico, non assegna il programma e non autorizza altri Trainer.'
-                : 'La revoca blocca l’accesso di questo Trainer ai dati privati coperti dal consenso. Potrai concederlo nuovamente in seguito.',
+                ? 'Autorizzi esclusivamente questo Trainer ad accedere ai dati privati previsti dal consenso TRAINER_DATA_ACCESS. La conferma attiverà l’incarico Trainer-atleta; non assegnerà automaticamente il programma e non autorizzerà altri Trainer.'
+                : 'La revoca blocca l’accesso di questo Trainer ai dati privati coperti dal consenso e termina l’incarico Trainer-atleta. Potrai concedere nuovamente il consenso in seguito.',
             [
                 { text: 'Annulla', style: 'cancel' },
                 { text: granting ? 'Autorizza' : 'Revoca', style: granting ? 'default' : 'destructive', onPress: () => consentMutation.mutate({ trainerId, requestId, status }) },
@@ -230,7 +230,7 @@ export default function AssignedTrainingProgramsScreen() {
                                             </TouchableOpacity>
                                         ) : consentByTrainer[request.trainerId]?.status === 'GRANTED' ? (
                                             <View>
-                                                <Text style={styles.consentGranted}>Consenso attivo per questo Trainer</Text>
+                                                <Text style={styles.consentGranted}>Incarico attivo e consenso valido per questo Trainer</Text>
                                                 <TouchableOpacity
                                                     disabled={consentMutation.isPending}
                                                     onPress={() => confirmTrainerConsent(request.id, request.trainerId, 'REVOKED')}
