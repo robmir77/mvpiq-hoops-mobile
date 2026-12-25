@@ -52,7 +52,7 @@ const RegisterScreen = ({ navigation }: Props) => {
             return;
         }
 
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 100) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 100) {
             showError('Email non valida', 'Inserisci un indirizzo email valido.');
             return;
         }
