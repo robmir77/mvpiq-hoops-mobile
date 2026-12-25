@@ -58,7 +58,7 @@ export default function PasswordRecoveryScreen({ navigation, route }: Props) {
                 <Text style={styles.subtitle}>Ti invieremo un codice monouso all’indirizzo email associato all’account.</Text>
                 <View style={styles.card}>
                     <TextInput style={styles.input} placeholder="Email" placeholderTextColor="#94A3B8"
-                        value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+                        value={email} onChangeText={setEmail} editable={!codeRequested} autoCapitalize="none" keyboardType="email-address" />
                     {!codeRequested ? (
                         <TouchableOpacity style={globalStyles.button} onPress={handleRequest} disabled={loading}>
                             {loading ? <ActivityIndicator color="#fff" /> : <Text style={globalStyles.buttonText}>Invia codice</Text>}
