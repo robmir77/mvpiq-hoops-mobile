@@ -1,4 +1,4 @@
-import React, { useContext, useMemo, useState } from 'react'
+import React, { useContext, useState } from 'react'
 import {
     ActivityIndicator,
     Alert,
@@ -15,6 +15,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 import { Shield, Bell, Moon, LogOut, Info } from 'lucide-react-native'
+import * as Clipboard from 'expo-clipboard'
 import {
     GuardianRelationship,
     getMyGuardianRelationships,
@@ -89,28 +90,26 @@ export default function SettingsScreen() {
             }))
     )
 
-    const consentTargets = useMemo(() => {
-        const unique = new Map<string, {
-            athleteId: string
-            trainerId: string
-            relationshipId: string
-            request: TrainingProgramInterestRequest
-            athleteName?: string | null
-            trainerName?: string | null
-        }>()
-        for (const item of acceptedRequests) {
-            const key = `${item.request.athleteId}:${item.request.trainerId}`
-            if (!unique.has(key)) unique.set(key, {
-                athleteId: item.request.athleteId,
-                trainerId: item.request.trainerId,
-                relationshipId: item.relationship.id,
-                request: item.request,
-                athleteName: item.request.athleteDisplayName,
-                trainerName: item.request.trainerDisplayName,
-            })
-        }
-        return Array.from(unique.values())
-    }, [guardianInterestQueries.map(query => query.dataUpdatedAt).join('|'), guardianRelationshipsQuery.data])
+    const uniqueConsentTargets = new Map<string, {
+        athleteId: string
+        trainerId: string
+        relationshipId: string
+        request: TrainingProgramInterestRequest
+        athleteName?: string | null
+        trainerName?: string | null
+    }>()
+    for (const item of acceptedRequests) {
+        const key = `${item.request.athleteId}:${item.request.trainerId}`
+        if (!uniqueConsentTargets.has(key)) uniqueConsentTargets.set(key, {
+            athleteId: item.request.athleteId,
+            trainerId: item.request.trainerId,
+            relationshipId: item.relationship.id,
+            request: item.request,
+            athleteName: item.request.athleteDisplayName,
+            trainerName: item.request.trainerDisplayName,
+        })
+    }
+    const consentTargets = Array.from(uniqueConsentTargets.values())
 
     const consentQueries = useQueries({
         queries: consentTargets.map(target => ({
@@ -270,6 +269,14 @@ export default function SettingsScreen() {
                         <Text style={styles.userName}>{user?.displayName || user?.username}</Text>
                         <Text style={styles.userEmail}>{user?.email}</Text>
                         <Text selectable style={styles.accountId}>ID account: {user?.id || 'non disponibile'}</Text>
+                        {!!user?.id && (
+                            <TouchableOpacity onPress={() => {
+                                void Clipboard.setStringAsync(user.id)
+                                showSuccess('ID copiato', 'Puoi condividerlo con il genitore, tutore o atleta per inviare la richiesta di collegamento.')
+                            }} accessibilityRole="button" accessibilityLabel="Copia ID account">
+                                <Text style={styles.actionLink}>Copia ID account</Text>
+                            </TouchableOpacity>
+                        )}
                         {user?.roles && (
                             <View style={styles.rolesContainer}>
                                 {user.roles.map(role => (
@@ -411,7 +418,9 @@ export default function SettingsScreen() {
                         <Text style={styles.sectionHeader}>Consensi Trainer per gli atleti collegati</Text>
                         <View style={styles.sectionCard}>
                             {guardianInterestQueries.some(query => query.isLoading) ? <ActivityIndicator color={colors.primary} /> :
-                                consentTargets.length === 0 ? (
+                                guardianInterestQueries.some(query => query.isError) ? (
+                                    <Text style={styles.errorText}>Non è stato possibile leggere le richieste dell’atleta. Verifica che la relazione sia attiva e che l’atleta sia ancora minorenne, poi riprova.</Text>
+                                ) : consentTargets.length === 0 ? (
                                     <Text style={styles.emptyText}>Non risultano richieste di interesse accettate dai Trainer per gli atleti collegati.</Text>
                                 ) : consentTargets.map((target, index) => {
                                     const consent = consentQueries[index]?.data
@@ -421,7 +430,9 @@ export default function SettingsScreen() {
                                         <View key={`${target.athleteId}:${target.trainerId}`} style={styles.consentRow}>
                                             <Text style={styles.rowTitle}>{target.athleteName || 'Atleta'} · {target.trainerName || 'Trainer'}</Text>
                                             <Text style={styles.rowMeta}>Programma: {target.request.programTitle}</Text>
-                                            {loading ? <ActivityIndicator color={colors.primary} /> : (
+                                            {loading ? <ActivityIndicator color={colors.primary} /> : consentQueries[index]?.isError ? (
+                                                <Text style={styles.errorText}>Stato del consenso non disponibile. Riprova ad aggiornare la schermata.</Text>
+                                            ) : (
                                                 <>
                                                     <Text style={[styles.rowMeta, granted ? styles.successText : styles.pendingText]}>
                                                         {granted ? 'Consenso attivo' : 'Consenso non attivo'}
