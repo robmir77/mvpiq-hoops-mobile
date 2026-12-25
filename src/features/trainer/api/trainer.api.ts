@@ -314,7 +314,7 @@ export const recordTrainerDataAccessConsent = async (
 }
 
 
-export type GuardianRelationshipStatus = 'PENDING' | 'VERIFIED' | 'REVOKED'
+export type GuardianRelationshipStatus = 'PENDING' | 'VERIFIED' | 'REJECTED' | 'REVOKED'
 
 export type GuardianRelationship = {
   id: string
@@ -330,6 +330,9 @@ export type GuardianRelationship = {
   guardianDisplayName?: string | null
   verifiedAt?: string | null
   verificationReferencePresent?: boolean
+  rejectedBy?: string | null
+  rejectedAt?: string | null
+  rejectionReason?: string | null
   createdAt: string
 }
 
@@ -372,6 +375,17 @@ export const verifyGuardianRelationship = async (
   const response = await apiClient.post(
     `/guardians/${encodeURIComponent(relationshipId)}/verify`,
     { verificationReference: verificationReference.trim() }
+  )
+  return unwrapApiResponse<GuardianRelationship>(response.data)
+}
+
+export const rejectGuardianRelationship = async (
+  relationshipId: string,
+  rejectionReason: string
+): Promise<GuardianRelationship> => {
+  const response = await apiClient.post(
+    `/guardians/${encodeURIComponent(relationshipId)}/reject`,
+    { rejectionReason: rejectionReason.trim() }
   )
   return unwrapApiResponse<GuardianRelationship>(response.data)
 }
