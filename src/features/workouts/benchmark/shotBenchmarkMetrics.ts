@@ -139,6 +139,7 @@ export const evaluateShotBenchmark = (
   groundTruthInput: GroundTruthShot[],
   predictionsInput: PredictedShot[],
   toleranceMs = 1000,
+  clipIdsInput?: string[],
 ): ShotBenchmarkReport => {
   if (!Number.isFinite(toleranceMs) || toleranceMs < 0) {
     throw new Error('toleranceMs must be a finite non-negative number')
@@ -150,6 +151,15 @@ export const evaluateShotBenchmark = (
   predictionsInput.forEach((shot) =>
     assertValid(shot.clipId, shot.eventId, shot.timestampMs, shot.outcome ?? 'UNCERTAIN'),
   )
+
+  if (clipIdsInput !== undefined) {
+    if (!Array.isArray(clipIdsInput) || clipIdsInput.some((clipId) => typeof clipId !== 'string' || !clipId.trim())) {
+      throw new Error('clipIds must be an array of non-empty strings')
+    }
+    if (new Set(clipIdsInput).size !== clipIdsInput.length) {
+      throw new Error('clipIds must be unique')
+    }
+  }
 
   const groundTruthByClip = new Map<string, GroundTruthShot[]>()
   const predictionsByClip = new Map<string, PredictedShot[]>()
@@ -165,7 +175,11 @@ export const evaluateShotBenchmark = (
     predictionsByClip.set(shot.clipId, current)
   })
 
-  const clipIds = [...new Set([...groundTruthByClip.keys(), ...predictionsByClip.keys()])].sort()
+  const observedClipIds = new Set([...groundTruthByClip.keys(), ...predictionsByClip.keys()])
+  if (clipIdsInput && [...observedClipIds].some((clipId) => !clipIdsInput.includes(clipId))) {
+    throw new Error('benchmark events reference a clip outside clipIds')
+  }
+  const clipIds = [...new Set([...(clipIdsInput ?? []), ...observedClipIds])].sort()
   const confusionMatrix: ShotBenchmarkReport['outcome']['confusionMatrix'] = {
     MADE: { MADE: 0, MISS: 0, AIRBALL: 0, UNCERTAIN: 0 },
     MISS: { MADE: 0, MISS: 0, AIRBALL: 0, UNCERTAIN: 0 },
