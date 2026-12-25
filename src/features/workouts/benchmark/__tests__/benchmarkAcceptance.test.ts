@@ -23,7 +23,7 @@ const comparative = (overrides: Partial<any> = {}) => ({
     delegate: 'gpu', thresholdProfile: 'p1' }, overall: metric(), byDevice: [], byCondition: [] }],
 })
 const repeatability = (overrides: Partial<any> = {}) => ({
-  schemaVersion: '1.0',
+  schemaVersion: '1.0' as const,
   campaignId: 'campaign-1',
   benchmarkId: 'benchmark-pilot-1',
   toleranceMs: 1000,
