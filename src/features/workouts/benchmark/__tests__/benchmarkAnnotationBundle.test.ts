@@ -56,6 +56,87 @@ const annotation = (
   createdAt: '2026-12-25T11:00:00Z',
   ...(adjudication ? { adjudication } : {}),
   attempts: [{ attemptId: 'attempt-001', timestampMs: 2500, outcome: 'MADE', eventVisible: true }],
+  it('rejects AGREED when source outcomes differ', () => {
+    const disagreement = [
+      validAnnotations[0],
+      { ...validAnnotations[1], attempts: [{ ...validAnnotations[1].attempts[0], outcome: 'MISS' }] },
+      validAnnotations[2],
+    ]
+    expect(() => validateBenchmarkAnnotationBundle(manifest, disagreement))
+      .toThrow('AGREED resolution must have matching source outcomes and visibility')
+  })
+
+  it('requires every source and final attempt to be represented exactly once', () => {
+    const missingSource = [
+      validAnnotations[0],
+      { ...validAnnotations[1], attempts: [] },
+      validAnnotations[2],
+    ]
+    expect(() => validateBenchmarkAnnotationBundle(manifest, missingSource))
+      .toThrow('must account for every source attempt')
+
+    const missingFinal = [
+      validAnnotations[0],
+      validAnnotations[1],
+      { ...validAnnotations[2], attempts: [] },
+    ]
+    expect(() => validateBenchmarkAnnotationBundle(manifest, missingFinal))
+      .toThrow('must account for every final attempt')
+  })
+
+  it('requires a reason and explicit decision for adjudicated or rejected events', () => {
+    const adjudicated = {
+      ...validAnnotations[2],
+      adjudication: {
+        ...validAnnotations[2].adjudication,
+        resolutionCode: 'ADJUDICATED' as const,
+        resolutions: [{
+          finalAttemptId: 'attempt-001',
+          sourceAttemptIds: ['attempt-001', 'attempt-001'] as [string, string],
+          decision: 'ADJUDICATED' as const,
+          reason: 'Annotators disagree on the shot outcome.',
+        }],
+      },
+    }
+    expect(validateBenchmarkAnnotationBundle(manifest, [
+      validAnnotations[0], validAnnotations[1], adjudicated,
+    ]).clips).toHaveLength(1)
+
+    const noReason = {
+      ...adjudicated,
+      adjudication: {
+        ...adjudicated.adjudication,
+        resolutions: [{ ...adjudicated.adjudication.resolutions[0], reason: 'short' }],
+      },
+    }
+    expect(() => validateBenchmarkAnnotationBundle(manifest, [
+      validAnnotations[0], validAnnotations[1], noReason,
+    ])).toThrow('reason of at least 10 characters')
+  })
+
+  it('records a rejected source attempt without adding it to final ground truth', () => {
+    const sourceA = validAnnotations[0]
+    const sourceB = {
+      ...validAnnotations[1],
+      attempts: [
+        validAnnotations[1].attempts[0],
+        { attemptId: 'attempt-extra', timestampMs: 9000, outcome: 'MISS', eventVisible: true },
+      ],
+    }
+    const final = {
+      ...validAnnotations[2],
+      adjudication: {
+        ...validAnnotations[2].adjudication,
+        resolutionCode: 'ADJUDICATED' as const,
+        resolutions: [
+          { finalAttemptId: 'attempt-001', sourceAttemptIds: ['attempt-001', 'attempt-001'] as [string, string], decision: 'AGREED' as const },
+          { finalAttemptId: null, sourceAttemptIds: [null, 'attempt-extra'] as [null, string], decision: 'REJECTED' as const, reason: 'Duplicate motion, not a separate shot.' },
+        ],
+      },
+    }
+    expect(validateBenchmarkAnnotationBundle(manifest, [sourceA, sourceB, final]).clips).toHaveLength(1)
+  })
+
 })
 
 const validAnnotations = [
@@ -113,7 +194,8 @@ describe('validateBenchmarkAnnotationBundle', () => {
       validAnnotations[1],
       annotation('annotation-final-001', 'annotator-a', 'ADJUDICATED', {
         sourceAnnotationIds: ['annotation-a-001', 'annotation-b-001'],
-        resolutionCode: 'ADJUDICATED',
+        resolutionCode: 'AGREED',
+        resolutions: [{ finalAttemptId: 'attempt-001', sourceAttemptIds: ['attempt-001', 'attempt-001'], decision: 'AGREED' }],
       }),
     ]
     expect(() => validateBenchmarkAnnotationBundle(manifest, sameAdjudicator))
