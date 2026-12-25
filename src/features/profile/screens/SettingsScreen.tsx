@@ -37,7 +37,7 @@ type RelationshipMode = 'ATHLETE' | 'GUARDIAN'
 const statusLabel = (relationship: GuardianRelationship) => relationship.status === 'VERIFIED'
     ? relationship.acceptedAt && relationship.acceptedBy && relationship.verifiedAt && relationship.verifiedBy && relationship.verificationReferencePresent
         ? 'Verificato'
-        : 'Verifica incompleta · serve un nuovo collegamento'
+        : 'Verifica storica incompleta · revoca e invia una nuova richiesta'
     : relationship.status === 'PENDING'
         ? relationship.acceptedAt ? 'Accettata · verifica admin in attesa' : 'In attesa della conferma dell’altra persona'
         : 'Revocato'
@@ -356,7 +356,7 @@ export default function SettingsScreen() {
                         {requestMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>Invia richiesta di collegamento</Text>}
                     </TouchableOpacity>
                     <Text style={styles.policyNote}>
-                        Per gli atleti sotto i 18 anni il consenso ai dati Trainer richiede un tutore verificato. La data di nascita deve essere presente nel profilo; in caso contrario il backend blocca il consenso.
+                        Per gli atleti sotto i 18 anni il consenso ai dati Trainer richiede una relazione di tutela accettata da entrambe le parti e verificata dall’ADMIN. La data di nascita deve essere presente nel profilo; in caso contrario il backend blocca il consenso.
                     </Text>
                 </View>
 
