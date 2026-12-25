@@ -39,7 +39,8 @@ export const register = async (
     username: string,
     email: string,
     password: string,
-    displayName?: string
+    displayName: string | undefined,
+    birthDate: string
 ): Promise<LoginResponse> => {
     try {
         const response = await apiClient.post('/auth/register', {
@@ -47,6 +48,7 @@ export const register = async (
             email,
             password,
             displayName,
+            birthDate,
         })
 
         const data = response.data
