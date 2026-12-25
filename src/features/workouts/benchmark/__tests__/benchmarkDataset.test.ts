@@ -56,6 +56,10 @@ const adjudicated = {
   adjudication: {
     sourceAnnotationIds: ['annotation-a-001', 'annotation-b-001'],
     resolutionCode: 'ADJUDICATED',
+    resolutions: [
+      { finalAttemptId: 'attempt-001', sourceAttemptIds: ['source-attempt-a1', 'source-attempt-b1'], decision: 'AGREED' },
+      { finalAttemptId: 'attempt-002', sourceAttemptIds: ['source-attempt-a2', 'source-attempt-b2'], decision: 'ADJUDICATED', reason: 'Visibility unclear; retain as uncertain.' },
+    ],
   },
   attempts: [
     { attemptId: 'attempt-001', timestampMs: 2500, outcome: 'MADE', eventVisible: true },
