@@ -83,12 +83,30 @@ describe('benchmark dataset contract', () => {
     })).toThrow('private storage reference')
   })
 
+  it('requires a pseudonymous consent evidence reference for every authorized clip', () => {
+    expect(() => validateBenchmarkManifest({
+      ...manifest,
+      clips: [{ ...manifest.clips[0], consentEvidenceRef: undefined }],
+    })).toThrow('consentEvidenceRef is required')
+    expect(() => validateBenchmarkManifest({
+      ...manifest,
+      clips: [{ ...manifest.clips[0], consentEvidenceRef: 'parent@example.com' }],
+    })).toThrow('pseudonymous identifier')
+  })
+
   it('validates annotation timestamps against the clip duration', () => {
     expect(validateHumanAnnotation(adjudicated, 12000).attempts).toHaveLength(2)
     expect(() => validateHumanAnnotation({
       ...adjudicated,
       attempts: [{ ...adjudicated.attempts[0], timestampMs: 12001 }],
     }, 12000)).toThrow('exceeds clip duration')
+  })
+
+  it('requires annotation revision to be a positive integer', () => {
+    expect(() => validateHumanAnnotation({ ...adjudicated, revision: 1.5 }, 12000))
+      .toThrow('revision must be an integer')
+    expect(() => validateHumanAnnotation({ ...adjudicated, revision: 0 }, 12000))
+      .toThrow('revision must be a finite number')
   })
 
   it('requires adjudication metadata for final annotations', () => {
