@@ -5,6 +5,7 @@ import { UserRole } from '@/features/auth/types/auth.types'
 import ProfileScreen from './ProfileScreen'
 import TrainerProfileScreen from '@/features/trainer/screens/TrainerProfileScreen'
 import ScoutProfileScreen from '@/features/scouting/screens/ScoutProfileScreen'
+import CreatorProfileScreen from '@/features/creator/screens/CreatorProfileScreen'
 
 const ROLE_LABELS: Record<UserRole, string> = {
     [UserRole.PLAYER]: 'Giocatore',
@@ -59,6 +60,7 @@ export default function RoleProfileScreen() {
     if (role === UserRole.PLAYER) return <ProfileScreen />
     if (role === UserRole.TRAINER) return <TrainerProfileScreen />
     if (role === UserRole.SCOUT) return <ScoutProfileScreen />
+    if (role === UserRole.CREATOR) return <CreatorProfileScreen />
     if (role) return <AccountRoleProfileScreen role={role} />
 
     return <AccountRoleProfileScreen role={UserRole.GUEST} />
