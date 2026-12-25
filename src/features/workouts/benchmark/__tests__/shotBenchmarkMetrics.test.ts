@@ -112,11 +112,12 @@ describe('shotPredictionsFromDiagnostics', () => {
       { timestamp: 100, type: 'shot_detected', data: { shotId: 'not-confirmed', shotResult: 'MADE', eventTimeMs: 100 } },
       { timestamp: 1200, type: 'shot_confirmed', data: { shotId: 'saved-1', shotResult: 'MADE', eventTimeMs: 200 } },
       { timestamp: 1300, type: 'shot_confirmed', data: { shotId: 'saved-2', shotResult: 'MISS', eventTimeMs: 300 } },
+      { timestamp: 1400, type: 'shot_confirmed', data: { shotId: 'saved-1', shotResult: 'MADE', eventTimeMs: 400 } },
     ], 'clip-1')
 
     expect(predictions).toEqual([
-      { clipId: 'clip-1', eventId: 'saved-1', timestampMs: 200, outcome: 'MADE' },
-      { clipId: 'clip-1', eventId: 'saved-2', timestampMs: 300, outcome: 'MISS' },
+      { clipId: 'clip-1', eventId: 'event-1', timestampMs: 200, outcome: 'MADE' },
+      { clipId: 'clip-1', eventId: 'event-2', timestampMs: 300, outcome: 'MISS' },
     ])
   })
 
@@ -128,7 +129,7 @@ describe('shotPredictionsFromDiagnostics', () => {
     ], 'clip-1')
 
     expect(predictions).toEqual([
-      { clipId: 'clip-1', eventId: 'unknown-result', timestampMs: 500, outcome: 'UNCERTAIN' },
+      { clipId: 'clip-1', eventId: 'event-1', timestampMs: 500, outcome: 'UNCERTAIN' },
     ])
   })
 })
