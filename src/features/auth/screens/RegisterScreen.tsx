@@ -176,10 +176,10 @@ const RegisterScreen = ({ navigation }: Props) => {
                         <DateTimePicker
                             value={birthDate ? new Date(birthDate + 'T12:00:00') : new Date(2000, 0, 1)}
                             mode="date"
-                            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                            display={Platform.OS === 'ios' ? 'compact' : 'default'}
                             maximumDate={new Date()}
                             onChange={(event, selectedDate) => {
-                                setShowBirthDatePicker(Platform.OS === 'ios');
+                                setShowBirthDatePicker(false);
                                 if (event.type === 'dismissed' || !selectedDate) {
                                     setShowBirthDatePicker(false);
                                     return;
@@ -188,7 +188,6 @@ const RegisterScreen = ({ navigation }: Props) => {
                                 const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
                                 const day = String(selectedDate.getDate()).padStart(2, '0');
                                 setBirthDate(year + '-' + month + '-' + day);
-                                if (Platform.OS !== 'ios') setShowBirthDatePicker(false);
                             }}
                         />
                     )}
