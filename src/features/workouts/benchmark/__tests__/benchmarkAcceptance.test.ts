@@ -30,7 +30,7 @@ const comparative = (overrides: Partial<any> = {}) => ({
     delegate: 'gpu', thresholdProfile: 'p1' }, overall: metric(), byDevice: [
       { deviceModel: 'Device A', osVersion: 'OS 1', clipCount: 20, metrics: deviceMetric() },
       { deviceModel: 'Device B', osVersion: 'OS 2', clipCount: 20, metrics: deviceMetric() },
-    ], byCondition: [] }],
+    ], byCaptureFactor: (['lighting', 'distance', 'cameraAngle', 'occlusion'] as const).map((factor) => ({ factor, value: 'NORMAL', clipCount: 10, metrics: deviceMetric() })), byCondition: [] }],
 })
 const repeatability = (overrides: Partial<any> = {}) => ({
   schemaVersion: '1.0' as const,
@@ -62,6 +62,8 @@ describe('evaluateBenchmarkAcceptance', () => {
     expect(result.datasetAdequacy.status).toBe('PASS')
     expect(result.deviceCoverage.status).toBe('PASS')
     expect(result.devices).toHaveLength(2)
+    expect(result.captureConditionCoverage.status).toBe('PASS')
+    expect(result.captureConditions).toHaveLength(4)
     expect(result.devices.every((device) => device.decision === 'PROVISIONAL_PASS')).toBe(true)
     expect(result.runs[0].eventF1.status).toBe('PASS')
     expect(result.repeatability[0].decision).toBe('PROVISIONAL_PASS')
@@ -85,6 +87,26 @@ describe('evaluateBenchmarkAcceptance', () => {
     const result = evaluateBenchmarkAcceptance(report, repeatability())
     expect(result.runs[0].eventF1.status).toBe('FAIL')
     expect(result.decision).toBe('PROVISIONAL_FAIL')
+  })
+
+  it('fails a capture-condition stratum even when aggregate metrics pass', () => {
+    const report = comparative()
+    report.runs[0].byCaptureFactor[0].metrics = deviceMetric({
+      eventDetection: { precision: 0.6, recall: 0.6, f1: 0.6 },
+    })
+    const result = evaluateBenchmarkAcceptance(report, repeatability())
+    expect(result.runs[0].eventF1.status).toBe('PASS')
+    expect(result.captureConditions[0].eventF1.status).toBe('FAIL')
+    expect(result.decision).toBe('PROVISIONAL_FAIL')
+  })
+
+  it('marks under-sampled capture strata insufficient and blocks provisional pass', () => {
+    const report = comparative()
+    report.runs[0].byCaptureFactor[0].clipCount = 2
+    const result = evaluateBenchmarkAcceptance(report, repeatability())
+    expect(result.captureConditions[0].eventF1.status).toBe('INSUFFICIENT_SAMPLE')
+    expect(result.captureConditionCoverage.status).toBe('INSUFFICIENT_SAMPLE')
+    expect(result.decision).toBe('INSUFFICIENT_SAMPLE')
   })
 
   it('does not pass repeatability with only two repetitions', () => {
