@@ -105,6 +105,12 @@ describe('benchmark dataset contract', () => {
     })).toThrow('pseudonymous identifier')
   })
 
+
+  it('rejects legacy annotation schema 1.0 after the adjudication contract change', () => {
+    expect(() => validateHumanAnnotation({ ...adjudicated, schemaVersion: '1.0' }, 12000))
+      .toThrow('Unsupported annotation schemaVersion')
+  })
+
   it('validates annotation timestamps against the clip duration', () => {
     expect(validateHumanAnnotation(adjudicated, 12000).attempts).toHaveLength(2)
     expect(() => validateHumanAnnotation({
