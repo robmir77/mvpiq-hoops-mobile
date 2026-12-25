@@ -276,8 +276,8 @@ export const validateHumanAnnotation = (
       if (decision === 'AGREED' && (!finalAttemptId || !sourceAttemptIds[0] || !sourceAttemptIds[1] || reason)) {
         throw new Error(`${field} AGREED requires a final attempt, both source attempts, and no reason`)
       }
-      if (decision === 'ADJUDICATED' && (!finalAttemptId || (!sourceAttemptIds[0] && !sourceAttemptIds[1]) || !reason || reason.length < 10)) {
-        throw new Error(`${field} ADJUDICATED requires a final attempt, at least one source attempt, and a reason of at least 10 characters`)
+      if (decision === 'ADJUDICATED' && (!finalAttemptId || !reason || reason.length < 10)) {
+        throw new Error(`${field} ADJUDICATED requires a final attempt and a reason of at least 10 characters`)
       }
       if (decision === 'REJECTED' && (finalAttemptId || (!sourceAttemptIds[0] && !sourceAttemptIds[1]) || !reason || reason.length < 10)) {
         throw new Error(`${field} REJECTED requires no final attempt, at least one source attempt, and a reason of at least 10 characters`)
