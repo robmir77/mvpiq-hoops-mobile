@@ -251,7 +251,10 @@ export const evaluateShotBenchmark = (
       0,
     )
     const denominator = 2 * tp + fp + fn
-    return denominator === 0 ? [] : [(2 * tp) / denominator]
+    // Keep all three basketball outcomes in the macro average. A class absent
+    // from both labels and predictions has no demonstrated performance and
+    // must not silently disappear from the score.
+    return [denominator === 0 ? 0 : (2 * tp) / denominator]
   })
 
   return {
@@ -273,9 +276,9 @@ export const evaluateShotBenchmark = (
     outcome: {
       samples: classifiedSamples,
       accuracy: divide(correctOutcomes, classifiedSamples),
-      macroF1: classF1Scores.length === 0
+      macroF1: classifiedSamples === 0
         ? null
-        : classF1Scores.reduce((sum, value) => sum + value, 0) / classF1Scores.length,
+        : classF1Scores.reduce((sum, value) => sum + value, 0) / CLASSIFIED_OUTCOMES.length,
       confusionMatrix,
     },
   }
