@@ -602,9 +602,9 @@ export class WorkoutSessionRuntime implements IWorkoutSessionRuntime {
     return JSON.stringify(this.diagnosticEvents, null, 2)
   }
 
-  exportBenchmarkPredictions(): string {
+  exportBenchmarkPredictions(clipId: string): string {
     return JSON.stringify(
-      shotPredictionsFromDiagnostics(this.diagnosticEvents, this.config.sessionId),
+      shotPredictionsFromDiagnostics(this.diagnosticEvents, clipId),
       null,
       2,
     )
