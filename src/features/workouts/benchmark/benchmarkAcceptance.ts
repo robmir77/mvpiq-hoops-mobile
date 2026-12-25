@@ -26,6 +26,9 @@ export interface BenchmarkAcceptanceProfileV1 {
   minimumClipsPerDevice: number
   minimumVisibleAttemptsPerDevice: number
   minimumOutcomeSamplesPerDevice: number
+  minimumClipsPerCaptureValue: number
+  minimumVisibleAttemptsPerCaptureValue: number
+  minimumOutcomeSamplesPerCaptureValue: number
   eventPrecisionMin: number
   eventRecallMin: number
   eventF1Min: number
@@ -49,6 +52,9 @@ export const PROPOSED_FREE_THROW_ACCEPTANCE_PROFILE: BenchmarkAcceptanceProfileV
   minimumClipsPerDevice: 10,
   minimumVisibleAttemptsPerDevice: 20,
   minimumOutcomeSamplesPerDevice: 10,
+  minimumClipsPerCaptureValue: 5,
+  minimumVisibleAttemptsPerCaptureValue: 10,
+  minimumOutcomeSamplesPerCaptureValue: 5,
   eventPrecisionMin: 0.9,
   eventRecallMin: 0.9,
   eventF1Min: 0.9,
@@ -100,12 +106,29 @@ export interface BenchmarkDeviceAcceptance {
   decision: BenchmarkAcceptanceDecision
 }
 
+export interface BenchmarkCaptureConditionAcceptance {
+  runId: string
+  factor: 'lighting' | 'distance' | 'cameraAngle' | 'occlusion'
+  value: string
+  clipCount: number
+  visibleAttempts: number
+  outcomeSamples: number
+  eventPrecision: BenchmarkAcceptanceGate
+  eventRecall: BenchmarkAcceptanceGate
+  eventF1: BenchmarkAcceptanceGate
+  countMae: BenchmarkAcceptanceGate
+  outcomeMacroF1: BenchmarkAcceptanceGate
+  decision: BenchmarkAcceptanceDecision
+}
+
 export interface BenchmarkAcceptanceEvaluationV1 {
   schemaVersion: '1.0'
   profile: BenchmarkAcceptanceProfileV1
   datasetAdequacy: BenchmarkAcceptanceGate
   deviceCoverage: BenchmarkAcceptanceGate
   devices: BenchmarkDeviceAcceptance[]
+  captureConditions: BenchmarkCaptureConditionAcceptance[]
+  captureConditionCoverage: BenchmarkAcceptanceGate
   runs: BenchmarkRunAcceptance[]
   repeatability: BenchmarkRepeatabilityAcceptance[]
   decision: BenchmarkAcceptanceDecision
@@ -163,7 +186,10 @@ export const evaluateBenchmarkAcceptance = (
     || !Number.isInteger(profile.minimumDeviceModels) || profile.minimumDeviceModels < 1
     || !Number.isInteger(profile.minimumClipsPerDevice) || profile.minimumClipsPerDevice < 1
     || !Number.isInteger(profile.minimumVisibleAttemptsPerDevice) || profile.minimumVisibleAttemptsPerDevice < 1
-    || !Number.isInteger(profile.minimumOutcomeSamplesPerDevice) || profile.minimumOutcomeSamplesPerDevice < 1) {
+    || !Number.isInteger(profile.minimumOutcomeSamplesPerDevice) || profile.minimumOutcomeSamplesPerDevice < 1
+    || !Number.isInteger(profile.minimumClipsPerCaptureValue) || profile.minimumClipsPerCaptureValue < 1
+    || !Number.isInteger(profile.minimumVisibleAttemptsPerCaptureValue) || profile.minimumVisibleAttemptsPerCaptureValue < 1
+    || !Number.isInteger(profile.minimumOutcomeSamplesPerCaptureValue) || profile.minimumOutcomeSamplesPerCaptureValue < 1) {
     throw new Error('acceptance profile sample minimums are invalid')
   }
 
@@ -230,6 +256,56 @@ export const evaluateBenchmarkAcceptance = (
   ).map((device) => device.deviceModel))
   const deviceCoverage = gate(eligibleDeviceModels.size, '>=', profile.minimumDeviceModels, datasetSufficient)
 
+  const captureConditions: BenchmarkCaptureConditionAcceptance[] = report.runs.flatMap((run) =>
+    run.byCaptureFactor.map((stratum) => {
+      const visibleAttempts = stratum.metrics.count.clips.reduce((sum, clip) => sum + clip.groundTruthCount, 0)
+      const outcomeSamples = stratum.metrics.outcome.samples
+      const enoughEvents = stratum.clipCount >= profile.minimumClipsPerCaptureValue
+        && visibleAttempts >= profile.minimumVisibleAttemptsPerCaptureValue
+      const enoughOutcomes = enoughEvents && outcomeSamples >= profile.minimumOutcomeSamplesPerCaptureValue
+      const eventPrecision = gate(stratum.metrics.eventDetection.precision, '>=', profile.eventPrecisionMin, enoughEvents)
+      const eventRecall = gate(stratum.metrics.eventDetection.recall, '>=', profile.eventRecallMin, enoughEvents)
+      const eventF1 = gate(stratum.metrics.eventDetection.f1, '>=', profile.eventF1Min, enoughEvents)
+      const countMae = gate(stratum.metrics.count.meanAbsoluteError, '<=', profile.countMaeMax, enoughEvents)
+      const outcomeMacroF1 = gate(
+        stratum.metrics.outcome.macroF1, '>=', profile.outcomeMacroF1Min, enoughOutcomes,
+        'Capture-condition outcome classification requires the per-stratum minimum outcome sample count',
+      )
+      const gates = [eventPrecision, eventRecall, eventF1, countMae, outcomeMacroF1]
+      return {
+        runId: run.run.runId,
+        factor: stratum.factor,
+        value: stratum.value,
+        clipCount: stratum.clipCount,
+        visibleAttempts,
+        outcomeSamples,
+        eventPrecision,
+        eventRecall,
+        eventF1,
+        countMae,
+        outcomeMacroF1,
+        decision: decisionFor(gates),
+      }
+    }),
+  )
+  const requiredFactors = ['lighting', 'distance', 'cameraAngle', 'occlusion'] as const
+  const representedFactors = new Set(report.runs[0].byCaptureFactor.map((item) => item.factor))
+  const allFactorsRepresented = requiredFactors.every((factor) => representedFactors.has(factor))
+  const captureStrataAdequate = captureConditions.length > 0
+    && captureConditions.every((item) =>
+      item.clipCount >= profile.minimumClipsPerCaptureValue
+      && item.visibleAttempts >= profile.minimumVisibleAttemptsPerCaptureValue
+      && item.outcomeSamples >= profile.minimumOutcomeSamplesPerCaptureValue)
+  const captureConditionCoverage: BenchmarkAcceptanceGate = {
+    status: !allFactorsRepresented || !captureStrataAdequate ? 'INSUFFICIENT_SAMPLE' : 'PASS',
+    observed: representedFactors.size,
+    operator: '>=',
+    threshold: requiredFactors.length,
+    ...(!allFactorsRepresented || !captureStrataAdequate ? {
+      reason: 'Each capture factor must be represented and every observed value must meet proposed clip, visible-attempt and outcome sample minimums',
+    } : {}),
+  }
+
   const runs: BenchmarkRunAcceptance[] = report.runs.map((run) => {
     const metrics = run.overall
     const eventPrecision = gate(metrics.eventDetection.precision, '>=', profile.eventPrecisionMin, datasetSufficient)
@@ -292,6 +368,8 @@ export const evaluateBenchmarkAcceptance = (
   const allGates = [
     datasetAdequacy,
     deviceCoverage,
+    captureConditionCoverage,
+    ...captureConditions.flatMap((item) => [item.eventPrecision, item.eventRecall, item.eventF1, item.countMae, item.outcomeMacroF1]),
     ...devices.flatMap((item) => [item.eventPrecision, item.eventRecall, item.eventF1, item.countMae, item.outcomeMacroF1]),
     ...runs.flatMap((item) => [
       item.eventPrecision, item.eventRecall, item.eventF1, item.countMae,
@@ -305,6 +383,8 @@ export const evaluateBenchmarkAcceptance = (
     datasetAdequacy,
     deviceCoverage,
     devices,
+    captureConditions,
+    captureConditionCoverage,
     runs,
     repeatability,
     decision: decisionFor(allGates),
