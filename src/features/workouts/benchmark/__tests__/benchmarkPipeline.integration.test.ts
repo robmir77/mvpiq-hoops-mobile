@@ -155,11 +155,11 @@ describe('synthetic benchmark pipeline integration', () => {
     expect(acceptance.disclaimer).toContain('PROVISIONAL ONLY')
   })
 
-  it('rejects attempt identifiers reused across source and adjudicated annotations', () => {
+  it('rejects duplicate attempt identifiers within one annotation file', () => {
     const duplicated = JSON.parse(JSON.stringify(annotations)) as typeof annotations
-    duplicated[1].attempts[0].attemptId = 'attempt-source-a'
+    duplicated[1].attempts.push({ ...duplicated[1].attempts[0] })
     expect(() => validateBenchmarkAnnotationBundle(manifest, duplicated)).toThrow(
-      'attemptIds must be unique across both source annotations and adjudication',
+      'Duplicate attemptId',
     )
   })
 })
