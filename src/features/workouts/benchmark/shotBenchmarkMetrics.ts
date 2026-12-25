@@ -3,7 +3,7 @@ export type ShotOutcome = 'MADE' | 'MISS' | 'AIRBALL' | 'UNCERTAIN'
 export interface GroundTruthShot {
   clipId: string
   attemptId: string
-  releaseTimeMs: number
+  timestampMs: number
   outcome: ShotOutcome
   eventVisible?: boolean
 }
@@ -11,7 +11,7 @@ export interface GroundTruthShot {
 export interface PredictedShot {
   clipId: string
   eventId: string
-  releaseTimeMs: number
+  timestampMs: number
   outcome?: ShotOutcome
 }
 
@@ -74,7 +74,7 @@ const assertValid = (
   if (!clipId.trim()) throw new Error('clipId is required')
   if (!id.trim()) throw new Error('event/attempt id is required')
   if (!Number.isFinite(timestamp) || timestamp < 0) {
-    throw new Error('releaseTimeMs must be a finite non-negative number')
+    throw new Error('timestampMs must be a finite non-negative number')
   }
   if (!OUTCOMES.includes(outcome)) throw new Error('Unsupported shot outcome')
 }
@@ -100,10 +100,10 @@ const matchEvents = (
   toleranceMs: number,
 ): Array<[number, number]> => {
   const gt = [...groundTruth].sort((a, b) =>
-    a.releaseTimeMs - b.releaseTimeMs || a.attemptId.localeCompare(b.attemptId),
+    a.timestampMs - b.timestampMs || a.attemptId.localeCompare(b.attemptId),
   )
   const pred = [...predictions].sort((a, b) =>
-    a.releaseTimeMs - b.releaseTimeMs || a.eventId.localeCompare(b.eventId),
+    a.timestampMs - b.timestampMs || a.eventId.localeCompare(b.eventId),
   )
 
   const rows = gt.length + 1
@@ -115,7 +115,7 @@ const matchEvents = (
   for (let i = gt.length - 1; i >= 0; i -= 1) {
     for (let j = pred.length - 1; j >= 0; j -= 1) {
       let best = betterScore(dp[i + 1][j], dp[i][j + 1])
-      const delta = Math.abs(gt[i].releaseTimeMs - pred[j].releaseTimeMs)
+      const delta = Math.abs(gt[i].timestampMs - pred[j].timestampMs)
       if (delta <= toleranceMs) {
         const next = dp[i + 1][j + 1]
         const matched: MatchScore = {
@@ -145,10 +145,10 @@ export const evaluateShotBenchmark = (
   }
 
   groundTruthInput.forEach((shot) =>
-    assertValid(shot.clipId, shot.attemptId, shot.releaseTimeMs, shot.outcome),
+    assertValid(shot.clipId, shot.attemptId, shot.timestampMs, shot.outcome),
   )
   predictionsInput.forEach((shot) =>
-    assertValid(shot.clipId, shot.eventId, shot.releaseTimeMs, shot.outcome ?? 'UNCERTAIN'),
+    assertValid(shot.clipId, shot.eventId, shot.timestampMs, shot.outcome ?? 'UNCERTAIN'),
   )
 
   const groundTruthByClip = new Map<string, GroundTruthShot[]>()
@@ -188,10 +188,10 @@ export const evaluateShotBenchmark = (
 
     const matches: ShotMatch[] = pairs.map(([gtIndex, predIndex]) => {
       const expected = [...gt].sort((a, b) =>
-        a.releaseTimeMs - b.releaseTimeMs || a.attemptId.localeCompare(b.attemptId),
+        a.timestampMs - b.timestampMs || a.attemptId.localeCompare(b.attemptId),
       )[gtIndex]
       const actual = [...pred].sort((a, b) =>
-        a.releaseTimeMs - b.releaseTimeMs || a.eventId.localeCompare(b.eventId),
+        a.timestampMs - b.timestampMs || a.eventId.localeCompare(b.eventId),
       )[predIndex]
       const predictedOutcome = actual.outcome ?? 'UNCERTAIN'
 
@@ -204,7 +204,7 @@ export const evaluateShotBenchmark = (
       return {
         attemptId: expected.attemptId,
         eventId: actual.eventId,
-        deltaMs: Math.abs(expected.releaseTimeMs - actual.releaseTimeMs),
+        deltaMs: Math.abs(expected.timestampMs - actual.timestampMs),
         groundTruthOutcome: expected.outcome,
         predictedOutcome,
       }
@@ -274,6 +274,7 @@ export interface ShotDiagnosticEvent {
   data?: {
     shotId?: string
     shotResult?: string | null
+    eventTimeMs?: number
   }
 }
 
@@ -290,7 +291,7 @@ export const shotPredictionsFromDiagnostics = (
 
   return events.flatMap((event) => {
     if (event.type !== 'shot_confirmed' || !event.data?.shotId) return []
-    if (!Number.isFinite(event.timestamp) || event.timestamp < 0) return []
+    if (!Number.isFinite(event.data.eventTimeMs) || (event.data.eventTimeMs as number) < 0) return []
 
     const outcome = OUTCOMES.includes(event.data.shotResult as ShotOutcome)
       ? event.data.shotResult as ShotOutcome
@@ -299,7 +300,7 @@ export const shotPredictionsFromDiagnostics = (
     return [{
       clipId,
       eventId: event.data.shotId,
-      releaseTimeMs: event.timestamp,
+      timestampMs: event.data.eventTimeMs as number,
       outcome,
     }]
   })
