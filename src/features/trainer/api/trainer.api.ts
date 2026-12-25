@@ -13,34 +13,19 @@ import {
 // Export types for use in other components
 export type { TrainerProfile, TrainingProgram, TrainerReview, TrainerSpecialization, TrainingProgramAssignment, TrainingProgramAssignmentStatus, TrainingAssignmentSession }
 
-export const getTrainerProfile = async (userId: string): Promise<TrainerProfile> => {
-  try {
-    const response = await apiClient.get(`/trainer/${userId}`)
-    return response.data
-  } catch (error) {
-    console.error('Error fetching trainer profile:', error)
-    throw error
-  }
+export const getTrainerProfile = async (_userId: string): Promise<TrainerProfile> => {
+  const response = await apiClient.get('/trainer/profile/me')
+  return unwrapApiResponse<TrainerProfile>(response.data)
 }
 
 export const createTrainerProfile = async (profile: Partial<TrainerProfile>): Promise<TrainerProfile> => {
-  try {
-    const response = await apiClient.post('/trainer', profile)
-    return response.data
-  } catch (error) {
-    console.error('Error creating trainer profile:', error)
-    throw error
-  }
+  const response = await apiClient.put('/trainer/profile/me', profile)
+  return unwrapApiResponse<TrainerProfile>(response.data)
 }
 
-export const updateTrainerProfile = async (userId: string, updates: Partial<TrainerProfile>): Promise<TrainerProfile> => {
-  try {
-    const response = await apiClient.put(`/trainer/${userId}`, updates)
-    return response.data
-  } catch (error) {
-    console.error('Error updating trainer profile:', error)
-    throw error
-  }
+export const updateTrainerProfile = async (_userId: string, updates: Partial<TrainerProfile>): Promise<TrainerProfile> => {
+  const response = await apiClient.put('/trainer/profile/me', updates)
+  return unwrapApiResponse<TrainerProfile>(response.data)
 }
 
 export const getTrainerPrograms = async (trainerId: string): Promise<TrainingProgram[]> => {
