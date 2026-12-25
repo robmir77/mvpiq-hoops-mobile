@@ -44,7 +44,7 @@ const annotation = (
   annotationId: string,
   annotatorId: string,
   phase: 'INDEPENDENT' | 'ADJUDICATED',
-  adjudication?: { sourceAnnotationIds: [string, string]; resolutionCode: 'AGREED' | 'ADJUDICATED' },
+  adjudication?: { sourceAnnotationIds: [string, string]; resolutionCode: 'AGREED' | 'ADJUDICATED'; resolutions: Array<{ finalAttemptId: string | null; sourceAttemptIds: [string | null, string | null]; decision: 'AGREED' | 'ADJUDICATED' | 'REJECTED'; reason?: string }> },
 ) => ({
   schemaVersion: '1.0',
   benchmarkId: 'pilot-free-throw-v1',
@@ -67,6 +67,10 @@ const annotations = [
   annotation('annotation-final-001', 'adjudicator-1', 'ADJUDICATED', {
     sourceAnnotationIds: ['annotation-a-001', 'annotation-b-001'],
     resolutionCode: 'AGREED',
+    resolutions: [
+      { finalAttemptId: 'attempt-001', sourceAttemptIds: ['attempt-001', 'attempt-001'], decision: 'AGREED' },
+      { finalAttemptId: 'attempt-002', sourceAttemptIds: ['attempt-002', 'attempt-002'], decision: 'AGREED' },
+    ],
   }),
 ]
 
