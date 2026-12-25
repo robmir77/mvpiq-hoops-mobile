@@ -40,11 +40,22 @@ const manifest = {
   }],
 }
 
+type Resolution = {
+  finalAttemptId: string | null
+  sourceAttemptIds: [string | null, string | null]
+  decision: 'AGREED' | 'ADJUDICATED' | 'REJECTED'
+  reason?: string
+}
+
 const annotation = (
   annotationId: string,
   annotatorId: string,
   phase: 'INDEPENDENT' | 'ADJUDICATED',
-  adjudication?: { sourceAnnotationIds: [string, string]; resolutionCode: 'AGREED' | 'ADJUDICATED'; resolutions: Array<{ finalAttemptId: string | null; sourceAttemptIds: [string | null, string | null]; decision: 'AGREED' | 'ADJUDICATED' | 'REJECTED'; reason?: string }> },
+  adjudication?: {
+    sourceAnnotationIds: [string, string]
+    resolutionCode: 'AGREED' | 'ADJUDICATED'
+    resolutions: Resolution[]
+  },
 ) => ({
   schemaVersion: '1.0',
   benchmarkId: 'pilot-free-throw-v1',
@@ -56,6 +67,94 @@ const annotation = (
   createdAt: '2026-12-25T11:00:00Z',
   ...(adjudication ? { adjudication } : {}),
   attempts: [{ attemptId: 'attempt-001', timestampMs: 2500, outcome: 'MADE', eventVisible: true }],
+})
+
+const validAnnotations = [
+  annotation('annotation-a-001', 'annotator-a', 'INDEPENDENT'),
+  annotation('annotation-b-001', 'annotator-b', 'INDEPENDENT'),
+  annotation('annotation-final-001', 'adjudicator-1', 'ADJUDICATED', {
+    sourceAnnotationIds: ['annotation-a-001', 'annotation-b-001'],
+    resolutionCode: 'AGREED',
+    resolutions: [{
+      finalAttemptId: 'attempt-001',
+      sourceAttemptIds: ['attempt-001', 'attempt-001'],
+      decision: 'AGREED',
+    }],
+  }),
+]
+
+describe('validateBenchmarkAnnotationBundle', () => {
+  it('accepts two independent annotators and a final adjudication referencing both', () => {
+    const result = validateBenchmarkAnnotationBundle(manifest, validAnnotations)
+    expect(result.clips).toHaveLength(1)
+    expect(result.clips[0].independentAnnotations).toHaveLength(2)
+    expect(result.clips[0].adjudicatedAnnotation.annotationId).toBe('annotation-final-001')
+  })
+
+  it('rejects missing independent annotations or adjudication', () => {
+    expect(() => validateBenchmarkAnnotationBundle(manifest, validAnnotations.slice(0, 2)))
+      .toThrow('exactly one adjudicated annotation')
+    expect(() => validateBenchmarkAnnotationBundle(manifest, validAnnotations.slice(1)))
+      .toThrow('exactly two independent annotations')
+  })
+
+  it('rejects the same annotator being used for both independent records', () => {
+    const sameAnnotator = [
+      validAnnotations[0],
+      { ...validAnnotations[1], annotatorId: 'annotator-a' },
+      validAnnotations[2],
+    ]
+    expect(() => validateBenchmarkAnnotationBundle(manifest, sameAnnotator))
+      .toThrow('distinct annotators')
+  })
+
+  it('rejects adjudication that references different source records', () => {
+    const mismatched = [
+      validAnnotations[0],
+      validAnnotations[1],
+      annotation('annotation-final-001', 'adjudicator-1', 'ADJUDICATED', {
+        sourceAnnotationIds: ['annotation-a-001', 'annotation-other'],
+        resolutionCode: 'ADJUDICATED',
+        resolutions: [{
+          finalAttemptId: 'attempt-001',
+          sourceAttemptIds: ['attempt-001', 'attempt-001'],
+          decision: 'AGREED',
+        }],
+      }),
+    ]
+    expect(() => validateBenchmarkAnnotationBundle(manifest, mismatched))
+      .toThrow('must reference the two independent annotations')
+  })
+
+  it('requires an adjudicator distinct from both independent annotators', () => {
+    const sameAdjudicator = [
+      validAnnotations[0],
+      validAnnotations[1],
+      annotation('annotation-final-001', 'annotator-a', 'ADJUDICATED', {
+        sourceAnnotationIds: ['annotation-a-001', 'annotation-b-001'],
+        resolutionCode: 'AGREED',
+        resolutions: [{
+          finalAttemptId: 'attempt-001',
+          sourceAttemptIds: ['attempt-001', 'attempt-001'],
+          decision: 'AGREED',
+        }],
+      }),
+    ]
+    expect(() => validateBenchmarkAnnotationBundle(manifest, sameAdjudicator))
+      .toThrow('adjudicator must be distinct')
+  })
+
+  it('rejects duplicate annotation IDs and annotations outside the manifest', () => {
+    expect(() => validateBenchmarkAnnotationBundle(manifest, [
+      validAnnotations[0], validAnnotations[0], validAnnotations[2],
+    ])).toThrow('Duplicate annotationId')
+    expect(() => validateBenchmarkAnnotationBundle(manifest, [
+      { ...validAnnotations[0], clipId: 'clip-missing' },
+      validAnnotations[1],
+      validAnnotations[2],
+    ])).toThrow('clipId is not present')
+  })
+
   it('rejects AGREED when source outcomes differ', () => {
     const disagreement = [
       validAnnotations[0],
@@ -84,11 +183,11 @@ const annotation = (
       .toThrow('must account for every final attempt')
   })
 
-  it('requires a reason and explicit decision for adjudicated or rejected events', () => {
+  it('requires a reason and explicit decision for adjudicated events', () => {
     const adjudicated = {
       ...validAnnotations[2],
       adjudication: {
-        ...validAnnotations[2].adjudication,
+        ...validAnnotations[2].adjudication!,
         resolutionCode: 'ADJUDICATED' as const,
         resolutions: [{
           finalAttemptId: 'attempt-001',
@@ -126,11 +225,20 @@ const annotation = (
     const final = {
       ...validAnnotations[2],
       adjudication: {
-        ...validAnnotations[2].adjudication,
+        ...validAnnotations[2].adjudication!,
         resolutionCode: 'ADJUDICATED' as const,
         resolutions: [
-          { finalAttemptId: 'attempt-001', sourceAttemptIds: ['attempt-001', 'attempt-001'] as [string, string], decision: 'AGREED' as const },
-          { finalAttemptId: null, sourceAttemptIds: [null, 'attempt-extra'] as [null, string], decision: 'REJECTED' as const, reason: 'Duplicate motion, not a separate shot.' },
+          {
+            finalAttemptId: 'attempt-001',
+            sourceAttemptIds: ['attempt-001', 'attempt-001'] as [string, string],
+            decision: 'AGREED' as const,
+          },
+          {
+            finalAttemptId: null,
+            sourceAttemptIds: [null, 'attempt-extra'] as [null, string],
+            decision: 'REJECTED' as const,
+            reason: 'Duplicate motion, not a separate shot.',
+          },
         ],
       },
     }
@@ -155,8 +263,6 @@ const annotation = (
   })
 
   it('allows a newly identified final event only with an adjudicator reason', () => {
-    const sourceA = validAnnotations[0]
-    const sourceB = validAnnotations[1]
     const final = {
       ...validAnnotations[2],
       attempts: [
@@ -164,90 +270,25 @@ const annotation = (
         { attemptId: 'attempt-new', timestampMs: 6000, outcome: 'MISS', eventVisible: true },
       ],
       adjudication: {
-        ...validAnnotations[2].adjudication,
+        ...validAnnotations[2].adjudication!,
         resolutionCode: 'ADJUDICATED' as const,
         resolutions: [
-          { finalAttemptId: 'attempt-001', sourceAttemptIds: ['attempt-001', 'attempt-001'] as [string, string], decision: 'AGREED' as const },
-          { finalAttemptId: 'attempt-new', sourceAttemptIds: [null, null] as [null, null], decision: 'ADJUDICATED' as const, reason: 'Adjudicator identified a missed attempt after reviewing the clip.' },
+          {
+            finalAttemptId: 'attempt-001',
+            sourceAttemptIds: ['attempt-001', 'attempt-001'] as [string, string],
+            decision: 'AGREED' as const,
+          },
+          {
+            finalAttemptId: 'attempt-new',
+            sourceAttemptIds: [null, null] as [null, null],
+            decision: 'ADJUDICATED' as const,
+            reason: 'Adjudicator identified a missed attempt after reviewing the clip.',
+          },
         ],
       },
     }
-    expect(validateBenchmarkAnnotationBundle(manifest, [sourceA, sourceB, final]).clips).toHaveLength(1)
-  })
-
-})
-
-const validAnnotations = [
-  annotation('annotation-a-001', 'annotator-a', 'INDEPENDENT'),
-  annotation('annotation-b-001', 'annotator-b', 'INDEPENDENT'),
-  annotation('annotation-final-001', 'adjudicator-1', 'ADJUDICATED', {
-    sourceAnnotationIds: ['annotation-a-001', 'annotation-b-001'],
-    resolutionCode: 'AGREED',
-    resolutions: [{ finalAttemptId: 'attempt-001', sourceAttemptIds: ['attempt-001', 'attempt-001'], decision: 'AGREED' }],
-  }),
-]
-
-describe('validateBenchmarkAnnotationBundle', () => {
-  it('accepts two independent annotators and a final adjudication referencing both', () => {
-    const result = validateBenchmarkAnnotationBundle(manifest, validAnnotations)
-    expect(result.clips).toHaveLength(1)
-    expect(result.clips[0].independentAnnotations).toHaveLength(2)
-    expect(result.clips[0].adjudicatedAnnotation.annotationId).toBe('annotation-final-001')
-  })
-
-  it('rejects missing independent annotations or adjudication', () => {
-    expect(() => validateBenchmarkAnnotationBundle(manifest, validAnnotations.slice(0, 2)))
-      .toThrow('exactly one adjudicated annotation')
-    expect(() => validateBenchmarkAnnotationBundle(manifest, validAnnotations.slice(1)))
-      .toThrow('exactly two independent annotations')
-  })
-
-  it('rejects the same annotator being used for both independent records', () => {
-    const sameAnnotator = [
-      validAnnotations[0],
-      { ...validAnnotations[1], annotatorId: 'annotator-a' },
-      validAnnotations[2],
-    ]
-    expect(() => validateBenchmarkAnnotationBundle(manifest, sameAnnotator))
-      .toThrow('distinct annotators')
-  })
-
-  it('rejects adjudication that references different source records', () => {
-    const mismatched = [
-      validAnnotations[0],
-      validAnnotations[1],
-      annotation('annotation-final-001', 'adjudicator-1', 'ADJUDICATED', {
-        sourceAnnotationIds: ['annotation-a-001', 'annotation-other'],
-        resolutionCode: 'ADJUDICATED',
-        resolutions: [{ finalAttemptId: 'attempt-001', sourceAttemptIds: ['attempt-001', 'attempt-001'], decision: 'AGREED' }],
-      }),
-    ]
-    expect(() => validateBenchmarkAnnotationBundle(manifest, mismatched))
-      .toThrow('must reference the two independent annotations')
-  })
-
-  it('requires an adjudicator distinct from both independent annotators', () => {
-    const sameAdjudicator = [
-      validAnnotations[0],
-      validAnnotations[1],
-      annotation('annotation-final-001', 'annotator-a', 'ADJUDICATED', {
-        sourceAnnotationIds: ['annotation-a-001', 'annotation-b-001'],
-        resolutionCode: 'AGREED',
-        resolutions: [{ finalAttemptId: 'attempt-001', sourceAttemptIds: ['attempt-001', 'attempt-001'], decision: 'AGREED' }],
-      }),
-    ]
-    expect(() => validateBenchmarkAnnotationBundle(manifest, sameAdjudicator))
-      .toThrow('adjudicator must be distinct')
-  })
-
-  it('rejects duplicate annotation IDs and annotations outside the manifest', () => {
-    expect(() => validateBenchmarkAnnotationBundle(manifest, [
-      validAnnotations[0], validAnnotations[0], validAnnotations[2],
-    ])).toThrow('Duplicate annotationId')
-    expect(() => validateBenchmarkAnnotationBundle(manifest, [
-      { ...validAnnotations[0], clipId: 'clip-missing' },
-      validAnnotations[1],
-      validAnnotations[2],
-    ])).toThrow('clipId is not present')
+    expect(validateBenchmarkAnnotationBundle(manifest, [
+      validAnnotations[0], validAnnotations[1], final,
+    ]).clips).toHaveLength(1)
   })
 })
