@@ -63,7 +63,7 @@ export interface AdjudicationResolution {
 }
 
 export interface HumanAnnotationFileV1 {
-  schemaVersion: '1.0'
+  schemaVersion: '1.1'
   benchmarkId: string
   clipId: string
   annotationId: string
@@ -297,7 +297,7 @@ export const validateHumanAnnotation = (
   if (!Number.isInteger(revision)) throw new Error('revision must be an integer >= 1')
 
   return {
-    schemaVersion: '1.0',
+    schemaVersion: '1.1',
     benchmarkId: opaqueId(value.benchmarkId, 'benchmarkId'),
     clipId: opaqueId(value.clipId, 'clipId'),
     annotationId: opaqueId(value.annotationId, 'annotationId'),
