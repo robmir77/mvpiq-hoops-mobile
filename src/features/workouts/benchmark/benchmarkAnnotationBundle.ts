@@ -72,7 +72,7 @@ export const validateBenchmarkAnnotationBundle = (
       throw new Error(`${clip.clipId} adjudicator must be distinct from the independent annotators`)
     }
 
-    const [sourceA, sourceB] = independent
+    const [sourceA, sourceB] = [...independent].sort((a, b) => a.annotationId.localeCompare(b.annotationId))
     const resolutions = finalAnnotation.adjudication?.resolutions ?? []
     const sourceAIds = new Set(sourceA.attempts.map((attempt) => attempt.attemptId))
     const sourceBIds = new Set(sourceB.attempts.map((attempt) => attempt.attemptId))
@@ -100,7 +100,11 @@ export const validateBenchmarkAnnotationBundle = (
       if (resolution.decision === 'AGREED') {
         const a = sourceA.attempts.find((attempt) => attempt.attemptId === sourceAId)
         const b = sourceB.attempts.find((attempt) => attempt.attemptId === sourceBId)
-        if (!a || !b || a.outcome !== b.outcome || a.eventVisible !== b.eventVisible) {
+        const finalAttempt = resolution.finalAttemptId
+          ? finalAnnotation.attempts.find((attempt) => attempt.attemptId === resolution.finalAttemptId)
+          : undefined
+        if (!a || !b || !finalAttempt || a.outcome !== b.outcome || a.eventVisible !== b.eventVisible
+          || finalAttempt.outcome !== a.outcome || finalAttempt.eventVisible !== a.eventVisible) {
           throw new Error(`${clip.clipId} AGREED resolution must have matching source outcomes and visibility`)
         }
       }
@@ -121,7 +125,7 @@ export const validateBenchmarkAnnotationBundle = (
 
     bundles.push({
       clipId: clip.clipId,
-      independentAnnotations: [independent[0], independent[1]],
+      independentAnnotations: [sourceA, sourceB],
       adjudicatedAnnotation: finalAnnotation,
     })
   })
