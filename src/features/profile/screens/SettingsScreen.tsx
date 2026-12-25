@@ -2,6 +2,7 @@ import React, { useContext, useMemo, useState } from 'react'
 import {
     ActivityIndicator,
     Alert,
+    RefreshControl,
     ScrollView,
     StyleSheet,
     Text,
@@ -238,8 +239,11 @@ export default function SettingsScreen() {
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
-                onRefresh={refreshGuardianData as any}
-                refreshControl={undefined}
+                refreshControl={<RefreshControl refreshing={
+                    athleteRelationshipsQuery.isFetching || guardianRelationshipsQuery.isFetching ||
+                    pendingRelationshipsQuery.isFetching || requestMutation.isPending ||
+                    verifyMutation.isPending || revokeMutation.isPending || consentMutation.isPending
+                } onRefresh={() => { void refreshGuardianData() }} />}
             >
                 <View style={styles.header}>
                     <Text style={styles.title} accessibilityRole="header">Impostazioni</Text>
