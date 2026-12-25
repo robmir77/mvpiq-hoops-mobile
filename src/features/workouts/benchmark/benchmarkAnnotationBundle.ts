@@ -83,6 +83,10 @@ export const validateBenchmarkAnnotationBundle = (
     const coveredSourceA = new Set<string>()
     const coveredSourceB = new Set<string>()
     const coveredFinal = new Set<string>()
+    const allAttemptIds = new Set([...sourceAIds, ...sourceBIds, ...finalIds])
+    if (allAttemptIds.size !== sourceAIds.size + sourceBIds.size + finalIds.size) {
+      throw new Error(`${clip.clipId} attemptIds must be unique across both source annotations and adjudication`)
+    }
     resolutions.forEach((resolution) => {
       const [sourceAId, sourceBId] = resolution.sourceAttemptIds
       if (sourceAId && (!sourceAIds.has(sourceAId) || coveredSourceA.has(sourceAId))) {
