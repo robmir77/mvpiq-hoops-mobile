@@ -855,11 +855,11 @@ describe('WorkoutSessionRuntime', () => {
       await runtime.processFrame({ width: 1920, height: 1080, timestamp: sessionStartTimestamp + 5000 })
       await runtime.processFrame({ width: 1920, height: 1080, timestamp: sessionStartTimestamp + 5100 })
 
-      const predictions = JSON.parse(runtime.exportBenchmarkPredictions())
+      const predictions = JSON.parse(runtime.exportBenchmarkPredictions('clip-anon-1'))
       expect(predictions).toEqual([
         {
-          clipId: mockSessionId,
-          eventId: 'benchmark-shot-1',
+          clipId: 'clip-anon-1',
+          eventId: 'event-1',
           timestampMs: 5000,
           outcome: 'MADE',
         },
