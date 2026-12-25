@@ -179,6 +179,33 @@ export const evaluateBenchmarkAcceptance = (
   if (report.toleranceMs !== repeatabilityReport.toleranceMs) {
     throw new Error('toleranceMs mismatch between reports')
   }
+
+  // The quality report and repeatability report must describe the same complete
+  // campaign. Otherwise a single favorable run could be evaluated against
+  // repeatability data from additional runs that were never quality-scored.
+  const expectedRunIds = new Set<string>()
+  repeatabilityReport.configurations.forEach((configuration) => {
+    const runIds = [configuration.baselineRunId, ...configuration.comparisons.map((item) => item.runId)]
+    runIds.forEach((runId) => {
+      if (expectedRunIds.has(runId)) throw new Error(`Duplicate runId in repeatability report: ${runId}`)
+      expectedRunIds.add(runId)
+    })
+  })
+  const reportedRunIds = new Set(report.runs.map((run) => run.run.runId))
+  if (reportedRunIds.size !== report.runs.length
+    || reportedRunIds.size !== expectedRunIds.size
+    || [...expectedRunIds].some((runId) => !reportedRunIds.has(runId))) {
+    throw new Error('comparative report must contain exactly the runs covered by repeatability report')
+  }
+  repeatabilityReport.configurations.forEach((configuration) => {
+    const baseline = report.runs.find((run) => run.run.runId === configuration.baselineRunId)
+    if (!baseline || baseline.run.modelName !== configuration.modelName
+      || baseline.run.modelVersion !== configuration.modelVersion
+      || baseline.run.delegate !== configuration.delegate
+      || baseline.run.thresholdProfile !== configuration.thresholdProfile) {
+      throw new Error(`repeatability configuration metadata mismatch: ${configuration.configurationId}`)
+    }
+  })
   if (!Number.isInteger(profile.minimumInScopeClips) || profile.minimumInScopeClips < 1
     || !Number.isInteger(profile.minimumVisibleAttempts) || profile.minimumVisibleAttempts < 1
     || !Number.isInteger(profile.minimumOutcomeSamples) || profile.minimumOutcomeSamples < 1
