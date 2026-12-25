@@ -109,7 +109,7 @@ describe('evaluateShotBenchmark', () => {
 describe('shotPredictionsFromDiagnostics', () => {
   it('exports only persisted shot confirmations with their normalized outcome', () => {
     const predictions = shotPredictionsFromDiagnostics([
-      { timestamp: 100, type: 'shot_detected', data: { shotId: 'not-confirmed', shotResult: 'MADE', eventTimeMs: 100 }, data: { shotId: 'not-confirmed', shotResult: 'MADE' } },
+      { timestamp: 100, type: 'shot_detected', data: { shotId: 'not-confirmed', shotResult: 'MADE', eventTimeMs: 100 } },
       { timestamp: 1200, type: 'shot_confirmed', data: { shotId: 'saved-1', shotResult: 'MADE', eventTimeMs: 200 } },
       { timestamp: 1300, type: 'shot_confirmed', data: { shotId: 'saved-2', shotResult: 'MISS', eventTimeMs: 300 } },
     ], 'clip-1')
