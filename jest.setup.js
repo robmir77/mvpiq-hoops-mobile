@@ -6,16 +6,6 @@ global.ExpoModules = {
   modules: {},
 };
 
-// Mock globalThis.expo for jest-expo
-globalThis.expo = {
-  EventEmitter: class EventEmitter {
-    addListener() {}
-    removeListener() {}
-    removeAllListeners() {}
-    emit() {}
-  },
-};
-
 // Mock AsyncStorage
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
