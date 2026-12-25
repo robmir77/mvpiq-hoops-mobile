@@ -15,7 +15,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 // ─── Schermate ───────────────────────────────────────────────
 import HomeScreen from '@/features/home/screens/HomeScreen'
 import RoleProfileScreen from '@/features/profile/screens/RoleProfileScreen'
-import ProfileScreen from '@/features/profile/screens/ProfileScreen'
 import CvScreen from '@/features/cv/screens/CvScreen'
 import NotificationsScreen from '@/features/notifications/screens/NotificationsScreen'
 import AiTrainingNavigator from '@/features/ai-training/navigation/AiTrainingNavigator'
