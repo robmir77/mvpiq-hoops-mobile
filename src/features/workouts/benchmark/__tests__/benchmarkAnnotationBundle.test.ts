@@ -1,7 +1,7 @@
 import { validateBenchmarkAnnotationBundle } from '../benchmarkAnnotationBundle'
 
 const manifest = {
-  schemaVersion: '1.1',
+  schemaVersion: '1.0',
   benchmarkId: 'pilot-free-throw-v1',
   protocolVersion: '1.0',
   exercise: 'FREE_THROW_STANDING',
