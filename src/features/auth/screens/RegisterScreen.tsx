@@ -1,5 +1,6 @@
 // C:\MVPiQHoopsMobile\src\features\auth\screens\RegisterScreen.tsx
 import React, { useState, useContext } from 'react';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import {
     View,
     Text,
@@ -32,6 +33,8 @@ const RegisterScreen = ({ navigation }: Props) => {
     const [username, setUsername] = useState('');
     const [email, setEmail] = useState('');
     const [displayName, setDisplayName] = useState('');
+    const [birthDate, setBirthDate] = useState('');
+    const [showBirthDatePicker, setShowBirthDatePicker] = useState(false);
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [loading, setLoading] = useState(false);
@@ -42,8 +45,8 @@ const RegisterScreen = ({ navigation }: Props) => {
         const normalizedUsername = username.trim();
         const normalizedEmail = email.trim().toLowerCase();
 
-        if (!normalizedUsername || !normalizedEmail || !password || !confirmPassword) {
-            showError('Errore', 'Compila tutti i campi obbligatori');
+        if (!normalizedUsername || !normalizedEmail || !birthDate || !password || !confirmPassword) {
+            showError('Errore', 'Compila username, email, data di nascita e password');
             return;
         }
 
@@ -75,7 +78,7 @@ const RegisterScreen = ({ navigation }: Props) => {
         setLoading(true);
 
         try {
-            const userData = await register(normalizedUsername, normalizedEmail, password, displayName.trim());
+            const userData = await register(normalizedUsername, normalizedEmail, password, displayName.trim(), birthDate);
             const token = userData?.token;
 
             if (!token) {
@@ -159,6 +162,40 @@ const RegisterScreen = ({ navigation }: Props) => {
                         keyboardType="email-address"
                     />
 
+                    <TouchableOpacity
+                        style={styles.input}
+                        onPress={() => setShowBirthDatePicker(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Seleziona data di nascita"
+                    >
+                        <Text style={{ color: birthDate ? '#FFFFFF' : '#94A3B8' }}>
+                            {birthDate ? new Date(birthDate + 'T12:00:00').toLocaleDateString('it-IT') : 'Data di nascita (obbligatoria)'}
+                        </Text>
+                    </TouchableOpacity>
+                    {showBirthDatePicker && (
+                        <DateTimePicker
+                            value={birthDate ? new Date(birthDate + 'T12:00:00') : new Date(2000, 0, 1)}
+                            mode="date"
+                            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                            maximumDate={new Date()}
+                            onChange={(event, selectedDate) => {
+                                setShowBirthDatePicker(Platform.OS === 'ios');
+                                if (event.type === 'dismissed' || !selectedDate) {
+                                    setShowBirthDatePicker(false);
+                                    return;
+                                }
+                                const year = selectedDate.getFullYear();
+                                const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+                                const day = String(selectedDate.getDate()).padStart(2, '0');
+                                setBirthDate(year + '-' + month + '-' + day);
+                                if (Platform.OS !== 'ios') setShowBirthDatePicker(false);
+                            }}
+                        />
+                    )}
+                    <Text style={{ color: '#94A3B8', fontSize: 12, marginBottom: 14 }}>
+                        La data di nascita serve a determinare le tutele e i consensi applicabili agli utenti minorenni.
+                    </Text>
+
                     <TextInput
                         style={styles.input}
                         placeholder="Nome visualizzato (opzionale)"
@@ -173,6 +210,7 @@ const RegisterScreen = ({ navigation }: Props) => {
                         <TextInput
                             style={styles.inputWithIcon}
                             placeholder="Password"
+                            maxLength={128}
                             placeholderTextColor="#94A3B8"
                             value={password}
                             onChangeText={setPassword}
@@ -192,6 +230,7 @@ const RegisterScreen = ({ navigation }: Props) => {
                         <TextInput
                             style={styles.inputWithIcon}
                             placeholder="Conferma Password"
+                            maxLength={128}
                             placeholderTextColor="#94A3B8"
                             value={confirmPassword}
                             onChangeText={setConfirmPassword}
