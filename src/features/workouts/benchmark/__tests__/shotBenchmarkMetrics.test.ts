@@ -94,7 +94,7 @@ describe('evaluateShotBenchmark', () => {
   it('includes zero-event clips in count MAE when the dataset clip set is supplied', () => {
     const report = evaluateShotBenchmark(
       [{ clipId: 'clip-with-attempt', attemptId: 'a1', timestampMs: 1000, outcome: 'MADE' }],
-      [{ clipId: 'clip-with-attempt', eventId: 'p1', timestampMs: 1000, outcome: 'MADE' }],
+      [],
       1000,
       ['clip-with-attempt', 'clip-empty'],
     )
