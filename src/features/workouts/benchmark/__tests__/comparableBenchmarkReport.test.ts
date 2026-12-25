@@ -122,4 +122,25 @@ describe('buildComparableBenchmarkReport', () => {
     expect(() => buildComparableBenchmarkReport(manifest, annotations, [run], -1))
       .toThrow('toleranceMs')
   })
+
+  it('stratifies results by capture conditions for robustness analysis', () => {
+    const report = buildComparableBenchmarkReport(manifest, annotations, [run])
+    expect(report.runs[0].byCondition).toEqual([expect.objectContaining({
+      lighting: 'NORMAL',
+      distance: 'KNOWN_STANDARD',
+      cameraAngle: 'SIDE',
+      occlusion: 'NONE',
+      clipCount: 1,
+    })])
+  })
+
+  it('rejects duplicate event IDs within the same clip and run', () => {
+    expect(() => buildComparableBenchmarkReport(manifest, annotations, [{
+      ...run,
+      predictions: [
+        { clipId: 'clip-001', eventId: 'event-1', timestampMs: 2600 },
+        { clipId: 'clip-001', eventId: 'event-1', timestampMs: 7600 },
+      ],
+    }])).toThrow('duplicate eventId')
+  })
 })
