@@ -61,7 +61,7 @@ describe('evaluateBenchmarkAcceptance', () => {
     expect(result.profile.maturity).toBe('PROPOSED')
     expect(result.datasetAdequacy.status).toBe('PASS')
     expect(result.deviceCoverage.status).toBe('PASS')
-    expect(result.devices).toHaveLength(2)
+    expect(result.devices).toHaveLength(6)
     expect(result.captureConditionCoverage.status).toBe('PASS')
     expect(result.captureConditions).toHaveLength(4)
     expect(result.devices.every((device) => device.decision === 'PROVISIONAL_PASS')).toBe(true)
@@ -110,7 +110,9 @@ describe('evaluateBenchmarkAcceptance', () => {
   })
 
   it('does not pass repeatability with only two repetitions', () => {
-    const result = evaluateBenchmarkAcceptance(comparative(), repeatability({
+    const report = comparative()
+    report.runs = report.runs.slice(0, 2)
+    const result = evaluateBenchmarkAcceptance(report, repeatability({
       configuration: { repetitions: 2, comparisons: repeatability().configurations[0].comparisons.slice(0, 1) },
     }))
     expect(result.repeatability[0].countAgreement.status).toBe('INSUFFICIENT_SAMPLE')
