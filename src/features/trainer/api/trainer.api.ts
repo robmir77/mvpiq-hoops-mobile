@@ -296,7 +296,8 @@ export const recordTrainerDataAccessConsent = async (
   athleteId: string,
   trainerId: string,
   status: 'GRANTED' | 'REVOKED',
-  evidenceReference?: string
+  evidenceReference?: string,
+  guardianRelationshipId?: string
 ): Promise<TrainerDataAccessConsent> => {
   const response = await apiClient.post(
     `/athletes/${encodeURIComponent(athleteId)}/consents`,
@@ -305,8 +306,76 @@ export const recordTrainerDataAccessConsent = async (
       trainerId,
       policyVersion: 'trainer-data-access-v1',
       status,
+      guardianRelationshipId: guardianRelationshipId || null,
       evidenceReference: evidenceReference || null,
     }
   )
   return unwrapApiResponse<TrainerDataAccessConsent>(response.data)
+}
+
+
+export type GuardianRelationshipStatus = 'PENDING' | 'VERIFIED' | 'REVOKED'
+
+export type GuardianRelationship = {
+  id: string
+  athleteId: string
+  guardianId: string
+  relationshipType: string
+  status: GuardianRelationshipStatus
+  requestedBy: string
+  verifiedBy?: string | null
+  athleteDisplayName?: string | null
+  guardianDisplayName?: string | null
+  verifiedAt?: string | null
+  createdAt: string
+}
+
+export const requestGuardianRelationship = async (
+  athleteId: string,
+  guardianId: string | null,
+  relationshipType: string
+): Promise<GuardianRelationship> => {
+  const response = await apiClient.post(
+    `/athletes/${encodeURIComponent(athleteId)}/guardians`,
+    { guardianId, relationshipType }
+  )
+  return unwrapApiResponse<GuardianRelationship>(response.data)
+}
+
+export const getMyGuardianRelationships = async (): Promise<GuardianRelationship[]> => {
+  const response = await apiClient.get('/guardians/mine')
+  return unwrapApiResponse<GuardianRelationship[]>(response.data)
+}
+
+export const getAthleteGuardianRelationships = async (athleteId: string): Promise<GuardianRelationship[]> => {
+  const response = await apiClient.get(`/athletes/${encodeURIComponent(athleteId)}/guardians`)
+  return unwrapApiResponse<GuardianRelationship[]>(response.data)
+}
+
+export const getPendingGuardianRelationships = async (): Promise<GuardianRelationship[]> => {
+  const response = await apiClient.get('/guardians/pending')
+  return unwrapApiResponse<GuardianRelationship[]>(response.data)
+}
+
+export const verifyGuardianRelationship = async (
+  relationshipId: string,
+  verificationReference: string
+): Promise<GuardianRelationship> => {
+  const response = await apiClient.post(
+    `/guardians/${encodeURIComponent(relationshipId)}/verify`,
+    { verificationReference: verificationReference.trim() }
+  )
+  return unwrapApiResponse<GuardianRelationship>(response.data)
+}
+
+export const revokeGuardianRelationship = async (relationshipId: string): Promise<GuardianRelationship> => {
+  const response = await apiClient.delete(`/guardians/${encodeURIComponent(relationshipId)}`)
+  return unwrapApiResponse<GuardianRelationship>(response.data)
+}
+
+export const getAthleteTrainingProgramInterestRequests = async (
+  athleteId: string
+): Promise<TrainingProgramInterestRequest[]> => {
+  const response = await apiClient.get(`/athletes/${encodeURIComponent(athleteId)}/program-interest`)
+  return unwrapApiResponse<TrainingProgramInterestRequest[]>(response.data)
 }
