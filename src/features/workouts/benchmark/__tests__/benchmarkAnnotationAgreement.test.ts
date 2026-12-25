@@ -134,8 +134,8 @@ describe('buildAnnotationAgreementReport', () => {
     expect(report.aggregate.temporalSensitivity).toEqual(
       ANNOTATION_TIME_SENSITIVITY_MS.map((toleranceMs) => ({
         toleranceMs,
-        pairsWithinTolerance: toleranceMs < 1500 ? 1 : 2,
-        agreementRate: toleranceMs < 1500 ? 0.5 : 1,
+        pairsWithinTolerance: toleranceMs < 250 ? 0 : toleranceMs < 1500 ? 1 : 2,
+        agreementRate: toleranceMs < 250 ? 0 : toleranceMs < 1500 ? 0.5 : 1,
       })),
     )
   })
