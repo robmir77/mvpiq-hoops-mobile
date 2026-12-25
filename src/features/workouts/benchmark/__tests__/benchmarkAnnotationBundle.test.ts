@@ -172,7 +172,7 @@ describe('validateBenchmarkAnnotationBundle', () => {
       validAnnotations[2],
     ]
     expect(() => validateBenchmarkAnnotationBundle(manifest, missingSource))
-      .toThrow('must account for every source attempt')
+      .toThrow('unknown or repeated attempt from source B')
 
     const missingFinal = [
       validAnnotations[0],
@@ -180,7 +180,7 @@ describe('validateBenchmarkAnnotationBundle', () => {
       { ...validAnnotations[2], attempts: [] },
     ]
     expect(() => validateBenchmarkAnnotationBundle(manifest, missingFinal))
-      .toThrow('must account for every final attempt')
+      .toThrow('unknown or repeated final attempt')
   })
 
   it('requires a reason and explicit decision for adjudicated events', () => {
