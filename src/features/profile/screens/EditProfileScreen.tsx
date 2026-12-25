@@ -170,6 +170,25 @@ export default function EditProfileScreen() {
             return
         }
 
+        if (!birthDate) {
+            showWarning('Data di nascita obbligatoria', 'Seleziona la data di nascita per completare il profilo e abilitare la corretta gestione dei consensi.')
+            setShowDatePicker(true)
+            return
+        }
+        const [birthYear, birthMonth, birthDay] = birthDate.split('-').map(Number)
+        const parsedBirthDate = new Date(birthYear, birthMonth - 1, birthDay)
+        const today = new Date()
+        today.setHours(0, 0, 0, 0)
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate)
+            || parsedBirthDate.getFullYear() !== birthYear
+            || parsedBirthDate.getMonth() !== birthMonth - 1
+            || parsedBirthDate.getDate() !== birthDay
+            || parsedBirthDate > today) {
+            showWarning('Data di nascita non valida', 'Seleziona una data reale non successiva a oggi.')
+            setShowDatePicker(true)
+            return
+        }
+
         const parsedHeight = heightCm.trim() ? Number(heightCm) : undefined
         const parsedWeight = weightKg.trim() ? Number(weightKg) : undefined
         if (parsedHeight !== undefined && (!Number.isFinite(parsedHeight) || parsedHeight <= 0)) {
@@ -197,7 +216,7 @@ export default function EditProfileScreen() {
                 profileId: profile.id,
                 data: {
                     displayName: displayName || undefined,
-                    birthDate: birthDate || undefined,
+                    birthDate,
                     city: city || undefined,
                     country: country || undefined,
                     heightCm: parsedHeight,
