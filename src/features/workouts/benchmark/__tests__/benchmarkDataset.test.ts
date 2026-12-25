@@ -72,6 +72,13 @@ describe('benchmark dataset contract', () => {
     })).toThrow('Duplicate clipId')
   })
 
+  it('rejects calendar dates that JavaScript would otherwise normalize', () => {
+    expect(() => validateBenchmarkManifest({
+      ...manifest,
+      createdAt: '2026-02-31T10:00:00Z',
+    })).toThrow('valid calendar datetime')
+  })
+
   it('requires explicit consent and private asset references', () => {
     expect(() => validateBenchmarkManifest({
       ...manifest,
