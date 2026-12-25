@@ -196,6 +196,10 @@ describe('validateBenchmarkAnnotationBundle', () => {
     ])).toThrow('timestamps within the proposed tolerance')
   })
 
+  it('allows the same local attempt ID in separate annotation files', () => {
+    expect(validateBenchmarkAnnotationBundle(manifest, validAnnotations).clips).toHaveLength(1)
+  })
+
   it('requires every source and final attempt to be represented exactly once', () => {
     const missingSource = [
       validAnnotations[0],
