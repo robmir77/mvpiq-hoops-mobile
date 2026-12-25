@@ -293,20 +293,21 @@ export const shotPredictionsFromDiagnostics = (
   let eventSequence = 0
 
   return events.flatMap((event) => {
-    const shotId = event.data?.shotId
-    if (event.type !== 'shot_confirmed' || !shotId || seenShotIds.has(shotId)) return []
-    if (!Number.isFinite(event.data?.eventTimeMs) || (event.data.eventTimeMs as number) < 0) return []
+    const data = event.data
+    const shotId = data?.shotId
+    if (event.type !== 'shot_confirmed' || !data || !shotId || seenShotIds.has(shotId)) return []
+    if (!Number.isFinite(data.eventTimeMs) || (data.eventTimeMs as number) < 0) return []
 
     seenShotIds.add(shotId)
     eventSequence += 1
-    const outcome = OUTCOMES.includes(event.data.shotResult as ShotOutcome)
-      ? event.data.shotResult as ShotOutcome
+    const outcome = OUTCOMES.includes(data.shotResult as ShotOutcome)
+      ? data.shotResult as ShotOutcome
       : 'UNCERTAIN'
 
     return [{
       clipId,
       eventId: `event-${eventSequence}`,
-      timestampMs: event.data.eventTimeMs as number,
+      timestampMs: data.eventTimeMs as number,
       outcome,
     }]
   })
