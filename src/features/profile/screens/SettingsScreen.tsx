@@ -24,6 +24,7 @@ import {
     requestGuardianRelationship,
     acceptGuardianRelationship,
     verifyGuardianRelationship,
+    rejectGuardianRelationship,
     revokeGuardianRelationship,
     getAthleteTrainingProgramInterestRequests,
     getTrainerDataAccessConsent,
@@ -38,9 +39,11 @@ const statusLabel = (relationship: GuardianRelationship) => relationship.status 
     ? relationship.acceptedAt && relationship.acceptedBy && relationship.verifiedAt && relationship.verifiedBy && relationship.verificationReferencePresent
         ? 'Verificato'
         : 'Verifica storica incompleta · revoca e invia una nuova richiesta'
-    : relationship.status === 'PENDING'
-        ? relationship.acceptedAt ? 'Accettata · verifica admin in attesa' : 'In attesa della conferma dell’altra persona'
-        : 'Revocato'
+    : relationship.status === 'REJECTED'
+        ? `Richiesta respinta: ${relationship.rejectionReason || 'contatta l’amministrazione'}`
+        : relationship.status === 'PENDING'
+            ? relationship.acceptedAt ? 'Accettata · verifica admin in attesa' : 'In attesa della conferma dell’altra persona'
+            : 'Revocato'
 
 export default function SettingsScreen() {
     const auth = useContext(AuthContext)
@@ -52,6 +55,7 @@ export default function SettingsScreen() {
     const [counterpartId, setCounterpartId] = useState('')
     const [relationshipType, setRelationshipType] = useState('PARENT')
     const [verificationReferences, setVerificationReferences] = useState<Record<string, string>>({})
+    const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({})
 
     const athleteRelationshipsQuery = useQuery({
         queryKey: ['guardian-relationships', 'athlete', user?.id],
@@ -171,6 +175,17 @@ export default function SettingsScreen() {
         onError: (error: any) => showError('Verifica non riuscita', error?.message || 'Impossibile verificare la relazione.'),
     })
 
+    const rejectMutation = useMutation({
+        mutationFn: ({ relationshipId, reason }: { relationshipId: string; reason: string }) =>
+            rejectGuardianRelationship(relationshipId, reason),
+        onSuccess: async (_result, variables) => {
+            setRejectionReasons(current => ({ ...current, [variables.relationshipId]: '' }))
+            await refreshGuardianData()
+            showSuccess('Richiesta respinta', 'La decisione e la motivazione sono state registrate e comunicate alle due persone.')
+        },
+        onError: (error: any) => showError('Rifiuto non riuscito', error?.message || 'Impossibile respingere la richiesta.'),
+    })
+
     const revokeMutation = useMutation({
         mutationFn: revokeGuardianRelationship,
         onSuccess: async () => {
@@ -258,7 +273,7 @@ export default function SettingsScreen() {
                 refreshControl={<RefreshControl refreshing={
                     athleteRelationshipsQuery.isFetching || guardianRelationshipsQuery.isFetching ||
                     pendingRelationshipsQuery.isFetching || requestMutation.isPending || acceptMutation.isPending ||
-                    verifyMutation.isPending || revokeMutation.isPending || consentMutation.isPending
+                    verifyMutation.isPending || rejectMutation.isPending || revokeMutation.isPending || consentMutation.isPending
                 } onRefresh={() => { void refreshGuardianData() }} />}
             >
                 <View style={styles.header}>
@@ -384,7 +399,7 @@ export default function SettingsScreen() {
                                         <Text style={styles.actionLink}>Accetta</Text>
                                     </TouchableOpacity>
                                 )}
-                                {relationship.status !== 'REVOKED' && (
+                                {relationship.status !== 'REVOKED' && relationship.status !== 'REJECTED' && (
                                     <TouchableOpacity onPress={() => confirmRevoke(relationship)} disabled={revokeMutation.isPending} accessibilityRole="button" accessibilityLabel="Revoca relazione di tutela">
                                         <Text style={styles.dangerText}>Revoca</Text>
                                     </TouchableOpacity>
@@ -469,7 +484,7 @@ export default function SettingsScreen() {
                         <Text style={styles.sectionHeader}>Verifica amministrativa delle relazioni</Text>
                         <View style={styles.sectionCard}>
                             <Text style={styles.explainer}>
-                                Verificare solo dopo aver controllato fuori dall’app identità e titolo di rappresentanza. Inserire un riferimento verificabile al controllo (ticket o pratica); questo riferimento viene conservato nell’audit.
+                                Verificare solo dopo aver controllato fuori dall’app identità e titolo di rappresentanza. Per approvare, inserire il riferimento della pratica dopo il controllo esterno. Per respingere, indicare una motivazione chiara: la decisione viene registrata sulla relazione e comunicata a entrambe le persone.
                             </Text>
                             {pendingRelationshipsQuery.isLoading ? <ActivityIndicator color={colors.primary} /> :
                                 pendingRelationshipsQuery.isError ? (
@@ -501,6 +516,27 @@ export default function SettingsScreen() {
                                             accessibilityLabel="Conferma verifica della relazione"
                                         >
                                             <Text style={styles.primaryButtonText}>Verifica relazione</Text>
+                                        </TouchableOpacity>
+                                        <TextInput
+                                            value={rejectionReasons[relationship.id] || ''}
+                                            onChangeText={value => setRejectionReasons(current => ({ ...current, [relationship.id]: value }))}
+                                            placeholder="Motivazione del rifiuto (minimo 5 caratteri)"
+                                            placeholderTextColor={colors.textMuted}
+                                            style={styles.textInput}
+                                            accessibilityLabel="Motivazione amministrativa del rifiuto"
+                                            multiline
+                                        />
+                                        <TouchableOpacity
+                                            style={[styles.primaryButton, styles.dangerButton]}
+                                            disabled={verifyMutation.isPending || rejectMutation.isPending || (rejectionReasons[relationship.id] || '').trim().length < 5}
+                                            onPress={() => rejectMutation.mutate({
+                                                relationshipId: relationship.id,
+                                                reason: (rejectionReasons[relationship.id] || '').trim(),
+                                            })}
+                                            accessibilityRole="button"
+                                            accessibilityLabel="Respingi richiesta di tutela"
+                                        >
+                                            <Text style={styles.primaryButtonText}>Respingi richiesta</Text>
                                         </TouchableOpacity>
                                     </View>
                                 ))}
