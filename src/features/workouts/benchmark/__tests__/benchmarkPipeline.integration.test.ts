@@ -131,7 +131,7 @@ describe('synthetic benchmark pipeline integration', () => {
     const validatedResults = validateBenchmarkCampaignResults(plan, campaignResults)
     expect(validatedResults).toHaveLength(3)
 
-    const comparative = buildComparableBenchmarkReport(manifest, annotations, [campaignResults[0]])
+    const comparative = buildComparableBenchmarkReport(manifest, annotations, campaignResults)
     expect(comparative.dataset).toMatchObject({
       totalClips: 1,
       includedClips: 1,
