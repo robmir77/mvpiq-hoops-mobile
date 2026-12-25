@@ -29,6 +29,7 @@ import {
     getTrainerDataAccessConsent,
     recordTrainerDataAccessConsent,
     TrainingProgramInterestRequest,
+    TrainerDataAccessConsent,
 } from '@/features/trainer/api/trainer.api'
 
 type RelationshipMode = 'ATHLETE' | 'GUARDIAN'
@@ -81,14 +82,15 @@ export default function SettingsScreen() {
         })),
     })
 
-    const acceptedRequests = guardianInterestQueries.flatMap((query, index) =>
-        (query.data || [])
-            .filter((request: TrainingProgramInterestRequest) => request.status === 'ACCEPTED')
-            .map((request: TrainingProgramInterestRequest) => ({
+    const acceptedRequests = guardianInterestQueries.flatMap((query, index) => {
+        const requests = (query.data || []) as TrainingProgramInterestRequest[]
+        return requests
+            .filter(request => request.status === 'ACCEPTED')
+            .map(request => ({
                 request,
                 relationship: verifiedGuardianRelationships[index],
             }))
-    )
+    })
 
     const uniqueConsentTargets = new Map<string, {
         athleteId: string
@@ -423,7 +425,7 @@ export default function SettingsScreen() {
                                 ) : consentTargets.length === 0 ? (
                                     <Text style={styles.emptyText}>Non risultano richieste di interesse accettate dai Trainer per gli atleti collegati.</Text>
                                 ) : consentTargets.map((target, index) => {
-                                    const consent = consentQueries[index]?.data
+                                    const consent = consentQueries[index]?.data as TrainerDataAccessConsent | null | undefined
                                     const loading = consentQueries[index]?.isLoading
                                     const granted = consent?.status === 'GRANTED'
                                     return (
@@ -486,7 +488,7 @@ export default function SettingsScreen() {
                                             disabled={verifyMutation.isPending || !(verificationReferences[relationship.id] || '').trim()}
                                             onPress={() => verifyMutation.mutate({
                                                 relationshipId: relationship.id,
-                                                reference: verificationReferences[relationship.id].trim(),
+                                                reference: (verificationReferences[relationship.id] || '').trim(),
                                             })}
                                             accessibilityRole="button"
                                             accessibilityLabel="Conferma verifica della relazione"
