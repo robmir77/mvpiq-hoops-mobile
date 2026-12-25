@@ -833,6 +833,42 @@ describe('WorkoutSessionRuntime', () => {
       expect(metrics.madeShots).toBe(1)
     })
 
+    it('exports benchmark predictions only after a unique shot is persisted', async () => {
+      await runtime.start()
+      runtime.setDiagnosticMode(true)
+
+      const trackingEngine = runtime.getTrackingEngine()
+      trackingEngine!.processFrame = jest.fn().mockReturnValue({
+        ballPosition: { x: 0.5, y: 0.5 },
+        ballPositionRaw: { x: 0.5, y: 0.5 },
+        ballVelocity: { vx: 0, vy: 0 },
+        hoopPosition: { x: 0.5, y: 0.3 },
+        confidence: 0.9,
+        inFlight: false,
+        shotDetected: true,
+        shotResult: 'MADE',
+        shotId: 'benchmark-shot-1',
+        trajectory: [],
+      })
+
+      await runtime.processFrame({ width: 1920, height: 1080, timestamp: 5000 })
+      await runtime.processFrame({ width: 1920, height: 1080, timestamp: 5100 })
+
+      const predictions = JSON.parse(runtime.exportBenchmarkPredictions())
+      expect(predictions).toEqual([
+        {
+          clipId: mockSessionId,
+          eventId: 'benchmark-shot-1',
+          releaseTimeMs: 5000,
+          outcome: 'MADE',
+        },
+      ])
+
+      const diagnostics = JSON.parse(runtime.exportDiagnostics())
+      expect(diagnostics.filter((event: any) => event.type === 'shot_confirmed')).toHaveLength(1)
+      expect(diagnostics.filter((event: any) => event.type === 'shot_detected').length).toBeGreaterThanOrEqual(1)
+    })
+
     it('should not increment metrics if enqueueCritical fails', async () => {
       await runtime.start()
 
