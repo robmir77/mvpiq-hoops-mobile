@@ -149,6 +149,7 @@ export const buildComparableBenchmarkReport = (
             groundTruth.filter((item) => deviceClipIds.has(item.clipId)),
             predictions.filter((item) => deviceClipIds.has(item.clipId)),
             toleranceMs,
+            [...deviceClipIds],
           ),
         }
       })
@@ -171,6 +172,7 @@ export const buildComparableBenchmarkReport = (
             groundTruth.filter((item) => factorClipIds.has(item.clipId)),
             predictions.filter((item) => factorClipIds.has(item.clipId)),
             toleranceMs,
+            [...factorClipIds],
           ),
         })
       })
@@ -197,13 +199,14 @@ export const buildComparableBenchmarkReport = (
             groundTruth.filter((item) => conditionClipIds.has(item.clipId)),
             predictions.filter((item) => conditionClipIds.has(item.clipId)),
             toleranceMs,
+            [...conditionClipIds],
           ),
         }
       })
 
     return {
       run: metadata,
-      overall: evaluateShotBenchmark(groundTruth, predictions, toleranceMs),
+      overall: evaluateShotBenchmark(groundTruth, predictions, toleranceMs, [...clipIds]),
       byDevice: deviceReports,
       byCaptureFactor,
       byCondition: conditionReports,
