@@ -178,7 +178,8 @@ export const evaluateBenchmarkAcceptance = (
       metrics.outcome.samples,
       '>=',
       profile.minimumOutcomeSamples,
-      datasetSufficient,
+      datasetSufficient && metrics.outcome.samples >= profile.minimumOutcomeSamples,
+      'Outcome classification requires the minimum number of classified samples',
     )
     const outcomeMacroF1 = gate(
       metrics.outcome.macroF1,
