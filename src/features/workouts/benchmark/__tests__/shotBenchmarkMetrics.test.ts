@@ -91,6 +91,28 @@ describe('evaluateShotBenchmark', () => {
     expect(report.eventDetection.falseNegatives).toBe(0)
   })
 
+  it('includes zero-event clips in count MAE when the dataset clip set is supplied', () => {
+    const report = evaluateShotBenchmark(
+      [{ clipId: 'clip-with-attempt', attemptId: 'a1', timestampMs: 1000, outcome: 'MADE' }],
+      [{ clipId: 'clip-with-attempt', eventId: 'p1', timestampMs: 1000, outcome: 'MADE' }],
+      1000,
+      ['clip-with-attempt', 'clip-empty'],
+    )
+
+    expect(report.count.clips).toHaveLength(2)
+    expect(report.count.clips.find((clip) => clip.clipId === 'clip-empty')).toMatchObject({
+      groundTruthCount: 0, predictedCount: 0, absoluteCountError: 0,
+    })
+    expect(report.count.meanAbsoluteError).toBe(0.5)
+  })
+
+  it('rejects events outside the supplied dataset clip set', () => {
+    expect(() => evaluateShotBenchmark(
+      [], [{ clipId: 'unknown-clip', eventId: 'p1', timestampMs: 1000 }],
+      1000, ['known-clip'],
+    )).toThrow('outside clipIds')
+  })
+
   it('returns null rates for an empty benchmark and rejects invalid timestamps', () => {
     const empty = evaluateShotBenchmark([], [])
     expect(empty.eventDetection.precision).toBeNull()
