@@ -86,7 +86,7 @@ const RegisterScreen = ({ navigation }: Props) => {
                 showSuccess(
                     'Registrazione completata!',
                     'Account creato con successo. Ora puoi accedere con le tue credenziali.',
-                    () => navigation.navigate('Login')
+                    () => navigation.navigate('VerifyEmail', { email: normalizedEmail })
                 );
                 return;
             }
