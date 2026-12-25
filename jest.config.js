@@ -15,8 +15,6 @@ module.exports = {
   testEnvironment: 'node',
   moduleNameMapper: {
     'expo/src/async-require/messageSocket': '<rootDir>/__mocks__/expo-async-require-mock.js',
-    'expo-modules-core': '<rootDir>/__mocks__/expo-modules-core-mock.js',
-    'expo-modules-core/src/polyfill/dangerous-internal': '<rootDir>/__mocks__/expo-modules-core-mock.js',
     '^@/(.*)$': '<rootDir>/src/$1',
   },
 }
