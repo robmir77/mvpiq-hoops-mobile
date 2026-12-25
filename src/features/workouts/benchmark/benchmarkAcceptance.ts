@@ -1,0 +1,233 @@
+import { ComparableBenchmarkReportV1 } from './comparableBenchmarkReport'
+import { BenchmarkRepeatabilityReportV1 } from './benchmarkRepeatability'
+
+export type BenchmarkAcceptanceGateStatus =
+  | 'PASS'
+  | 'FAIL'
+  | 'INSUFFICIENT_SAMPLE'
+  | 'NOT_EVALUATED'
+
+export type BenchmarkAcceptanceDecision =
+  | 'PROVISIONAL_PASS'
+  | 'PROVISIONAL_FAIL'
+  | 'INSUFFICIENT_SAMPLE'
+  | 'NOT_EVALUATED'
+
+export interface BenchmarkAcceptanceProfileV1 {
+  schemaVersion: '1.0'
+  profileId: string
+  maturity: 'PROPOSED'
+  description: string
+  minimumInScopeClips: number
+  minimumVisibleAttempts: number
+  minimumOutcomeSamples: number
+  minimumRepetitions: number
+  minimumDeviceModels: number
+  eventPrecisionMin: number
+  eventRecallMin: number
+  eventF1Min: number
+  countMaeMax: number
+  outcomeMacroF1Min: number
+  repeatabilityCountAgreementMin: number
+  repeatabilityTimestampDriftMsMax: number
+  repeatabilityOutcomeAgreementMin: number
+}
+
+export const PROPOSED_FREE_THROW_ACCEPTANCE_PROFILE: BenchmarkAcceptanceProfileV1 = {
+  schemaVersion: '1.0',
+  profileId: 'free-throw-pilot-proposed-v1',
+  maturity: 'PROPOSED',
+  description: 'Candidate pilot thresholds only; must be reviewed and frozen before inspecting real benchmark results.',
+  minimumInScopeClips: 30,
+  minimumVisibleAttempts: 100,
+  minimumOutcomeSamples: 60,
+  minimumRepetitions: 3,
+  minimumDeviceModels: 2,
+  eventPrecisionMin: 0.9,
+  eventRecallMin: 0.9,
+  eventF1Min: 0.9,
+  countMaeMax: 0.25,
+  outcomeMacroF1Min: 0.85,
+  repeatabilityCountAgreementMin: 0.95,
+  repeatabilityTimestampDriftMsMax: 250,
+  repeatabilityOutcomeAgreementMin: 0.9,
+}
+
+export interface BenchmarkAcceptanceGate {
+  status: BenchmarkAcceptanceGateStatus
+  observed: number | null
+  operator: '>=' | '<='
+  threshold: number
+  reason?: string
+}
+
+export interface BenchmarkRunAcceptance {
+  runId: string
+  eventPrecision: BenchmarkAcceptanceGate
+  eventRecall: BenchmarkAcceptanceGate
+  eventF1: BenchmarkAcceptanceGate
+  countMae: BenchmarkAcceptanceGate
+  outcomeMacroF1: BenchmarkAcceptanceGate
+  outcomeSampleAdequacy: BenchmarkAcceptanceGate
+  decision: BenchmarkAcceptanceDecision
+}
+
+export interface BenchmarkRepeatabilityAcceptance {
+  configurationId: string
+  countAgreement: BenchmarkAcceptanceGate
+  timestampDrift: BenchmarkAcceptanceGate
+  outcomeAgreement: BenchmarkAcceptanceGate
+  decision: BenchmarkAcceptanceDecision
+}
+
+export interface BenchmarkAcceptanceEvaluationV1 {
+  schemaVersion: '1.0'
+  profile: BenchmarkAcceptanceProfileV1
+  datasetAdequacy: BenchmarkAcceptanceGate
+  deviceCoverage: BenchmarkAcceptanceGate
+  runs: BenchmarkRunAcceptance[]
+  repeatability: BenchmarkRepeatabilityAcceptance[]
+  decision: BenchmarkAcceptanceDecision
+  disclaimer: string
+}
+
+const gate = (
+  observed: number | null,
+  operator: '>=' | '<=',
+  threshold: number,
+  sampleSufficient = true,
+  reason?: string,
+): BenchmarkAcceptanceGate => {
+  if (!sampleSufficient) return { status: 'INSUFFICIENT_SAMPLE', observed, operator, threshold, reason }
+  if (observed === null || !Number.isFinite(observed)) {
+    return { status: 'NOT_EVALUATED', observed: null, operator, threshold, reason: reason ?? 'Metric unavailable' }
+  }
+  const passed = operator === '>=' ? observed >= threshold : observed <= threshold
+  return { status: passed ? 'PASS' : 'FAIL', observed, operator, threshold }
+}
+
+const decisionFor = (gates: BenchmarkAcceptanceGate[]): BenchmarkAcceptanceDecision => {
+  if (gates.some((item) => item.status === 'FAIL')) return 'PROVISIONAL_FAIL'
+  if (gates.some((item) => item.status === 'INSUFFICIENT_SAMPLE')) return 'INSUFFICIENT_SAMPLE'
+  if (gates.every((item) => item.status === 'PASS')) return 'PROVISIONAL_PASS'
+  return 'NOT_EVALUATED'
+}
+
+/**
+ * Applies an explicitly PROPOSED profile. A provisional pass is not a validated
+ * product claim: thresholds must be frozen before real results are inspected.
+ */
+export const evaluateBenchmarkAcceptance = (
+  report: ComparableBenchmarkReportV1,
+  repeatabilityReport: BenchmarkRepeatabilityReportV1,
+  profile: BenchmarkAcceptanceProfileV1 = PROPOSED_FREE_THROW_ACCEPTANCE_PROFILE,
+): BenchmarkAcceptanceEvaluationV1 => {
+  if (report.benchmarkId !== repeatabilityReport.benchmarkId) {
+    throw new Error('benchmarkId mismatch between comparative and repeatability reports')
+  }
+  if (report.toleranceMs !== repeatabilityReport.toleranceMs) {
+    throw new Error('toleranceMs mismatch between reports')
+  }
+  if (!Number.isInteger(profile.minimumInScopeClips) || profile.minimumInScopeClips < 1
+    || !Number.isInteger(profile.minimumVisibleAttempts) || profile.minimumVisibleAttempts < 1
+    || !Number.isInteger(profile.minimumOutcomeSamples) || profile.minimumOutcomeSamples < 1
+    || !Number.isInteger(profile.minimumRepetitions) || profile.minimumRepetitions < 2
+    || !Number.isInteger(profile.minimumDeviceModels) || profile.minimumDeviceModels < 1) {
+    throw new Error('acceptance profile sample minimums are invalid')
+  }
+
+  const datasetSufficient = report.dataset.includedClips >= profile.minimumInScopeClips
+    && report.dataset.visibleAttempts >= profile.minimumVisibleAttempts
+  const datasetAdequacy: BenchmarkAcceptanceGate = {
+    status: datasetSufficient ? 'PASS' : 'INSUFFICIENT_SAMPLE',
+    observed: Math.min(
+      report.dataset.includedClips / profile.minimumInScopeClips,
+      report.dataset.visibleAttempts / profile.minimumVisibleAttempts,
+    ),
+    operator: '>=',
+    threshold: 1,
+    ...(!datasetSufficient ? {
+      reason: `Requires at least ${profile.minimumInScopeClips} in-scope clips and ${profile.minimumVisibleAttempts} visible attempts`,
+    } : {}),
+  }
+  const deviceModels = new Set(report.dataset.devices.map((device) => device.deviceModel))
+  const deviceCoverage = gate(deviceModels.size, '>=', profile.minimumDeviceModels)
+
+  const runs: BenchmarkRunAcceptance[] = report.runs.map((run) => {
+    const metrics = run.overall
+    const eventPrecision = gate(metrics.eventDetection.precision, '>=', profile.eventPrecisionMin, datasetSufficient)
+    const eventRecall = gate(metrics.eventDetection.recall, '>=', profile.eventRecallMin, datasetSufficient)
+    const eventF1 = gate(metrics.eventDetection.f1, '>=', profile.eventF1Min, datasetSufficient)
+    const countMae = gate(metrics.count.meanAbsoluteError, '<=', profile.countMaeMax, datasetSufficient)
+    const outcomeSampleAdequacy = gate(
+      metrics.outcome.samples,
+      '>=',
+      profile.minimumOutcomeSamples,
+      datasetSufficient,
+    )
+    const outcomeMacroF1 = gate(
+      metrics.outcome.macroF1,
+      '>=',
+      profile.outcomeMacroF1Min,
+      datasetSufficient && metrics.outcome.samples >= profile.minimumOutcomeSamples,
+      'Outcome classification requires the minimum number of classified samples',
+    )
+    const gates = [eventPrecision, eventRecall, eventF1, countMae, outcomeSampleAdequacy, outcomeMacroF1]
+    return { runId: run.run.runId, eventPrecision, eventRecall, eventF1, countMae, outcomeMacroF1,
+      outcomeSampleAdequacy, decision: decisionFor(gates) }
+  })
+
+  const repeatability: BenchmarkRepeatabilityAcceptance[] = repeatabilityReport.configurations.map((configuration) => {
+    const enoughRepetitions = configuration.repetitions >= profile.minimumRepetitions
+      && configuration.comparisons.length >= profile.minimumRepetitions - 1
+    const comparisons = configuration.comparisons
+    const countAgreementObserved = comparisons.length === 0 ? null
+      : Math.min(...comparisons.map((item) => item.countAgreementRate))
+    const timestampValues = comparisons
+      .map((item) => item.meanAbsoluteTimestampDriftMs)
+      .filter((value): value is number => value !== null)
+    const timestampObserved = timestampValues.length === 0 ? null : Math.max(...timestampValues)
+    const outcomeSamples = comparisons.reduce((sum, item) => sum + item.outcomeComparableSamples, 0)
+    const outcomeValues = comparisons
+      .map((item) => item.outcomeAgreementRate)
+      .filter((value): value is number => value !== null)
+    const outcomeObserved = outcomeValues.length === 0 ? null : Math.min(...outcomeValues)
+    const countAgreement = gate(countAgreementObserved, '>=', profile.repeatabilityCountAgreementMin, enoughRepetitions)
+    const timestampDrift = gate(timestampObserved, '<=', profile.repeatabilityTimestampDriftMsMax, enoughRepetitions)
+    const outcomeAgreement = gate(
+      outcomeObserved,
+      '>=',
+      profile.repeatabilityOutcomeAgreementMin,
+      enoughRepetitions && outcomeSamples >= profile.minimumOutcomeSamples,
+      'Repeatability outcome agreement requires enough repetitions and comparable outcome samples',
+    )
+    const gates = [countAgreement, timestampDrift, outcomeAgreement]
+    return {
+      configurationId: configuration.configurationId,
+      countAgreement,
+      timestampDrift,
+      outcomeAgreement,
+      decision: decisionFor(gates),
+    }
+  })
+
+  const allGates = [
+    datasetAdequacy,
+    deviceCoverage,
+    ...runs.flatMap((item) => [
+      item.eventPrecision, item.eventRecall, item.eventF1, item.countMae,
+      item.outcomeSampleAdequacy, item.outcomeMacroF1,
+    ]),
+    ...repeatability.flatMap((item) => [item.countAgreement, item.timestampDrift, item.outcomeAgreement]),
+  ]
+  return {
+    schemaVersion: '1.0',
+    profile,
+    datasetAdequacy,
+    deviceCoverage,
+    runs,
+    repeatability,
+    decision: decisionFor(allGates),
+    disclaimer: 'PROVISIONAL ONLY: candidate thresholds are not approved acceptance criteria and no real-world accuracy is implied.',
+  }
+}
