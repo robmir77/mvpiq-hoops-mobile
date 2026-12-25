@@ -7,7 +7,7 @@ const metric = (overrides: Partial<any> = {}) => ({
   outcome: { samples: 80, accuracy: 0.9, macroF1: 0.88, confusionMatrix: {}, ...overrides.outcome },
 })
 const comparative = (overrides: Partial<any> = {}) => ({
-  schemaVersion: '1.0',
+  schemaVersion: '1.0' as const,
   benchmarkId: 'benchmark-pilot-1',
   protocolVersion: '1.0',
   exercise: 'FREE_THROW_STANDING',
