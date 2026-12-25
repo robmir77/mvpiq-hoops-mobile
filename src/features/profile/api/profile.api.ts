@@ -70,12 +70,12 @@ export const updatePlayer = async (
     profile: UpdatePlayer
 ): Promise<Player> => {
     try {
-        const response = await apiClient.put<Player>(
+        const response = await apiClient.put<Partial<Player> & { id: string }>(
             `/players/${encodeURIComponent(id)}`,
             profile
         )
 
-        return response.data
+        return normalizePlayer(response.data)
     } catch (error: any) {
         console.error(
             'Errore aggiornamento profilo:',
@@ -94,7 +94,7 @@ export const deletePlayer = async (
 ): Promise<void> => {
     try {
         await apiClient.delete(
-            `/players/${encodeURIComponent(id)}`
+            `/athlet/${id}`
         )
     } catch (error: any) {
         console.error(
@@ -295,45 +295,9 @@ export const getAllAthletes = async (): Promise<Player[]> => {
     }
 }
 
-export const getAthleteById = async (
-    id: string
-): Promise<Player> => {
-    try {
-        const response = await apiClient.get<Player>(`/athlet/${id}`)
+export const getAthleteById = async (id: string): Promise<Player> => getPlayer(id)
 
-        return response.data
-    } catch (error: any) {
-        console.error(
-            'Errore caricamento atleta:',
-            error?.response?.data || error.message
-        )
-
-        throw new Error(
-            error?.response?.data?.message || 'Errore caricamento atleta'
-        )
-    }
-}
-
-export const getAthleteByUserId = async (
-    userId: string
-): Promise<Player> => {
-    try {
-        const response = await apiClient.get<Player>(
-            `/players/${encodeURIComponent(userId)}`
-        )
-
-        return response.data
-    } catch (error: any) {
-        console.error(
-            'Errore caricamento atleta per user ID:',
-            error?.response?.data || error.message
-        )
-
-        throw new Error(
-            error?.response?.data?.message || 'Errore caricamento atleta per user ID'
-        )
-    }
-}
+export const getAthleteByUserId = async (userId: string): Promise<Player> => getPlayerByUserId(userId)
 
 export const updateAthleteProfile = async (
     id: string,
