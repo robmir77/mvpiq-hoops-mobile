@@ -12,6 +12,7 @@ import {
 } from 'react-native'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AuthContext } from '@/features/auth/context/AuthContext'
+import { UserRole } from '@/features/auth/types/auth.types'
 import { colors } from '@/shared/theme/colors'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 import { Shield, Bell, Moon, LogOut, Info } from 'lucide-react-native'
@@ -51,7 +52,7 @@ export default function SettingsScreen() {
     const { alert, showWarning, showError, showSuccess } = useCustomAlert()
     const queryClient = useQueryClient()
     const user = auth?.user
-    const isAdmin = !!user?.roles?.includes('ADMIN')
+    const isAdmin = !!user?.roles?.includes(UserRole.ADMIN)
     const [relationshipMode, setRelationshipMode] = useState<RelationshipMode>('ATHLETE')
     const [counterpartId, setCounterpartId] = useState('')
     const [relationshipType, setRelationshipType] = useState('PARENT')
