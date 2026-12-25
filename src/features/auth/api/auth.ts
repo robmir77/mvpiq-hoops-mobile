@@ -83,24 +83,47 @@ export const register = async (
     }
 }
 
+const authActionError = (error: any, fallback: string): Error => {
+    const status = error?.response?.status
+    if (status === 503) return new Error('Il servizio email non è ancora configurato. Riprova più tardi.')
+    if (status === 401) return new Error('Codice non valido o scaduto.')
+    return new Error(error?.response?.data?.message || fallback)
+}
+
 export const verifyEmail = async (email: string, code: string): Promise<void> => {
-    await apiClient.post('/auth/verify-email', { email: email.trim().toLowerCase(), code })
+    try {
+        await apiClient.post('/auth/verify-email', { email: email.trim().toLowerCase(), code })
+    } catch (error: any) {
+        throw authActionError(error, 'Verifica email non riuscita.')
+    }
 }
 
 export const resendVerification = async (email: string): Promise<void> => {
-    await apiClient.post('/auth/resend-verification', { email: email.trim().toLowerCase() })
+    try {
+        await apiClient.post('/auth/resend-verification', { email: email.trim().toLowerCase() })
+    } catch (error: any) {
+        throw authActionError(error, 'Invio del codice non riuscito.')
+    }
 }
 
 export const requestPasswordReset = async (email: string): Promise<void> => {
-    await apiClient.post('/auth/password/forgot', { email: email.trim().toLowerCase() })
+    try {
+        await apiClient.post('/auth/password/forgot', { email: email.trim().toLowerCase() })
+    } catch (error: any) {
+        throw authActionError(error, 'Richiesta di recupero non riuscita.')
+    }
 }
 
 export const resetPassword = async (email: string, code: string, newPassword: string): Promise<void> => {
-    await apiClient.post('/auth/password/reset', {
-        email: email.trim().toLowerCase(),
-        code,
-        newPassword,
-    })
+    try {
+        await apiClient.post('/auth/password/reset', {
+            email: email.trim().toLowerCase(),
+            code,
+            newPassword,
+        })
+    } catch (error: any) {
+        throw authActionError(error, 'Reimpostazione della password non riuscita.')
+    }
 }
 
 export const refreshAccessToken = async (): Promise<string> => {
