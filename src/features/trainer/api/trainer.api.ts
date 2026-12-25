@@ -149,12 +149,17 @@ export const submitTrainerReview = async (review: Partial<TrainerReview>): Promi
 }
 
 export type PublicTrainerProfile = {
+  /** TrainerService maps both id and userId to the owning user ID. */
   id: string
   userId: string
   displayName: string
   avatarUrl?: string | null
+  headline?: string | null
   bio?: string | null
-  isVerified: boolean
+  experienceYears?: number | null
+  specializations?: TrainerSpecialization[]
+  certificationSummary?: string | null
+  methodology?: string | null
 }
 
 export const searchTrainers = async (filters: { query?: string } = {}): Promise<PublicTrainerProfile[]> => {
