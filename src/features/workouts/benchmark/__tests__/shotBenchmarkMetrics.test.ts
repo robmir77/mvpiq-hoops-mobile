@@ -68,6 +68,16 @@ describe('evaluateShotBenchmark', () => {
     expect(report.count.meanAbsoluteError).toBe(1)
   })
 
+  it('includes absent outcome classes as zero in macro-F1 instead of inflating the score', () => {
+    const report = evaluateShotBenchmark(
+      [{ clipId: 'clip-1', attemptId: 'a1', timestampMs: 1000, outcome: 'MADE' }],
+      [{ clipId: 'clip-1', eventId: 'p1', timestampMs: 1000, outcome: 'MADE' }],
+    )
+
+    // MADE is perfect; MISS and AIRBALL have no evidence and contribute zero.
+    expect(report.outcome.macroF1).toBeCloseTo(1 / 3)
+  })
+
   it('keeps UNCERTAIN attempts in event metrics but excludes them from outcome metrics', () => {
     const report = evaluateShotBenchmark(
       [{ clipId: 'clip-1', attemptId: 'a1', timestampMs: 1000, outcome: 'UNCERTAIN' }],
