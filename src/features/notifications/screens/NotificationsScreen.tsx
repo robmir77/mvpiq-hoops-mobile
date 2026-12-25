@@ -69,6 +69,11 @@ export default function NotificationsScreen() {
             }
             return
         }
+        if (notification.type === NotificationType.GUARDIAN_RELATIONSHIP_UPDATED
+            || notification.data?.action === 'OPEN_GUARDIAN_SETTINGS') {
+            navigation.navigate('Main', { screen: 'settings' })
+            return
+        }
         if (notification.type === NotificationType.TRAINER_DATA_ACCESS_GRANTED
             || notification.type === NotificationType.TRAINER_DATA_ACCESS_REVOKED
             || notification.data?.action === 'OPEN_TRAINER_PROGRAMS') {
@@ -125,6 +130,8 @@ export default function NotificationsScreen() {
                 return '🔓'
             case NotificationType.TRAINER_DATA_ACCESS_REVOKED:
                 return '🔒'
+            case NotificationType.GUARDIAN_RELATIONSHIP_UPDATED:
+                return '🛡️'
             case NotificationType.TRAINING_REMINDER:
                 return '⏰'
             case NotificationType.GOAL_ACHIEVED:
@@ -165,6 +172,8 @@ export default function NotificationsScreen() {
                 return colors.success
             case NotificationType.TRAINER_DATA_ACCESS_REVOKED:
                 return colors.warning
+            case NotificationType.GUARDIAN_RELATIONSHIP_UPDATED:
+                return colors.info
             case NotificationType.TRAINING_REMINDER:
                 return colors.success
             case NotificationType.GOAL_ACHIEVED:
