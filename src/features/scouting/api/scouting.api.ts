@@ -224,3 +224,39 @@ export const getScoutPlayerProfile = async (
         )
     }
 }
+
+export type ScoutProfileVisibility = 'PRIVATE' | 'PUBLIC'
+
+export type ScoutProfile = {
+    id?: string
+    userId: string
+    displayName?: string | null
+    avatarUrl?: string | null
+    headline?: string | null
+    bio?: string | null
+    experienceYears?: number | null
+    organizationName?: string | null
+    specializations: string[]
+    competitionLevels: string[]
+    geographicAreas: string[]
+    visibility: ScoutProfileVisibility
+    createdAt?: string
+    updatedAt?: string
+}
+
+export type ScoutProfileInput = Omit<ScoutProfile, 'id' | 'userId' | 'displayName' | 'avatarUrl' | 'createdAt' | 'updatedAt'>
+
+export const getMyScoutProfile = async (): Promise<ScoutProfile> => {
+    const response = await apiClient.get('/scout/profile/me')
+    return unwrapApiResponse<ScoutProfile>(response.data)
+}
+
+export const updateMyScoutProfile = async (profile: ScoutProfileInput): Promise<ScoutProfile> => {
+    const response = await apiClient.put('/scout/profile/me', profile)
+    return unwrapApiResponse<ScoutProfile>(response.data)
+}
+
+export const getPublicScoutProfile = async (scoutId: string): Promise<Omit<ScoutProfile, 'visibility' | 'createdAt' | 'updatedAt'>> => {
+    const response = await apiClient.get(`/scout/profile/public/${encodeURIComponent(scoutId)}`)
+    return unwrapApiResponse(response.data)
+}
