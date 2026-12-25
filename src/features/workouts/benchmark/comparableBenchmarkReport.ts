@@ -16,12 +16,20 @@ export interface BenchmarkModelRun {
   predictions: PredictedShot[]
 }
 
+export type BenchmarkCaptureFactor = 'lighting' | 'distance' | 'cameraAngle' | 'occlusion'
+
 export interface BenchmarkRunReport {
   run: Omit<BenchmarkModelRun, 'predictions'>
   overall: ShotBenchmarkReport
   byDevice: Array<{
     deviceModel: string
     osVersion: string
+    clipCount: number
+    metrics: ShotBenchmarkReport
+  }>
+  byCaptureFactor: Array<{
+    factor: BenchmarkCaptureFactor
+    value: string
     clipCount: number
     metrics: ShotBenchmarkReport
   }>
@@ -145,6 +153,29 @@ export const buildComparableBenchmarkReport = (
         }
       })
 
+    const byCaptureFactor: BenchmarkRunReport['byCaptureFactor'] = []
+    const factorKeys: BenchmarkCaptureFactor[] = ['lighting', 'distance', 'cameraAngle', 'occlusion']
+    factorKeys.forEach((factor) => {
+      const groups = new Map<string, typeof includedClips>()
+      includedClips.forEach((clip) => {
+        const value = clip.conditions[factor]
+        groups.set(value, [...(groups.get(value) ?? []), clip])
+      })
+      ;[...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).forEach(([value, clips]) => {
+        const factorClipIds = new Set(clips.map((clip) => clip.clipId))
+        byCaptureFactor.push({
+          factor,
+          value,
+          clipCount: clips.length,
+          metrics: evaluateShotBenchmark(
+            groundTruth.filter((item) => factorClipIds.has(item.clipId)),
+            predictions.filter((item) => factorClipIds.has(item.clipId)),
+            toleranceMs,
+          ),
+        })
+      })
+    })
+
     const byCondition = new Map<string, typeof includedClips>()
     includedClips.forEach((clip) => {
       const c = clip.conditions
@@ -174,6 +205,7 @@ export const buildComparableBenchmarkReport = (
       run: metadata,
       overall: evaluateShotBenchmark(groundTruth, predictions, toleranceMs),
       byDevice: deviceReports,
+      byCaptureFactor,
       byCondition: conditionReports,
     }
   })
