@@ -25,6 +25,14 @@ export interface BenchmarkRunReport {
     clipCount: number
     metrics: ShotBenchmarkReport
   }>
+  byCondition: Array<{
+    lighting: string
+    distance: string
+    cameraAngle: string
+    occlusion: string
+    clipCount: number
+    metrics: ShotBenchmarkReport
+  }>
 }
 
 export interface ComparableBenchmarkReportV1 {
@@ -97,6 +105,15 @@ export const buildComparableBenchmarkReport = (
     if (predictions.some((prediction) => !clipIds.has(prediction.clipId))) {
       throw new Error(`${runId} contains predictions for clips outside the included dataset`)
     }
+    const predictionIds = new Set<string>()
+    predictions.forEach((prediction) => {
+      const eventId = uniqueRequired(prediction.eventId, `${runId}.eventId`)
+      const identity = `${prediction.clipId}\\u0000${eventId}`
+      if (predictionIds.has(identity)) {
+        throw new Error(`${runId} contains duplicate eventId ${eventId} for clip ${prediction.clipId}`)
+      }
+      predictionIds.add(identity)
+    })
     const metadata = {
       runId,
       modelName: run.modelName,
@@ -128,10 +145,36 @@ export const buildComparableBenchmarkReport = (
         }
       })
 
+    const byCondition = new Map<string, typeof includedClips>()
+    includedClips.forEach((clip) => {
+      const c = clip.conditions
+      const key = [c.lighting, c.distance, c.cameraAngle, c.occlusion].join('\\u0000')
+      byCondition.set(key, [...(byCondition.get(key) ?? []), clip])
+    })
+    const conditionReports = [...byCondition.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, clips]) => {
+        const [lighting, distance, cameraAngle, occlusion] = key.split('\\u0000')
+        const conditionClipIds = new Set(clips.map((clip) => clip.clipId))
+        return {
+          lighting,
+          distance,
+          cameraAngle,
+          occlusion,
+          clipCount: clips.length,
+          metrics: evaluateShotBenchmark(
+            groundTruth.filter((item) => conditionClipIds.has(item.clipId)),
+            predictions.filter((item) => conditionClipIds.has(item.clipId)),
+            toleranceMs,
+          ),
+        }
+      })
+
     return {
       run: metadata,
       overall: evaluateShotBenchmark(groundTruth, predictions, toleranceMs),
       byDevice: deviceReports,
+      byCondition: conditionReports,
     }
   })
 
