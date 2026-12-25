@@ -159,7 +159,7 @@ describe('synthetic benchmark pipeline integration', () => {
     const duplicated = JSON.parse(JSON.stringify(annotations)) as typeof annotations
     duplicated[1].attempts.push({ ...duplicated[1].attempts[0] })
     expect(() => validateBenchmarkAnnotationBundle(manifest, duplicated)).toThrow(
-      'Duplicate attemptId',
+      'Duplicate attemptId: attempt-source-b',
     )
   })
 })
