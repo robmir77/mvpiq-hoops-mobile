@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 // ─── Schermate ───────────────────────────────────────────────
 import HomeScreen from '@/features/home/screens/HomeScreen'
+import RoleProfileScreen from '@/features/profile/screens/RoleProfileScreen'
 import ProfileScreen from '@/features/profile/screens/ProfileScreen'
 import CvScreen from '@/features/cv/screens/CvScreen'
 import NotificationsScreen from '@/features/notifications/screens/NotificationsScreen'
@@ -60,8 +61,8 @@ const ComingSoonScreen         = makePlaceholder('Coming Soon')
 // Mappa section_key → componente (referenze stabili)
 const SCREEN_MAP: Record<string, React.ComponentType<any>> = {
     home:                 HomeScreen,
-    profile:              ProfileScreen,
-    player_profile:       ProfileScreen,
+    profile:              RoleProfileScreen,
+    player_profile:       RoleProfileScreen,
     player_stats:         StatsScreen,
     player_journal:       JournalNavigator,
     player_training:      AiTrainingNavigator,
