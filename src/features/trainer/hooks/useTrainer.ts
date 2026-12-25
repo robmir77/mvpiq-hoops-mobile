@@ -28,12 +28,14 @@ export const useTrainer = (trainerId?: string) => {
     if (!userId) return
     try {
       setLoading(true)
-      const [profileData, programsData] = await Promise.all([
-        getTrainerProfile(userId),
-        getTrainerPrograms(userId)
-      ])
+      const profileData = await getTrainerProfile(userId)
       setProfile(profileData)
-      setPrograms(programsData)
+      try {
+        setPrograms(await getTrainerPrograms(userId))
+      } catch (programError) {
+        console.warn('Trainer programs are not available yet:', programError)
+        setPrograms([])
+      }
     } catch (error) {
       console.error('Error loading trainer data:', error)
       // If profile doesn't exist, it might be a new trainer
