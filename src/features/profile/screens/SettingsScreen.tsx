@@ -397,7 +397,7 @@ export default function SettingsScreen() {
                             <View key={relationship.id} style={styles.relationshipRow}>
                                 <View style={styles.flex}>
                                     <Text style={styles.rowTitle}>{relationship.athleteDisplayName || 'Atleta'}</Text>
-                                    <Text style={styles.rowMeta}>{relationship.relationshipType} · {statusLabel(relationship.status)}</Text>
+                                    <Text style={styles.rowMeta}>{relationship.relationshipType} · {statusLabel(relationship)}</Text>
                                 </View>
                                 {relationship.status === 'PENDING' && !relationship.acceptedAt && relationship.requestedBy !== user?.id && (
                                     <TouchableOpacity onPress={() => acceptMutation.mutate(relationship.id)} disabled={acceptMutation.isPending} accessibilityRole="button" accessibilityLabel="Accetta richiesta di collegamento atleta">
