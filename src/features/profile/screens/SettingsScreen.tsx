@@ -21,6 +21,7 @@ import {
     getAthleteGuardianRelationships,
     getPendingGuardianRelationships,
     requestGuardianRelationship,
+    acceptGuardianRelationship,
     verifyGuardianRelationship,
     revokeGuardianRelationship,
     getAthleteTrainingProgramInterestRequests,
@@ -31,9 +32,11 @@ import {
 
 type RelationshipMode = 'ATHLETE' | 'GUARDIAN'
 
-const statusLabel = (status: string) => status === 'VERIFIED'
+const statusLabel = (relationship: GuardianRelationship) => relationship.status === 'VERIFIED'
     ? 'Verificato'
-    : status === 'PENDING' ? 'In attesa di verifica' : 'Revocato'
+    : relationship.status === 'PENDING'
+        ? relationship.acceptedAt ? 'Accettata · verifica admin in attesa' : 'In attesa della conferma dell’altra persona'
+        : 'Revocato'
 
 export default function SettingsScreen() {
     const auth = useContext(AuthContext)
@@ -144,6 +147,15 @@ export default function SettingsScreen() {
         onError: (error: any) => showError('Richiesta non inviata', error?.message || 'Impossibile creare la richiesta di tutela.'),
     })
 
+    const acceptMutation = useMutation({
+        mutationFn: acceptGuardianRelationship,
+        onSuccess: async () => {
+            await refreshGuardianData()
+            showSuccess('Collegamento confermato', 'Entrambe le persone hanno confermato la relazione. Ora è in attesa della verifica amministrativa.')
+        },
+        onError: (error: any) => showError('Conferma non riuscita', error?.message || 'Impossibile confermare la relazione.'),
+    })
+
     const verifyMutation = useMutation({
         mutationFn: ({ relationshipId, reference }: { relationshipId: string; reference: string }) =>
             verifyGuardianRelationship(relationshipId, reference),
@@ -241,7 +253,7 @@ export default function SettingsScreen() {
                 contentContainerStyle={styles.scrollContent}
                 refreshControl={<RefreshControl refreshing={
                     athleteRelationshipsQuery.isFetching || guardianRelationshipsQuery.isFetching ||
-                    pendingRelationshipsQuery.isFetching || requestMutation.isPending ||
+                    pendingRelationshipsQuery.isFetching || requestMutation.isPending || acceptMutation.isPending ||
                     verifyMutation.isPending || revokeMutation.isPending || consentMutation.isPending
                 } onRefresh={() => { void refreshGuardianData() }} />}
             >
@@ -349,8 +361,13 @@ export default function SettingsScreen() {
                             <View key={relationship.id} style={styles.relationshipRow}>
                                 <View style={styles.flex}>
                                     <Text style={styles.rowTitle}>{relationship.guardianDisplayName || 'Genitore/tutore'}</Text>
-                                    <Text style={styles.rowMeta}>{relationship.relationshipType} · {statusLabel(relationship.status)}</Text>
+                                    <Text style={styles.rowMeta}>{relationship.relationshipType} · {statusLabel(relationship)}</Text>
                                 </View>
+                                {relationship.status === 'PENDING' && !relationship.acceptedAt && relationship.requestedBy !== user?.id && (
+                                    <TouchableOpacity onPress={() => acceptMutation.mutate(relationship.id)} disabled={acceptMutation.isPending} accessibilityRole="button" accessibilityLabel="Accetta richiesta di tutela">
+                                        <Text style={styles.actionLink}>Accetta</Text>
+                                    </TouchableOpacity>
+                                )}
                                 {relationship.status !== 'REVOKED' && (
                                     <TouchableOpacity onPress={() => confirmRevoke(relationship)} disabled={revokeMutation.isPending} accessibilityRole="button" accessibilityLabel="Revoca relazione di tutela">
                                         <Text style={styles.dangerText}>Revoca</Text>
@@ -375,6 +392,11 @@ export default function SettingsScreen() {
                                     <Text style={styles.rowTitle}>{relationship.athleteDisplayName || 'Atleta'}</Text>
                                     <Text style={styles.rowMeta}>{relationship.relationshipType} · {statusLabel(relationship.status)}</Text>
                                 </View>
+                                {relationship.status === 'PENDING' && !relationship.acceptedAt && relationship.requestedBy !== user?.id && (
+                                    <TouchableOpacity onPress={() => acceptMutation.mutate(relationship.id)} disabled={acceptMutation.isPending} accessibilityRole="button" accessibilityLabel="Accetta richiesta di collegamento atleta">
+                                        <Text style={styles.actionLink}>Accetta</Text>
+                                    </TouchableOpacity>
+                                )}
                                 {relationship.status !== 'REVOKED' && (
                                     <TouchableOpacity onPress={() => confirmRevoke(relationship)} disabled={revokeMutation.isPending} accessibilityRole="button" accessibilityLabel="Revoca relazione con atleta">
                                         <Text style={styles.dangerText}>Revoca</Text>
@@ -536,6 +558,7 @@ const styles = StyleSheet.create({
     disabledButton: { opacity: 0.5 },
     dangerButton: { backgroundColor: '#991B1B' },
     dangerText: { color: colors.warning, fontSize: 12, fontWeight: '800' },
+    actionLink: { color: colors.primary, fontSize: 12, fontWeight: '800', marginRight: 12 },
     emptyText: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
     errorText: { color: colors.warning, fontSize: 12 },
     relationshipRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
