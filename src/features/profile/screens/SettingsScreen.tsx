@@ -484,7 +484,7 @@ export default function SettingsScreen() {
                         <Text style={styles.sectionHeader}>Verifica amministrativa delle relazioni</Text>
                         <View style={styles.sectionCard}>
                             <Text style={styles.explainer}>
-                                Verificare solo dopo aver controllato fuori dall’app identità e titolo di rappresentanza. Per approvare, inserire il riferimento della pratica dopo il controllo esterno. Per respingere, indicare una motivazione chiara: la decisione viene registrata sulla relazione e comunicata a entrambe le persone.
+                                Verificare solo dopo aver controllato fuori dall’app identità e titolo di rappresentanza. Per approvare, inserire il riferimento della pratica dopo il controllo esterno. Per respingere, indicare una motivazione chiara: la decisione viene registrata sulla relazione e comunicata a entrambe le persone. Non inserire dati personali sensibili o dettagli dei documenti.
                             </Text>
                             {pendingRelationshipsQuery.isLoading ? <ActivityIndicator color={colors.primary} /> :
                                 pendingRelationshipsQuery.isError ? (
@@ -507,7 +507,7 @@ export default function SettingsScreen() {
                                         />
                                         <TouchableOpacity
                                             style={styles.primaryButton}
-                                            disabled={verifyMutation.isPending || !(verificationReferences[relationship.id] || '').trim()}
+                                            disabled={verifyMutation.isPending || rejectMutation.isPending || !(verificationReferences[relationship.id] || '').trim()}
                                             onPress={() => verifyMutation.mutate({
                                                 relationshipId: relationship.id,
                                                 reference: (verificationReferences[relationship.id] || '').trim(),
