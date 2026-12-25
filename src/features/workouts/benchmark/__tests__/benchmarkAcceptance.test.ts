@@ -137,6 +137,15 @@ describe('evaluateBenchmarkAcceptance', () => {
     expect(result.devices.find((device) => device.deviceModel === 'Device B')?.decision).toBe('INSUFFICIENT_SAMPLE')
   })
 
+  it('keeps the proposed profile immutable and snapshots custom profiles in each evaluation', () => {
+    expect(Object.isFrozen(PROPOSED_FREE_THROW_ACCEPTANCE_PROFILE)).toBe(true)
+    const customProfile = { ...PROPOSED_FREE_THROW_ACCEPTANCE_PROFILE }
+    const result = evaluateBenchmarkAcceptance(comparative(), repeatability(), customProfile)
+    customProfile.eventF1Min = 0.99
+    expect(result.profile.eventF1Min).toBe(0.9)
+    expect(Object.isFrozen(result.profile)).toBe(true)
+  })
+
   it('rejects mismatched reports and invalid profile sample minimums', () => {
     expect(() => evaluateBenchmarkAcceptance(comparative(), repeatability({ benchmarkId: 'other' })))
       .toThrow('benchmarkId mismatch')
