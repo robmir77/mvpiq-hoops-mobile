@@ -329,6 +329,7 @@ export type GuardianRelationship = {
   athleteDisplayName?: string | null
   guardianDisplayName?: string | null
   verifiedAt?: string | null
+  verificationReferencePresent?: boolean
   createdAt: string
 }
 
