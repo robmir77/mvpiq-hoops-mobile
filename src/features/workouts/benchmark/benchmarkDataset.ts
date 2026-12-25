@@ -55,6 +55,13 @@ export interface HumanShotAttempt {
   eventVisible: boolean
 }
 
+export interface AdjudicationResolution {
+  finalAttemptId: string | null
+  sourceAttemptIds: [string | null, string | null]
+  decision: 'AGREED' | 'ADJUDICATED' | 'REJECTED'
+  reason?: string
+}
+
 export interface HumanAnnotationFileV1 {
   schemaVersion: '1.0'
   benchmarkId: string
@@ -68,6 +75,7 @@ export interface HumanAnnotationFileV1 {
   adjudication?: {
     sourceAnnotationIds: [string, string]
     resolutionCode: 'AGREED' | 'ADJUDICATED'
+    resolutions: AdjudicationResolution[]
   }
 }
 
@@ -249,9 +257,37 @@ export const validateHumanAnnotation = (
       opaqueId(id, `adjudication.sourceAnnotationIds[${index}]`),
     )
     if (sourceIds[0] === sourceIds[1]) throw new Error('adjudication source annotations must be distinct')
+    if (!Array.isArray(value.adjudication.resolutions)) {
+      throw new Error('adjudication.resolutions must be an array')
+    }
+    const resolutions = value.adjudication.resolutions.map((item, index): AdjudicationResolution => {
+      const field = `adjudication.resolutions[${index}]`
+      if (!isRecord(item) || !Array.isArray(item.sourceAttemptIds) || item.sourceAttemptIds.length !== 2) {
+        throw new Error(`${field} must contain exactly two sourceAttemptIds`)
+      }
+      const sourceAttemptIds = item.sourceAttemptIds.map((id, sourceIndex) =>
+        id === null ? null : opaqueId(id, `${field}.sourceAttemptIds[${sourceIndex}]`),
+      ) as [string | null, string | null]
+      const finalAttemptId = item.finalAttemptId === null
+        ? null
+        : opaqueId(item.finalAttemptId, `${field}.finalAttemptId`)
+      const decision = oneOf(item.decision, ['AGREED', 'ADJUDICATED', 'REJECTED'] as const, `${field}.decision`)
+      const reason = item.reason === undefined ? undefined : requiredString(item.reason, `${field}.reason`)
+      if (decision === 'AGREED' && (!finalAttemptId || !sourceAttemptIds[0] || !sourceAttemptIds[1] || reason)) {
+        throw new Error(`${field} AGREED requires a final attempt, both source attempts, and no reason`)
+      }
+      if (decision === 'ADJUDICATED' && (!finalAttemptId || (!sourceAttemptIds[0] && !sourceAttemptIds[1]) || !reason || reason.length < 10)) {
+        throw new Error(`${field} ADJUDICATED requires a final attempt, at least one source attempt, and a reason of at least 10 characters`)
+      }
+      if (decision === 'REJECTED' && (finalAttemptId || (!sourceAttemptIds[0] && !sourceAttemptIds[1]) || !reason || reason.length < 10)) {
+        throw new Error(`${field} REJECTED requires no final attempt, at least one source attempt, and a reason of at least 10 characters`)
+      }
+      return { finalAttemptId, sourceAttemptIds, decision, ...(reason ? { reason } : {}) }
+    })
     adjudication = {
       sourceAnnotationIds: [sourceIds[0], sourceIds[1]],
       resolutionCode: oneOf(value.adjudication.resolutionCode, ['AGREED', 'ADJUDICATED'] as const, 'adjudication.resolutionCode'),
+      resolutions,
     }
   } else if (value.adjudication !== undefined) {
     throw new Error('independent annotations cannot contain adjudication metadata')
