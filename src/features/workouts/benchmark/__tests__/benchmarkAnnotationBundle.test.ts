@@ -165,6 +165,37 @@ describe('validateBenchmarkAnnotationBundle', () => {
       .toThrow('AGREED resolution must have matching source outcomes and visibility')
   })
 
+
+  it('accepts AGREED source timestamps at the inclusive proposed tolerance boundary', () => {
+    const sourceB = {
+      ...validAnnotations[1],
+      attempts: [{ ...validAnnotations[1].attempts[0], timestampMs: 3500 }],
+    }
+    expect(validateBenchmarkAnnotationBundle(manifest, [
+      validAnnotations[0], sourceB, validAnnotations[2],
+    ]).clips).toHaveLength(1)
+  })
+
+  it('rejects AGREED source timestamps beyond the proposed tolerance', () => {
+    const sourceB = {
+      ...validAnnotations[1],
+      attempts: [{ ...validAnnotations[1].attempts[0], timestampMs: 3501 }],
+    }
+    expect(() => validateBenchmarkAnnotationBundle(manifest, [
+      validAnnotations[0], sourceB, validAnnotations[2],
+    ])).toThrow('timestamps within the proposed tolerance')
+  })
+
+  it('rejects an AGREED final timestamp outside tolerance of either source', () => {
+    const final = {
+      ...validAnnotations[2],
+      attempts: [{ ...validAnnotations[2].attempts[0], timestampMs: 5001 }],
+    }
+    expect(() => validateBenchmarkAnnotationBundle(manifest, [
+      validAnnotations[0], validAnnotations[1], final,
+    ])).toThrow('timestamps within the proposed tolerance')
+  })
+
   it('requires every source and final attempt to be represented exactly once', () => {
     const missingSource = [
       validAnnotations[0],
