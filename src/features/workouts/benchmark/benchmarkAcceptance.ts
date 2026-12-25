@@ -25,6 +25,7 @@ export interface BenchmarkAcceptanceProfileV1 {
   minimumDeviceModels: number
   minimumClipsPerDevice: number
   minimumVisibleAttemptsPerDevice: number
+  minimumOutcomeSamplesPerDevice: number
   eventPrecisionMin: number
   eventRecallMin: number
   eventF1Min: number
@@ -47,6 +48,7 @@ export const PROPOSED_FREE_THROW_ACCEPTANCE_PROFILE: BenchmarkAcceptanceProfileV
   minimumDeviceModels: 2,
   minimumClipsPerDevice: 10,
   minimumVisibleAttemptsPerDevice: 20,
+  minimumOutcomeSamplesPerDevice: 10,
   eventPrecisionMin: 0.9,
   eventRecallMin: 0.9,
   eventF1Min: 0.9,
@@ -85,6 +87,7 @@ export interface BenchmarkRepeatabilityAcceptance {
 }
 
 export interface BenchmarkDeviceAcceptance {
+  runId: string
   deviceModel: string
   osVersion: string
   clipCount: number
@@ -159,7 +162,8 @@ export const evaluateBenchmarkAcceptance = (
     || !Number.isInteger(profile.minimumRepetitions) || profile.minimumRepetitions < 2
     || !Number.isInteger(profile.minimumDeviceModels) || profile.minimumDeviceModels < 1
     || !Number.isInteger(profile.minimumClipsPerDevice) || profile.minimumClipsPerDevice < 1
-    || !Number.isInteger(profile.minimumVisibleAttemptsPerDevice) || profile.minimumVisibleAttemptsPerDevice < 1) {
+    || !Number.isInteger(profile.minimumVisibleAttemptsPerDevice) || profile.minimumVisibleAttemptsPerDevice < 1
+    || !Number.isInteger(profile.minimumOutcomeSamplesPerDevice) || profile.minimumOutcomeSamplesPerDevice < 1) {
     throw new Error('acceptance profile sample minimums are invalid')
   }
 
@@ -185,7 +189,7 @@ export const evaluateBenchmarkAcceptance = (
       reason: `Requires at least ${profile.minimumInScopeClips} in-scope clips and ${profile.minimumVisibleAttempts} visible attempts`,
     } : {}),
   }
-  const devices: BenchmarkDeviceAcceptance[] = report.runs[0].byDevice.map((device) => {
+  const devices: BenchmarkDeviceAcceptance[] = report.runs.flatMap((run) => run.byDevice.map((device) => {
     const visibleAttempts = device.metrics.count.clips.reduce((sum, clip) => sum + clip.groundTruthCount, 0)
     const sufficient = device.clipCount >= profile.minimumClipsPerDevice
       && visibleAttempts >= profile.minimumVisibleAttemptsPerDevice
@@ -197,11 +201,12 @@ export const evaluateBenchmarkAcceptance = (
       device.metrics.outcome.macroF1,
       '>=',
       profile.outcomeMacroF1Min,
-      sufficient && device.metrics.outcome.samples >= profile.minimumOutcomeSamples,
-      'Device-level outcome classification requires the global minimum outcome sample count',
+      sufficient && device.metrics.outcome.samples >= profile.minimumOutcomeSamplesPerDevice,
+      'Device-level outcome classification requires the per-device minimum outcome sample count',
     )
     const gates = [deviceEventPrecision, deviceEventRecall, deviceEventF1, deviceCountMae, deviceOutcomeMacroF1]
     return {
+      runId: run.run.runId,
       deviceModel: device.deviceModel,
       osVersion: device.osVersion,
       clipCount: device.clipCount,
@@ -213,12 +218,17 @@ export const evaluateBenchmarkAcceptance = (
       outcomeMacroF1: deviceOutcomeMacroF1,
       decision: decisionFor(gates),
     }
-  })
-  const eligibleDevices = devices.filter((device) =>
+  }))
+  const deviceSamples = report.runs[0].byDevice.map((device) => ({
+    deviceModel: device.deviceModel,
+    clipCount: device.clipCount,
+    visibleAttempts: device.metrics.count.clips.reduce((sum, clip) => sum + clip.groundTruthCount, 0),
+  }))
+  const eligibleDeviceModels = new Set(deviceSamples.filter((device) =>
     device.clipCount >= profile.minimumClipsPerDevice
       && device.visibleAttempts >= profile.minimumVisibleAttemptsPerDevice,
-  )
-  const deviceCoverage = gate(eligibleDevices.length, '>=', profile.minimumDeviceModels, datasetSufficient)
+  ).map((device) => device.deviceModel))
+  const deviceCoverage = gate(eligibleDeviceModels.size, '>=', profile.minimumDeviceModels, datasetSufficient)
 
   const runs: BenchmarkRunAcceptance[] = report.runs.map((run) => {
     const metrics = run.overall
