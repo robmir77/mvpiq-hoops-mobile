@@ -16,21 +16,19 @@ export type CertificationLevel =
   | 'ELITE'
 
 export type TrainerProfile = {
-  id: string
+  id?: string
   userId: string
-  bio: string
-  experience: number // anni di esperienza
+  displayName?: string | null
+  avatarUrl?: string | null
+  headline?: string | null
+  bio?: string | null
+  experienceYears?: number | null
   specializations: TrainerSpecialization[]
-  certificationLevel: CertificationLevel
-  certifications: Certification[]
-  achievements: Achievement[]
-  stats: TrainerStats
-  socialLinks: SocialLink[]
-  isVerified: boolean
-  rating: number // 1-5
-  reviewCount: number
-  createdAt: string
-  updatedAt: string
+  certificationSummary?: string | null
+  methodology?: string | null
+  visibility: 'PRIVATE' | 'PUBLIC'
+  createdAt?: string
+  updatedAt?: string
 }
 
 export type Certification = {
