@@ -371,6 +371,7 @@ export const RoleTrainerPrograms: React.FC<{
     loading: boolean
     error: boolean
     onNavigate: () => void
+    onRetry?: () => void
 }> = ({ items, loading, error, onNavigate, onRetry }) => (
     <View style={styles.section}>
         <View style={styles.sectionHeader}>
