@@ -1,221 +1,218 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
-  View,
-  Text,
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
-  TouchableOpacity,
+  Text,
   TextInput,
-  ActivityIndicator,
-  Image,
+  TouchableOpacity,
+  View,
 } from 'react-native'
 import { useTrainer } from '../hooks/useTrainer'
 import { TrainerProfile, TrainerSpecialization } from '../types/trainer.types'
-import { SPECIALIZATION_LABELS, CERTIFICATION_LEVEL_LABELS } from '../api/trainer.api'
+import { SPECIALIZATION_LABELS } from '../api/trainer.api'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 
+const SPECIALIZATIONS = Object.keys(SPECIALIZATION_LABELS) as TrainerSpecialization[]
+
 export default function TrainerProfileScreen() {
-  const { profile, loading, isEditing, setIsEditing, createProfile, updateProfile } = useTrainer()
+  const { profile, loading, updateProfile, refresh } = useTrainer()
   const [formData, setFormData] = useState<Partial<TrainerProfile>>({})
+  const [isEditing, setIsEditing] = useState(false)
+  const [saving, setSaving] = useState(false)
   const { alert, showError, showSuccess } = useCustomAlert()
 
-  const handleEdit = () => {
-    if (profile) {
-      setFormData(profile)
-    }
-    setIsEditing(true)
-  }
+  useEffect(() => {
+    if (!profile) return
+    setFormData({
+      headline: profile.headline || '',
+      bio: profile.bio || '',
+      experienceYears: profile.experienceYears ?? null,
+      specializations: profile.specializations || [],
+      certificationSummary: profile.certificationSummary || '',
+      methodology: profile.methodology || '',
+      visibility: profile.visibility || 'PRIVATE',
+    })
+    setIsEditing(!profile.headline && !profile.bio && !profile.specializations?.length)
+  }, [profile])
 
-  const handleSave = async () => {
-    try {
-      if (!profile) {
-        // Create new profile
-        await createProfile(formData)
-      } else {
-        // Update existing profile
-        await updateProfile(formData)
+  const toggleSpecialization = (value: TrainerSpecialization) => {
+    setFormData(current => {
+      const selected = current.specializations || []
+      return {
+        ...current,
+        specializations: selected.includes(value)
+          ? selected.filter(item => item !== value)
+          : [...selected, value],
       }
+    })
+  }
+
+  const save = async () => {
+    if (saving) return
+    setSaving(true)
+    try {
+      await updateProfile({
+        ...formData,
+        experienceYears: formData.experienceYears ?? null,
+        specializations: formData.specializations || [],
+        visibility: formData.visibility || 'PRIVATE',
+      })
       setIsEditing(false)
-      showSuccess('Successo', 'Profilo trainer salvato')
+      showSuccess('Profilo salvato', 'Le informazioni del tuo profilo Trainer sono state aggiornate.')
+      refresh()
     } catch (error) {
-      showError('Errore', 'Impossibile salvare il profilo')
-    }
-  }
-
-  const handleCancel = () => {
-    setIsEditing(false)
-    setFormData({})
-  }
-
-  const toggleSpecialization = (spec: TrainerSpecialization) => {
-    const currentSpecs = formData.specializations || []
-    if (currentSpecs.includes(spec)) {
-      setFormData(prev => ({
-        ...prev,
-        specializations: currentSpecs.filter(s => s !== spec)
-      }))
-    } else {
-      setFormData(prev => ({
-        ...prev,
-        specializations: [...currentSpecs, spec]
-      }))
+      showError('Salvataggio non riuscito', 'Non è stato possibile salvare il profilo. Riprova.')
+    } finally {
+      setSaving(false)
     }
   }
 
   if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#F97316" />
-      </View>
-    )
+    return <View style={styles.center}><ActivityIndicator size="large" color="#F97316" /></View>
   }
 
-  if (!profile && !isEditing) {
-    return (
-      <ScrollView style={styles.container}>
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyTitle}>Diventa Trainer</Text>
-          <Text style={styles.emptyDescription}>
-            Crea il tuo profilo trainer per offrire programmi di allenamento personalizzati
-          </Text>
-          <TouchableOpacity style={styles.createButton} onPress={handleEdit}>
-            <Text style={styles.createButtonText}>Crea Profilo Trainer</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    )
+  if (!profile) {
+    return <View style={styles.center}><Text style={styles.body}>Impossibile caricare il profilo Trainer.</Text></View>
   }
-
-  const currentData = isEditing ? formData : profile
 
   return (
     <View style={styles.container}>
-      <ScrollView>
+      <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <Text style={styles.title}>
-            {isEditing ? 'Modifica Profilo Trainer' : 'Profilo Trainer'}
-          </Text>
-          
-          {!isEditing ? (
-            <TouchableOpacity style={styles.editButton} onPress={handleEdit}>
-              <Text style={styles.editButtonText}>Modifica</Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={styles.editActions}>
-              <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
-                <Text style={styles.cancelButtonText}>Annulla</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-                <Text style={styles.saveButtonText}>Salva</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Informazioni Base</Text>
-          
-          {isEditing ? (
-            <TextInput
-              style={styles.textInput}
-              placeholder="Bio del trainer..."
-              placeholderTextColor="#6B7280"
-              value={formData.bio || ''}
-              onChangeText={(text) => setFormData(prev => ({ ...prev, bio: text }))}
-              multiline
-              numberOfLines={4}
-            />
-          ) : (
-            <Text style={styles.bio}>{currentData?.bio || 'Nessuna bio disponibile'}</Text>
-          )}
-
-          <View style={styles.statsRow}>
-            <View style={styles.statItem}>
-              <Text style={styles.statNumber}>{currentData?.experience || 0}</Text>
-              <Text style={styles.statLabel}>Anni di Esperienza</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statNumber}>{currentData?.rating || 0}</Text>
-              <Text style={styles.statLabel}>Rating</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statNumber}>{currentData?.reviewCount || 0}</Text>
-              <Text style={styles.statLabel}>Recensioni</Text>
-            </View>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{(profile.displayName || 'T').trim().charAt(0).toUpperCase()}</Text>
+          </View>
+          <Text style={styles.title}>Profilo Allenatore</Text>
+          <Text style={styles.subtitle}>{profile.displayName || 'Il tuo profilo professionale'}</Text>
+          <View style={[styles.visibility, formData.visibility === 'PUBLIC' ? styles.publicVisibility : styles.privateVisibility]}>
+            <Text style={styles.visibilityText}>{formData.visibility === 'PUBLIC' ? 'Visibile pubblicamente' : 'Visibile solo a te'}</Text>
           </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Specializzazioni</Text>
-          
-          {isEditing ? (
-            <View style={styles.specializationsGrid}>
-              {Object.entries(SPECIALIZATION_LABELS).map(([key, label]) => {
-                const spec = key as TrainerSpecialization
-                const isSelected = formData.specializations?.includes(spec)
-                
+        {isEditing ? (
+          <>
+            <Text style={styles.sectionTitle}>Presentazione</Text>
+            <Text style={styles.label}>Titolo professionale</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.headline || ''}
+              onChangeText={headline => setFormData(current => ({ ...current, headline }))}
+              placeholder="Es. Allenatore giovanile e sviluppo individuale"
+              placeholderTextColor="#6B7280"
+              maxLength={120}
+            />
+            <Text style={styles.label}>Biografia</Text>
+            <TextInput
+              style={[styles.input, styles.multiline]}
+              value={formData.bio || ''}
+              onChangeText={bio => setFormData(current => ({ ...current, bio }))}
+              placeholder="Racconta il tuo approccio e la tua esperienza..."
+              placeholderTextColor="#6B7280"
+              multiline
+              maxLength={4000}
+            />
+            <Text style={styles.label}>Anni di esperienza</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.experienceYears == null ? '' : String(formData.experienceYears)}
+              onChangeText={value => setFormData(current => ({
+                ...current,
+                experienceYears: value.trim() === '' ? null : Math.max(0, Math.min(60, Number.parseInt(value, 10) || 0)),
+              }))}
+              keyboardType="number-pad"
+              placeholder="Es. 5"
+              placeholderTextColor="#6B7280"
+            />
+
+            <Text style={styles.sectionTitle}>Specializzazioni</Text>
+            <View style={styles.chips}>
+              {SPECIALIZATIONS.map(value => {
+                const selected = formData.specializations?.includes(value) || false
                 return (
                   <TouchableOpacity
-                    key={key}
-                    style={[
-                      styles.specializationChip,
-                      isSelected && styles.specializationChipSelected
-                    ]}
-                    onPress={() => toggleSpecialization(spec)}
+                    key={value}
+                    onPress={() => toggleSpecialization(value)}
+                    style={[styles.chip, selected && styles.chipSelected]}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: selected }}
                   >
-                    <Text style={[
-                      styles.specializationText,
-                      isSelected && styles.specializationTextSelected
-                    ]}>
-                      {label}
-                    </Text>
+                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{SPECIALIZATION_LABELS[value]}</Text>
                   </TouchableOpacity>
                 )
               })}
             </View>
-          ) : (
-            <View style={styles.specializationsList}>
-              {currentData?.specializations?.map(spec => (
-                <View key={spec} style={styles.specializationTag}>
-                  <Text style={styles.specializationTagText}>
-                    {SPECIALIZATION_LABELS[spec]}
-                  </Text>
-                </View>
-              ))}
-              {(!currentData?.specializations || currentData.specializations.length === 0) && (
-                <Text style={styles.noSpecializations}>Nessuna specializzazione</Text>
-              )}
+
+            <Text style={styles.label}>Certificazioni (descrizione)</Text>
+            <TextInput
+              style={[styles.input, styles.multilineSmall]}
+              value={formData.certificationSummary || ''}
+              onChangeText={certificationSummary => setFormData(current => ({ ...current, certificationSummary }))}
+              placeholder="Indica certificazioni e qualifiche; non sono verificate automaticamente."
+              placeholderTextColor="#6B7280"
+              multiline
+              maxLength={1000}
+            />
+            <Text style={styles.label}>Metodo di allenamento</Text>
+            <TextInput
+              style={[styles.input, styles.multilineSmall]}
+              value={formData.methodology || ''}
+              onChangeText={methodology => setFormData(current => ({ ...current, methodology }))}
+              placeholder="Descrivi il tuo metodo di lavoro..."
+              placeholderTextColor="#6B7280"
+              multiline
+              maxLength={2000}
+            />
+
+            <Text style={styles.sectionTitle}>Visibilità</Text>
+            <View style={styles.visibilityChoices}>
+              <TouchableOpacity
+                onPress={() => setFormData(current => ({ ...current, visibility: 'PRIVATE' }))}
+                style={[styles.choice, formData.visibility !== 'PUBLIC' && styles.choiceSelected]}
+              >
+                <Text style={styles.choiceText}>Privato</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setFormData(current => ({ ...current, visibility: 'PUBLIC' }))}
+                style={[styles.choice, formData.visibility === 'PUBLIC' && styles.choiceSelected]}
+              >
+                <Text style={styles.choiceText}>Pubblico</Text>
+              </TouchableOpacity>
             </View>
-          )}
-        </View>
+            <Text style={styles.hint}>Se pubblico, la scheda professionale potrà essere trovata e consultata. I dati dell'account e le relazioni private restano separati.</Text>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Certificazioni</Text>
-          
-          {currentData?.certifications && currentData.certifications.length > 0 ? (
-            currentData.certifications.map(cert => (
-              <View key={cert.id} style={styles.certificationCard}>
-                <View style={styles.certificationHeader}>
-                  <Text style={styles.certificationName}>{cert.name}</Text>
-                  {cert.isVerified && (
-                    <Text style={styles.verifiedBadge}>✓ Verificato</Text>
-                  )}
-                </View>
-                <Text style={styles.certificationIssuer}>{cert.issuer}</Text>
-                <Text style={styles.certificationDate}>
-                  Rilasciato: {new Date(cert.issueDate).toLocaleDateString('it-IT')}
-                </Text>
+            <TouchableOpacity style={styles.primaryButton} onPress={save} disabled={saving}>
+              {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>Salva profilo</Text>}
+            </TouchableOpacity>
+          </>
+        ) : (
+          <>
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Presentazione</Text>
+              <Text style={styles.headline}>{profile.headline || 'Titolo non inserito'}</Text>
+              <Text style={styles.body}>{profile.bio || 'Aggiungi una biografia per presentare il tuo percorso.'}</Text>
+              <Text style={styles.meta}>Esperienza: {profile.experienceYears ?? 'Non indicata'} {profile.experienceYears === 1 ? 'anno' : 'anni'}</Text>
+            </View>
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Specializzazioni</Text>
+              <View style={styles.chips}>
+                {(profile.specializations || []).map(value => (
+                  <View key={value} style={styles.chip}><Text style={styles.chipText}>{SPECIALIZATION_LABELS[value]}</Text></View>
+                ))}
+                {!profile.specializations?.length && <Text style={styles.body}>Nessuna specializzazione indicata.</Text>}
               </View>
-            ))
-          ) : (
-            <Text style={styles.noCertifications}>Nessuna certificazione</Text>
-          )}
-        </View>
-
-        {currentData?.isVerified && (
-          <View style={styles.verifiedBanner}>
-            <Text style={styles.verifiedBannerText}>✓ Profilo Trainer Verificato</Text>
-          </View>
+            </View>
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Qualifiche e metodo</Text>
+              <Text style={styles.label}>Certificazioni</Text>
+              <Text style={styles.body}>{profile.certificationSummary || 'Non indicate'}</Text>
+              <Text style={styles.label}>Metodo di allenamento</Text>
+              <Text style={styles.body}>{profile.methodology || 'Non indicato'}</Text>
+            </View>
+            <TouchableOpacity style={styles.primaryButton} onPress={() => setIsEditing(true)}>
+              <Text style={styles.primaryButtonText}>Modifica profilo</Text>
+            </TouchableOpacity>
+          </>
         )}
       </ScrollView>
       <CustomAlert {...alert} />
@@ -224,225 +221,37 @@ export default function TrainerProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0B0F1A',
-    padding: 20,
-  },
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#0B0F1A',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: 'white',
-  },
-  editButton: {
-    backgroundColor: '#F97316',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  editButtonText: {
-    color: 'white',
-    fontWeight: '600',
-  },
-  editActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  cancelButton: {
-    backgroundColor: '#374151',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  cancelButtonText: {
-    color: 'white',
-    fontWeight: '600',
-  },
-  saveButton: {
-    backgroundColor: '#F97316',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  saveButtonText: {
-    color: 'white',
-    fontWeight: '600',
-  },
-  section: {
-    marginBottom: 32,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: 'white',
-    marginBottom: 16,
-  },
-  bio: {
-    color: '#9CA3AF',
-    fontSize: 16,
-    lineHeight: 24,
-    marginBottom: 16,
-  },
-  textInput: {
-    backgroundColor: '#1F2937',
-    color: 'white',
-    padding: 16,
-    borderRadius: 12,
-    fontSize: 16,
-    textAlignVertical: 'top',
-    minHeight: 100,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 16,
-  },
-  statItem: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  statNumber: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#F97316',
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#9CA3AF',
-    marginTop: 4,
-    textAlign: 'center',
-  },
-  specializationsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  specializationChip: {
-    backgroundColor: '#1F2937',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#374151',
-  },
-  specializationChipSelected: {
-    backgroundColor: '#F97316',
-    borderColor: '#F97316',
-  },
-  specializationText: {
-    color: '#9CA3AF',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  specializationTextSelected: {
-    color: 'white',
-  },
-  specializationsList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  specializationTag: {
-    backgroundColor: '#1F2937',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-  specializationTagText: {
-    color: 'white',
-    fontSize: 14,
-  },
-  noSpecializations: {
-    color: '#6B7280',
-    fontStyle: 'italic',
-  },
-  certificationCard: {
-    backgroundColor: '#1F2937',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 12,
-  },
-  certificationHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  certificationName: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  verifiedBadge: {
-    color: '#10B981',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  certificationIssuer: {
-    color: '#9CA3AF',
-    fontSize: 14,
-    marginBottom: 4,
-  },
-  certificationDate: {
-    color: '#6B7280',
-    fontSize: 12,
-  },
-  noCertifications: {
-    color: '#6B7280',
-    fontStyle: 'italic',
-  },
-  verifiedBanner: {
-    backgroundColor: '#10B981',
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 16,
-  },
-  verifiedBannerText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  emptyState: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 60,
-  },
-  emptyTitle: {
-    color: 'white',
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 16,
-  },
-  emptyDescription: {
-    color: '#9CA3AF',
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 32,
-    lineHeight: 24,
-  },
-  createButton: {
-    backgroundColor: '#F97316',
-    paddingHorizontal: 32,
-    paddingVertical: 16,
-    borderRadius: 12,
-  },
-  createButtonText: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: '600',
-  },
+  container: { flex: 1, backgroundColor: '#0B0F1A' },
+  content: { padding: 20, paddingBottom: 40 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0F1A' },
+  header: { alignItems: 'center', paddingVertical: 18, marginBottom: 16 },
+  avatar: { width: 76, height: 76, borderRadius: 38, backgroundColor: '#1F2937', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  avatarText: { color: '#F97316', fontSize: 30, fontWeight: '800' },
+  title: { color: '#FFFFFF', fontSize: 24, fontWeight: '800' },
+  subtitle: { color: '#9CA3AF', marginTop: 5 },
+  visibility: { marginTop: 10, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 },
+  publicVisibility: { backgroundColor: '#14532D' },
+  privateVisibility: { backgroundColor: '#374151' },
+  visibilityText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
+  section: { backgroundColor: '#111827', borderRadius: 14, padding: 16, marginBottom: 16 },
+  sectionTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700', marginTop: 16, marginBottom: 12 },
+  label: { color: '#D1D5DB', fontSize: 13, marginTop: 12, marginBottom: 6 },
+  input: { backgroundColor: '#1F2937', color: '#FFFFFF', borderRadius: 10, padding: 13, fontSize: 15 },
+  multiline: { minHeight: 112, textAlignVertical: 'top' },
+  multilineSmall: { minHeight: 76, textAlignVertical: 'top' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+  chip: { backgroundColor: '#1F2937', borderWidth: 1, borderColor: '#374151', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },
+  chipSelected: { backgroundColor: '#7C2D12', borderColor: '#F97316' },
+  chipText: { color: '#D1D5DB', fontSize: 13 },
+  chipTextSelected: { color: '#FFFFFF', fontWeight: '700' },
+  visibilityChoices: { flexDirection: 'row', gap: 10 },
+  choice: { flex: 1, padding: 12, borderRadius: 10, alignItems: 'center', backgroundColor: '#1F2937', borderWidth: 1, borderColor: '#374151' },
+  choiceSelected: { borderColor: '#F97316', backgroundColor: '#7C2D12' },
+  choiceText: { color: '#FFFFFF', fontWeight: '600' },
+  hint: { color: '#9CA3AF', fontSize: 12, lineHeight: 18, marginTop: 10 },
+  primaryButton: { backgroundColor: '#F97316', borderRadius: 10, padding: 15, alignItems: 'center', marginTop: 16 },
+  primaryButtonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  headline: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', marginBottom: 8 },
+  body: { color: '#D1D5DB', fontSize: 14, lineHeight: 21 },
+  meta: { color: '#9CA3AF', fontSize: 13, marginTop: 12 },
 })
