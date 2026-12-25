@@ -41,6 +41,8 @@ export type RootStackParamList = {
 export type AuthStackParamList = {
     Login: undefined
     Register: undefined
+    VerifyEmail: { email: string }
+    PasswordRecovery: { email?: string } | undefined
 }
 
 export type MainStackParamList = {
