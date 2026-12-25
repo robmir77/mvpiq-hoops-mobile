@@ -1,0 +1,93 @@
+import { evaluateBenchmarkAcceptance, PROPOSED_FREE_THROW_ACCEPTANCE_PROFILE } from '../benchmarkAcceptance'
+
+const metric = (overrides: Partial<any> = {}) => ({
+  toleranceMs: 1000,
+  eventDetection: { truePositives: 100, falsePositives: 5, falseNegatives: 4, precision: 100 / 105, recall: 100 / 104, f1: 0.95, ...overrides.eventDetection },
+  count: { meanAbsoluteError: 0.1, clips: [], ...overrides.count },
+  outcome: { samples: 80, accuracy: 0.9, macroF1: 0.88, confusionMatrix: {}, ...overrides.outcome },
+})
+const comparative = (overrides: Partial<any> = {}) => ({
+  schemaVersion: '1.0',
+  benchmarkId: 'benchmark-pilot-1',
+  protocolVersion: '1.0',
+  exercise: 'FREE_THROW_STANDING',
+  dataset: {
+    totalClips: 40, includedClips: 40, excludedClips: 0,
+    annotatedAttempts: 120, visibleAttempts: 110,
+    devices: [{ deviceModel: 'Device A', osVersion: 'OS 1', clipCount: 20 },
+      { deviceModel: 'Device B', osVersion: 'OS 2', clipCount: 20 }],
+    ...overrides.dataset,
+  },
+  toleranceMs: 1000,
+  runs: [{ run: { runId: 'run-1', modelName: 'YOLO', modelVersion: 'v1', appCommit: 'abc1234',
+    delegate: 'gpu', thresholdProfile: 'p1' }, overall: metric(), byDevice: [], byCondition: [] }],
+})
+const repeatability = (overrides: Partial<any> = {}) => ({
+  schemaVersion: '1.0',
+  campaignId: 'campaign-1',
+  benchmarkId: 'benchmark-pilot-1',
+  toleranceMs: 1000,
+  configurations: [{
+    configurationId: 'config-1', modelName: 'YOLO', modelVersion: 'v1', delegate: 'gpu',
+    thresholdProfile: 'p1', repetitions: 3, baselineRunId: 'run-1',
+    comparisons: [
+      { runId: 'run-2', repetition: 2, clipCount: 40, clipsWithEqualCount: 39,
+        countAgreementRate: 0.975, meanAbsoluteCountDelta: 0.1, matchedEvents: 100,
+        unmatchedBaselineEvents: 2, unmatchedComparedEvents: 2,
+        meanAbsoluteTimestampDriftMs: 100, outcomeComparableSamples: 40, outcomeAgreementRate: 0.95 },
+      { runId: 'run-3', repetition: 3, clipCount: 40, clipsWithEqualCount: 39,
+        countAgreementRate: 0.975, meanAbsoluteCountDelta: 0.1, matchedEvents: 100,
+        unmatchedBaselineEvents: 2, unmatchedComparedEvents: 2,
+        meanAbsoluteTimestampDriftMs: 120, outcomeComparableSamples: 40, outcomeAgreementRate: 0.95 },
+    ],
+    ...overrides.configuration,
+  }],
+})
+
+describe('evaluateBenchmarkAcceptance', () => {
+  it('returns a provisional pass only when sample and every candidate gate pass', () => {
+    const result = evaluateBenchmarkAcceptance(comparative(), repeatability())
+    expect(result.decision).toBe('PROVISIONAL_PASS')
+    expect(result.profile.maturity).toBe('PROPOSED')
+    expect(result.datasetAdequacy.status).toBe('PASS')
+    expect(result.deviceCoverage.status).toBe('PASS')
+    expect(result.runs[0].eventF1.status).toBe('PASS')
+    expect(result.repeatability[0].decision).toBe('PROVISIONAL_PASS')
+    expect(result.disclaimer).toContain('PROVISIONAL ONLY')
+  })
+
+  it('does not score model quality when the dataset is too small', () => {
+    const result = evaluateBenchmarkAcceptance(comparative({
+      dataset: { totalClips: 4, includedClips: 4, excludedClips: 0, annotatedAttempts: 8,
+        visibleAttempts: 6, devices: [{ deviceModel: 'Device A', osVersion: 'OS 1', clipCount: 4 }] },
+    }), repeatability())
+    expect(result.decision).toBe('INSUFFICIENT_SAMPLE')
+    expect(result.runs[0].eventF1.status).toBe('INSUFFICIENT_SAMPLE')
+    expect(result.datasetAdequacy.status).toBe('INSUFFICIENT_SAMPLE')
+    expect(result.deviceCoverage.status).toBe('INSUFFICIENT_SAMPLE')
+  })
+
+  it('fails a candidate quality gate when a metric is below threshold', () => {
+    const report = comparative()
+    report.runs[0].overall = metric({ eventDetection: { f1: 0.7 } })
+    const result = evaluateBenchmarkAcceptance(report, repeatability())
+    expect(result.runs[0].eventF1.status).toBe('FAIL')
+    expect(result.decision).toBe('PROVISIONAL_FAIL')
+  })
+
+  it('does not pass repeatability with only two repetitions', () => {
+    const result = evaluateBenchmarkAcceptance(comparative(), repeatability({
+      configuration: { repetitions: 2, comparisons: repeatability().configurations[0].comparisons.slice(0, 1) },
+    }))
+    expect(result.repeatability[0].countAgreement.status).toBe('INSUFFICIENT_SAMPLE')
+    expect(result.repeatability[0].decision).toBe('INSUFFICIENT_SAMPLE')
+  })
+
+  it('rejects mismatched reports and invalid profile sample minimums', () => {
+    expect(() => evaluateBenchmarkAcceptance(comparative(), repeatability({ benchmarkId: 'other' })))
+      .toThrow('benchmarkId mismatch')
+    expect(() => evaluateBenchmarkAcceptance(comparative(), repeatability(), {
+      ...PROPOSED_FREE_THROW_ACCEPTANCE_PROFILE, minimumRepetitions: 1,
+    })).toThrow('sample minimums')
+  })
+})
