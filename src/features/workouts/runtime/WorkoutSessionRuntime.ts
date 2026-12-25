@@ -16,6 +16,7 @@ import type {
   IWorkoutQueue,
 } from './WorkoutSessionRuntime.types'
 import { ShotEventBuilder } from '../tracking/ShotEventBuilder'
+import { shotPredictionsFromDiagnostics } from '../benchmark/shotBenchmarkMetrics'
 import { ENABLE_VISION_DIAGNOSTICS } from '../../../config/debugConfig'
 
 // Generate UUID v4 (compatible React Native)
@@ -304,6 +305,7 @@ export class WorkoutSessionRuntime implements IWorkoutSessionRuntime {
           timestamp: frame.timestamp,
           type: 'shot_detected',
           data: {
+            shotId: trackingState.shotId,
             shotResult: trackingState.shotResult,
             ballPosition: trackingState.ballPosition,
             trajectory: trackingState.trajectory,
@@ -404,6 +406,19 @@ export class WorkoutSessionRuntime implements IWorkoutSessionRuntime {
       if (enqueueSuccess && payload.shotId) {
         this.pendingShotIds.delete(payload.shotId)
         this.processedShotIds.add(payload.shotId)
+
+        // Benchmark exports include only shots confirmed by successful persistence.
+        if (this.diagnosticMode) {
+          this.diagnosticEvents.push({
+            timestamp: frame.timestamp,
+            type: 'shot_confirmed',
+            data: {
+              shotId: payload.shotId,
+              shotResult: normalizedResult,
+              confidence: trackingState.confidence,
+            },
+          })
+        }
 
         // Clear pose buffer after shot is saved to avoid mixing pose data between shots
         this.shotEventBuilder.clearPoseBuffer()
@@ -584,6 +599,14 @@ export class WorkoutSessionRuntime implements IWorkoutSessionRuntime {
 
   exportDiagnostics(): string {
     return JSON.stringify(this.diagnosticEvents, null, 2)
+  }
+
+  exportBenchmarkPredictions(): string {
+    return JSON.stringify(
+      shotPredictionsFromDiagnostics(this.diagnosticEvents, this.config.sessionId),
+      null,
+      2,
+    )
   }
 
   clearDiagnostics(): void {
