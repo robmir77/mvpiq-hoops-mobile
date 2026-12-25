@@ -182,7 +182,6 @@ export const evaluateShotBenchmark = (
     const gt = groundTruthByClip.get(clipId) ?? []
     const pred = predictionsByClip.get(clipId) ?? []
     const pairs = matchEvents(gt, pred, toleranceMs)
-    const matchedPredictionIndexes = new Set(pairs.map(([, predIndex]) => predIndex))
     const clipTp = pairs.length
     const clipFp = pred.length - clipTp
     const clipFn = gt.length - clipTp
