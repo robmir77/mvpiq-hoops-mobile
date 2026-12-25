@@ -63,6 +63,10 @@ function readWeeks(program: TrainingProgram): DayDraft[][] {
     return parsed.length ? parsed : [[emptyDay(0)]]
 }
 
+function readDays(program: TrainingProgram): DayDraft[] {
+    return readWeeks(program).flat()
+}
+
 export default function TrainerProgramsScreen() {
     const auth = useContext(AuthContext)
     const userId = auth?.user?.id
