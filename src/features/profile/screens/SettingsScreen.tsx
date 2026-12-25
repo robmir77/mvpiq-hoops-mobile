@@ -275,9 +275,13 @@ export default function SettingsScreen() {
                         <Text style={styles.userEmail}>{user?.email}</Text>
                         <Text selectable style={styles.accountId}>ID account: {user?.id || 'non disponibile'}</Text>
                         {!!user?.id && (
-                            <TouchableOpacity onPress={() => {
-                                void Clipboard.setStringAsync(user.id)
-                                showSuccess('ID copiato', 'Puoi condividerlo con il genitore, tutore o atleta per inviare la richiesta di collegamento.')
+                            <TouchableOpacity onPress={async () => {
+                                try {
+                                    await Clipboard.setStringAsync(user.id)
+                                    showSuccess('ID copiato', 'Puoi condividerlo con il genitore, tutore o atleta per inviare la richiesta di collegamento.')
+                                } catch {
+                                    showError('Copia non riuscita', 'Non è stato possibile copiare l’ID account.')
+                                }
                             }} accessibilityRole="button" accessibilityLabel="Copia ID account">
                                 <Text style={styles.actionLink}>Copia ID account</Text>
                             </TouchableOpacity>
