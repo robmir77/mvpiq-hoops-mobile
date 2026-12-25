@@ -14,6 +14,7 @@ const manifest = {
     subjectId: 'subject-001',
     assetRef: 'private-object-001',
     consentStatus: 'AUTHORIZED',
+    consentEvidenceRef: 'consent-evidence-test-001',
     inclusion: 'IN_SCOPE',
     capture: {
       deviceModel: 'Samsung Galaxy S21 Ultra',
