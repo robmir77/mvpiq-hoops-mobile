@@ -137,6 +137,44 @@ const annotation = (
     expect(validateBenchmarkAnnotationBundle(manifest, [sourceA, sourceB, final]).clips).toHaveLength(1)
   })
 
+  it('keeps source A/B semantics stable when input files are reordered', () => {
+    const forward = validateBenchmarkAnnotationBundle(manifest, validAnnotations)
+    const reversed = validateBenchmarkAnnotationBundle(manifest, [...validAnnotations].reverse())
+    expect(reversed.clips[0].independentAnnotations.map((item) => item.annotationId))
+      .toEqual(forward.clips[0].independentAnnotations.map((item) => item.annotationId))
+  })
+
+  it('requires an AGREED final attempt to preserve the agreed source outcome', () => {
+    const alteredFinal = {
+      ...validAnnotations[2],
+      attempts: [{ ...validAnnotations[2].attempts[0], outcome: 'MISS' }],
+    }
+    expect(() => validateBenchmarkAnnotationBundle(manifest, [
+      validAnnotations[0], validAnnotations[1], alteredFinal,
+    ])).toThrow('AGREED resolution must have matching source outcomes and visibility')
+  })
+
+  it('allows a newly identified final event only with an adjudicator reason', () => {
+    const sourceA = validAnnotations[0]
+    const sourceB = validAnnotations[1]
+    const final = {
+      ...validAnnotations[2],
+      attempts: [
+        validAnnotations[2].attempts[0],
+        { attemptId: 'attempt-new', timestampMs: 6000, outcome: 'MISS', eventVisible: true },
+      ],
+      adjudication: {
+        ...validAnnotations[2].adjudication,
+        resolutionCode: 'ADJUDICATED' as const,
+        resolutions: [
+          { finalAttemptId: 'attempt-001', sourceAttemptIds: ['attempt-001', 'attempt-001'] as [string, string], decision: 'AGREED' as const },
+          { finalAttemptId: 'attempt-new', sourceAttemptIds: [null, null] as [null, null], decision: 'ADJUDICATED' as const, reason: 'Adjudicator identified a missed attempt after reviewing the clip.' },
+        ],
+      },
+    }
+    expect(validateBenchmarkAnnotationBundle(manifest, [sourceA, sourceB, final]).clips).toHaveLength(1)
+  })
+
 })
 
 const validAnnotations = [
