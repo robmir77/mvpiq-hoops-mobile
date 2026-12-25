@@ -21,15 +21,23 @@ describe('profile.api backend DTO contracts', () => {
         const athlete = { id: 'athlete-1', username: 'player' }
         mockApi.get.mockResolvedValue({ data: athlete })
 
-        await expect(getAthleteById('athlete-1')).resolves.toEqual(athlete)
-        expect(mockApi.get).toHaveBeenCalledWith('/athlet/athlete-1')
+        await expect(getAthleteById('athlete-1')).resolves.toMatchObject({
+            ...athlete,
+            userId: 'athlete-1',
+            displayName: 'player',
+        })
+        expect(mockApi.get).toHaveBeenCalledWith('/players/athlete-1')
     })
 
     it('reads athlete-by-user-id as a direct DTO', async () => {
         const athlete = { id: 'athlete-1', username: 'player' }
         mockApi.get.mockResolvedValue({ data: athlete })
 
-        await expect(getAthleteByUserId('athlete-1')).resolves.toEqual(athlete)
-        expect(mockApi.get).toHaveBeenCalledWith('/athlet/user/athlete-1')
+        await expect(getAthleteByUserId('athlete-1')).resolves.toMatchObject({
+            ...athlete,
+            userId: 'athlete-1',
+            displayName: 'player',
+        })
+        expect(mockApi.get).toHaveBeenCalledWith('/players/athlete-1')
     })
 })
