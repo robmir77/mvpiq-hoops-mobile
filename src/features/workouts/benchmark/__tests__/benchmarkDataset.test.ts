@@ -45,7 +45,7 @@ const manifest = {
 }
 
 const adjudicated = {
-  schemaVersion: '1.0',
+  schemaVersion: '1.1',
   benchmarkId: 'pilot-free-throw-v1',
   clipId: 'clip-001',
   annotationId: 'annotation-final-001',
