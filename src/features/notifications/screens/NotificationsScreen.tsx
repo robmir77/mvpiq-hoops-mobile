@@ -69,6 +69,12 @@ export default function NotificationsScreen() {
             }
             return
         }
+        if (notification.type === NotificationType.TRAINER_DATA_ACCESS_GRANTED
+            || notification.type === NotificationType.TRAINER_DATA_ACCESS_REVOKED
+            || notification.data?.action === 'OPEN_TRAINER_PROGRAMS') {
+            navigation.navigate('Main', { screen: 'trainer_programs' })
+            return
+        }
         if (notification.type === NotificationType.TRAINING_PROGRAM_ASSIGNED
             || notification.data?.action === 'OPEN_TRAINING_ASSIGNMENT') {
             navigation.navigate('Main', {
@@ -115,6 +121,10 @@ export default function NotificationsScreen() {
                 return '🏋️'
             case NotificationType.TRAINING_PROGRAM_ASSIGNED:
                 return '📘'
+            case NotificationType.TRAINER_DATA_ACCESS_GRANTED:
+                return '🔓'
+            case NotificationType.TRAINER_DATA_ACCESS_REVOKED:
+                return '🔒'
             case NotificationType.TRAINING_REMINDER:
                 return '⏰'
             case NotificationType.GOAL_ACHIEVED:
@@ -151,6 +161,10 @@ export default function NotificationsScreen() {
                 return colors.primary
             case NotificationType.TRAINING_PROGRAM_ASSIGNED:
                 return colors.primary
+            case NotificationType.TRAINER_DATA_ACCESS_GRANTED:
+                return colors.success
+            case NotificationType.TRAINER_DATA_ACCESS_REVOKED:
+                return colors.warning
             case NotificationType.TRAINING_REMINDER:
                 return colors.success
             case NotificationType.GOAL_ACHIEVED:
