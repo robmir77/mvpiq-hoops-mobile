@@ -49,6 +49,7 @@ export class WorkoutSessionRuntime implements IWorkoutSessionRuntime {
 
   // Diagnostic mode for shot detection testing
   private diagnosticMode: boolean = false
+  private readonly benchmarkClipId: string = generateUUID()
   private diagnosticEvents: Array<{
     timestamp: number
     type: 'ball_detected' | 'shot_detected' | 'shot_confirmed' | 'player_detected'
@@ -602,12 +603,11 @@ export class WorkoutSessionRuntime implements IWorkoutSessionRuntime {
     return JSON.stringify(this.diagnosticEvents, null, 2)
   }
 
-  exportBenchmarkPredictions(clipId: string): string {
-    return JSON.stringify(
-      shotPredictionsFromDiagnostics(this.diagnosticEvents, clipId),
-      null,
-      2,
-    )
+  exportBenchmarkPredictions(): string {
+    return JSON.stringify({
+      clipId: this.benchmarkClipId,
+      predictions: shotPredictionsFromDiagnostics(this.diagnosticEvents, this.benchmarkClipId),
+    }, null, 2)
   }
 
   clearDiagnostics(): void {
