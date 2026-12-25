@@ -122,6 +122,13 @@ export const evaluateBenchmarkAcceptance = (
   repeatabilityReport: BenchmarkRepeatabilityReportV1,
   profile: BenchmarkAcceptanceProfileV1 = PROPOSED_FREE_THROW_ACCEPTANCE_PROFILE,
 ): BenchmarkAcceptanceEvaluationV1 => {
+  if (!Array.isArray(report.runs) || report.runs.length === 0
+    || !Array.isArray(repeatabilityReport.configurations) || repeatabilityReport.configurations.length === 0) {
+    throw new Error('acceptance evaluation requires at least one model run and one repeatability configuration')
+  }
+  if (profile.maturity !== 'PROPOSED' || !profile.profileId.trim()) {
+    throw new Error('acceptance profile must be identified and explicitly marked PROPOSED')
+  }
   if (report.benchmarkId !== repeatabilityReport.benchmarkId) {
     throw new Error('benchmarkId mismatch between comparative and repeatability reports')
   }
@@ -134,6 +141,14 @@ export const evaluateBenchmarkAcceptance = (
     || !Number.isInteger(profile.minimumRepetitions) || profile.minimumRepetitions < 2
     || !Number.isInteger(profile.minimumDeviceModels) || profile.minimumDeviceModels < 1) {
     throw new Error('acceptance profile sample minimums are invalid')
+  }
+
+  const boundedThresholds = [profile.eventPrecisionMin, profile.eventRecallMin, profile.eventF1Min,
+    profile.outcomeMacroF1Min, profile.repeatabilityCountAgreementMin, profile.repeatabilityOutcomeAgreementMin]
+  if (boundedThresholds.some((value) => !Number.isFinite(value) || value < 0 || value > 1)
+    || !Number.isFinite(profile.countMaeMax) || profile.countMaeMax < 0
+    || !Number.isFinite(profile.repeatabilityTimestampDriftMsMax) || profile.repeatabilityTimestampDriftMsMax < 0) {
+    throw new Error('acceptance profile thresholds are invalid')
   }
 
   const datasetSufficient = report.dataset.includedClips >= profile.minimumInScopeClips
