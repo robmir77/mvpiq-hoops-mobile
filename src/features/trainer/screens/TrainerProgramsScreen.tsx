@@ -122,7 +122,7 @@ export default function TrainerProgramsScreen() {
             await queryClient.invalidateQueries({ queryKey: ['trainer-program-interest-requests', userId] })
             showSuccess(variables.status === 'ACCEPTED' ? 'Richiesta accettata' : 'Richiesta rifiutata',
                 variables.status === 'ACCEPTED'
-                    ? 'L’atleta è stato informato. L’accettazione non crea un’assegnazione né concede accesso ai dati privati.'
+                    ? 'L’atleta è stato informato. Dopo il suo consenso esplicito verrà attivato l’incarico Trainer-atleta; potrai poi assegnare il programma separatamente.'
                     : 'L’atleta è stato informato della risposta.')
         },
         onError: (error: any) => showError('Risposta non riuscita', error?.message || 'Impossibile aggiornare la richiesta.'),
@@ -342,7 +342,7 @@ export default function TrainerProgramsScreen() {
                         ))
                     )}
                     <Text style={styles.programMeta}>
-                        Accettare una richiesta esprime disponibilità al contatto: non crea un incarico e non sostituisce il consenso dell’atleta per l’accesso ai dati.
+                        Accettare una richiesta esprime disponibilità al contatto. L’incarico Trainer-atleta si attiva solo dopo il consenso esplicito dell’atleta; l’assegnazione del programma resta un’azione successiva del Trainer.
                     </Text>
                 </View>
 
