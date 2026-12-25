@@ -220,7 +220,7 @@ export const validateHumanAnnotation = (
   if (!isRecord(value) || !Array.isArray(value.attempts)) {
     throw new Error('annotation must be an object with an attempts array')
   }
-  if (value.schemaVersion !== '1.0') throw new Error('Unsupported annotation schemaVersion')
+  if (value.schemaVersion !== '1.1') throw new Error('Unsupported annotation schemaVersion')
 
   const phase = oneOf(value.phase, ['INDEPENDENT', 'ADJUDICATED'] as const, 'phase')
   const attempts = value.attempts.map((item, index): HumanShotAttempt => {
