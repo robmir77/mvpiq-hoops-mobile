@@ -65,9 +65,19 @@ export const register = async (
             error?.response?.data || error.message
         )
 
-        throw new Error(
-            error?.response?.data?.message || 'Registrazione fallita'
-        )
+        const status = error?.response?.status
+        const serverMessage = error?.response?.data?.message
+            || error?.response?.data?.error
+            || error?.response?.data?.details
+
+        if (status === 409) {
+            throw new Error('Email o username già in uso. Verifica i dati oppure accedi.')
+        }
+        if (status === 400) {
+            throw new Error('I dati inseriti non sono validi. Controlla username, email e password.')
+        }
+
+        throw new Error(serverMessage || 'Registrazione fallita')
     }
 }
 
