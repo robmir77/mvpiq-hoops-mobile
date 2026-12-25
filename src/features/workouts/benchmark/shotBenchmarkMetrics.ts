@@ -266,3 +266,41 @@ export const evaluateShotBenchmark = (
     },
   }
 }
+
+
+export interface ShotDiagnosticEvent {
+  timestamp: number
+  type: string
+  data?: {
+    shotId?: string
+    shotResult?: string | null
+  }
+}
+
+/**
+ * Converts runtime diagnostics into benchmark predictions. Only shot_confirmed
+ * events are included so detections that failed persistence or were deduplicated
+ * cannot inflate the benchmark event count.
+ */
+export const shotPredictionsFromDiagnostics = (
+  events: ShotDiagnosticEvent[],
+  clipId: string,
+): PredictedShot[] => {
+  if (!clipId.trim()) throw new Error('clipId is required')
+
+  return events.flatMap((event) => {
+    if (event.type !== 'shot_confirmed' || !event.data?.shotId) return []
+    if (!Number.isFinite(event.timestamp) || event.timestamp < 0) return []
+
+    const outcome = OUTCOMES.includes(event.data.shotResult as ShotOutcome)
+      ? event.data.shotResult as ShotOutcome
+      : 'UNCERTAIN'
+
+    return [{
+      clipId,
+      eventId: event.data.shotId,
+      releaseTimeMs: event.timestamp,
+      outcome,
+    }]
+  })
+}
