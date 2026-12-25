@@ -35,7 +35,9 @@ import {
 type RelationshipMode = 'ATHLETE' | 'GUARDIAN'
 
 const statusLabel = (relationship: GuardianRelationship) => relationship.status === 'VERIFIED'
-    ? 'Verificato'
+    ? relationship.acceptedAt && relationship.acceptedBy && relationship.verifiedAt && relationship.verifiedBy && relationship.verificationReferencePresent
+        ? 'Verificato'
+        : 'Verifica incompleta · serve un nuovo collegamento'
     : relationship.status === 'PENDING'
         ? relationship.acceptedAt ? 'Accettata · verifica admin in attesa' : 'In attesa della conferma dell’altra persona'
         : 'Revocato'
@@ -71,7 +73,8 @@ export default function SettingsScreen() {
     })
 
     const verifiedGuardianRelationships = (guardianRelationshipsQuery.data || [])
-        .filter(item => item.status === 'VERIFIED')
+        .filter(item => item.status === 'VERIFIED' && !!item.acceptedAt && !!item.acceptedBy
+            && !!item.verifiedAt && !!item.verifiedBy && item.verificationReferencePresent === true)
 
     const guardianInterestQueries = useQueries({
         queries: verifiedGuardianRelationships.map(relationship => ({
