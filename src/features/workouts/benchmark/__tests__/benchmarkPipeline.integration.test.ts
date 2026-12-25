@@ -154,4 +154,12 @@ describe('synthetic benchmark pipeline integration', () => {
     expect(acceptance.datasetAdequacy.status).toBe('INSUFFICIENT_SAMPLE')
     expect(acceptance.disclaimer).toContain('PROVISIONAL ONLY')
   })
+
+  it('rejects attempt identifiers reused across source and adjudicated annotations', () => {
+    const duplicated = JSON.parse(JSON.stringify(annotations)) as typeof annotations
+    duplicated[1].attempts[0].attemptId = 'attempt-source-a'
+    expect(() => validateBenchmarkAnnotationBundle(manifest, duplicated)).toThrow(
+      'attemptIds must be unique across both source annotations and adjudication',
+    )
+  })
 })
