@@ -162,7 +162,7 @@ describe('validateBenchmarkAnnotationBundle', () => {
       validAnnotations[2],
     ]
     expect(() => validateBenchmarkAnnotationBundle(manifest, disagreement))
-      .toThrow('AGREED resolution must have matching source outcomes and visibility')
+      .toThrow('AGREED resolution must have matching outcomes, visibility and timestamps within the proposed tolerance')
   })
 
 
@@ -290,7 +290,7 @@ describe('validateBenchmarkAnnotationBundle', () => {
     }
     expect(() => validateBenchmarkAnnotationBundle(manifest, [
       validAnnotations[0], validAnnotations[1], alteredFinal,
-    ])).toThrow('AGREED resolution must have matching source outcomes and visibility')
+    ])).toThrow('AGREED resolution must have matching outcomes, visibility and timestamps within the proposed tolerance')
   })
 
   it('allows a newly identified final event only with an adjudicator reason', () => {
