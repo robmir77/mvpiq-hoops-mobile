@@ -72,6 +72,53 @@ export const validateBenchmarkAnnotationBundle = (
       throw new Error(`${clip.clipId} adjudicator must be distinct from the independent annotators`)
     }
 
+    const [sourceA, sourceB] = independent
+    const resolutions = finalAnnotation.adjudication?.resolutions ?? []
+    const sourceAIds = new Set(sourceA.attempts.map((attempt) => attempt.attemptId))
+    const sourceBIds = new Set(sourceB.attempts.map((attempt) => attempt.attemptId))
+    const finalIds = new Set(finalAnnotation.attempts.map((attempt) => attempt.attemptId))
+    const coveredSourceA = new Set<string>()
+    const coveredSourceB = new Set<string>()
+    const coveredFinal = new Set<string>()
+    resolutions.forEach((resolution) => {
+      const [sourceAId, sourceBId] = resolution.sourceAttemptIds
+      if (sourceAId && (!sourceAIds.has(sourceAId) || coveredSourceA.has(sourceAId))) {
+        throw new Error(`${clip.clipId} adjudication references an unknown or repeated attempt from source A`)
+      }
+      if (sourceBId && (!sourceBIds.has(sourceBId) || coveredSourceB.has(sourceBId))) {
+        throw new Error(`${clip.clipId} adjudication references an unknown or repeated attempt from source B`)
+      }
+      if (sourceAId) coveredSourceA.add(sourceAId)
+      if (sourceBId) coveredSourceB.add(sourceBId)
+
+      const finalId = resolution.finalAttemptId
+      if (finalId && (!finalIds.has(finalId) || coveredFinal.has(finalId))) {
+        throw new Error(`${clip.clipId} adjudication references an unknown or repeated final attempt`)
+      }
+      if (finalId) coveredFinal.add(finalId)
+
+      if (resolution.decision === 'AGREED') {
+        const a = sourceA.attempts.find((attempt) => attempt.attemptId === sourceAId)
+        const b = sourceB.attempts.find((attempt) => attempt.attemptId === sourceBId)
+        if (!a || !b || a.outcome !== b.outcome || a.eventVisible !== b.eventVisible) {
+          throw new Error(`${clip.clipId} AGREED resolution must have matching source outcomes and visibility`)
+        }
+      }
+    })
+    if (coveredSourceA.size !== sourceA.attempts.length || coveredSourceB.size !== sourceB.attempts.length) {
+      throw new Error(`${clip.clipId} adjudication must account for every source attempt`)
+    }
+    if (coveredFinal.size !== finalAnnotation.attempts.length) {
+      throw new Error(`${clip.clipId} adjudication must account for every final attempt`)
+    }
+    const hasDisputedResolution = resolutions.some((resolution) => resolution.decision !== 'AGREED')
+    if (finalAnnotation.adjudication?.resolutionCode === 'AGREED' && hasDisputedResolution) {
+      throw new Error(`${clip.clipId} resolutionCode AGREED cannot contain adjudicated or rejected resolutions`)
+    }
+    if (finalAnnotation.adjudication?.resolutionCode === 'ADJUDICATED' && !hasDisputedResolution) {
+      throw new Error(`${clip.clipId} resolutionCode ADJUDICATED requires at least one non-agreement resolution`)
+    }
+
     bundles.push({
       clipId: clip.clipId,
       independentAnnotations: [independent[0], independent[1]],
