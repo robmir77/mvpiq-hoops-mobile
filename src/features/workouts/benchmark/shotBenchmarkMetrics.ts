@@ -1,0 +1,269 @@
+export type ShotOutcome = 'MADE' | 'MISS' | 'AIRBALL' | 'UNCERTAIN'
+
+export interface GroundTruthShot {
+  clipId: string
+  attemptId: string
+  releaseTimeMs: number
+  outcome: ShotOutcome
+  eventVisible?: boolean
+}
+
+export interface PredictedShot {
+  clipId: string
+  eventId: string
+  releaseTimeMs: number
+  outcome?: ShotOutcome
+}
+
+export interface ShotMatch {
+  attemptId: string
+  eventId: string
+  deltaMs: number
+  groundTruthOutcome: ShotOutcome
+  predictedOutcome: ShotOutcome
+}
+
+export interface ClipShotMetrics {
+  clipId: string
+  groundTruthCount: number
+  predictedCount: number
+  truePositives: number
+  falsePositives: number
+  falseNegatives: number
+  absoluteCountError: number
+  matches: ShotMatch[]
+}
+
+export interface ShotBenchmarkReport {
+  toleranceMs: number
+  eventDetection: {
+    truePositives: number
+    falsePositives: number
+    falseNegatives: number
+    precision: number | null
+    recall: number | null
+    f1: number | null
+  }
+  count: {
+    meanAbsoluteError: number | null
+    clips: ClipShotMetrics[]
+  }
+  outcome: {
+    samples: number
+    accuracy: number | null
+    macroF1: number | null
+    confusionMatrix: Record<'MADE' | 'MISS' | 'AIRBALL', Record<ShotOutcome, number>>
+  }
+}
+
+interface MatchScore {
+  count: number
+  totalDelta: number
+  pairs: Array<[number, number]>
+}
+
+const OUTCOMES: ShotOutcome[] = ['MADE', 'MISS', 'AIRBALL', 'UNCERTAIN']
+const CLASSIFIED_OUTCOMES: Array<'MADE' | 'MISS' | 'AIRBALL'> = ['MADE', 'MISS', 'AIRBALL']
+
+const assertValid = (
+  clipId: string,
+  id: string,
+  timestamp: number,
+  outcome: ShotOutcome,
+): void => {
+  if (!clipId.trim()) throw new Error('clipId is required')
+  if (!id.trim()) throw new Error('event/attempt id is required')
+  if (!Number.isFinite(timestamp) || timestamp < 0) {
+    throw new Error('releaseTimeMs must be a finite non-negative number')
+  }
+  if (!OUTCOMES.includes(outcome)) throw new Error('Unsupported shot outcome')
+}
+
+const betterScore = (candidate: MatchScore, current: MatchScore): MatchScore => {
+  if (candidate.count !== current.count) {
+    return candidate.count > current.count ? candidate : current
+  }
+  if (candidate.totalDelta !== current.totalDelta) {
+    return candidate.totalDelta < current.totalDelta ? candidate : current
+  }
+  return candidate
+}
+
+/**
+ * Finds a one-to-one, order-preserving event matching. It maximizes the number
+ * of matches first, then minimizes total timestamp error. This avoids counting
+ * two AI detections against the same human-annotated attempt.
+ */
+const matchEvents = (
+  groundTruth: GroundTruthShot[],
+  predictions: PredictedShot[],
+  toleranceMs: number,
+): Array<[number, number]> => {
+  const gt = [...groundTruth].sort((a, b) =>
+    a.releaseTimeMs - b.releaseTimeMs || a.attemptId.localeCompare(b.attemptId),
+  )
+  const pred = [...predictions].sort((a, b) =>
+    a.releaseTimeMs - b.releaseTimeMs || a.eventId.localeCompare(b.eventId),
+  )
+
+  const rows = gt.length + 1
+  const cols = pred.length + 1
+  const dp: MatchScore[][] = Array.from({ length: rows }, () =>
+    Array.from({ length: cols }, () => ({ count: 0, totalDelta: 0, pairs: [] })),
+  )
+
+  for (let i = gt.length - 1; i >= 0; i -= 1) {
+    for (let j = pred.length - 1; j >= 0; j -= 1) {
+      let best = betterScore(dp[i + 1][j], dp[i][j + 1])
+      const delta = Math.abs(gt[i].releaseTimeMs - pred[j].releaseTimeMs)
+      if (delta <= toleranceMs) {
+        const next = dp[i + 1][j + 1]
+        const matched: MatchScore = {
+          count: next.count + 1,
+          totalDelta: next.totalDelta + delta,
+          pairs: [[i, j], ...next.pairs],
+        }
+        best = betterScore(matched, best)
+      }
+      dp[i][j] = best
+    }
+  }
+
+  return dp[0][0].pairs
+}
+
+const divide = (numerator: number, denominator: number): number | null =>
+  denominator === 0 ? null : numerator / denominator
+
+export const evaluateShotBenchmark = (
+  groundTruthInput: GroundTruthShot[],
+  predictionsInput: PredictedShot[],
+  toleranceMs = 1000,
+): ShotBenchmarkReport => {
+  if (!Number.isFinite(toleranceMs) || toleranceMs < 0) {
+    throw new Error('toleranceMs must be a finite non-negative number')
+  }
+
+  groundTruthInput.forEach((shot) =>
+    assertValid(shot.clipId, shot.attemptId, shot.releaseTimeMs, shot.outcome),
+  )
+  predictionsInput.forEach((shot) =>
+    assertValid(shot.clipId, shot.eventId, shot.releaseTimeMs, shot.outcome ?? 'UNCERTAIN'),
+  )
+
+  const groundTruthByClip = new Map<string, GroundTruthShot[]>()
+  const predictionsByClip = new Map<string, PredictedShot[]>()
+
+  groundTruthInput.filter((shot) => shot.eventVisible !== false).forEach((shot) => {
+    const current = groundTruthByClip.get(shot.clipId) ?? []
+    current.push(shot)
+    groundTruthByClip.set(shot.clipId, current)
+  })
+  predictionsInput.forEach((shot) => {
+    const current = predictionsByClip.get(shot.clipId) ?? []
+    current.push(shot)
+    predictionsByClip.set(shot.clipId, current)
+  })
+
+  const clipIds = [...new Set([...groundTruthByClip.keys(), ...predictionsByClip.keys()])].sort()
+  const confusionMatrix: ShotBenchmarkReport['outcome']['confusionMatrix'] = {
+    MADE: { MADE: 0, MISS: 0, AIRBALL: 0, UNCERTAIN: 0 },
+    MISS: { MADE: 0, MISS: 0, AIRBALL: 0, UNCERTAIN: 0 },
+    AIRBALL: { MADE: 0, MISS: 0, AIRBALL: 0, UNCERTAIN: 0 },
+  }
+
+  let truePositives = 0
+  let falsePositives = 0
+  let falseNegatives = 0
+  let classifiedSamples = 0
+  let correctOutcomes = 0
+
+  const clips: ClipShotMetrics[] = clipIds.map((clipId) => {
+    const gt = groundTruthByClip.get(clipId) ?? []
+    const pred = predictionsByClip.get(clipId) ?? []
+    const pairs = matchEvents(gt, pred, toleranceMs)
+    const matchedPredictionIndexes = new Set(pairs.map(([, predIndex]) => predIndex))
+    const clipTp = pairs.length
+    const clipFp = pred.length - clipTp
+    const clipFn = gt.length - clipTp
+
+    const matches: ShotMatch[] = pairs.map(([gtIndex, predIndex]) => {
+      const expected = [...gt].sort((a, b) =>
+        a.releaseTimeMs - b.releaseTimeMs || a.attemptId.localeCompare(b.attemptId),
+      )[gtIndex]
+      const actual = [...pred].sort((a, b) =>
+        a.releaseTimeMs - b.releaseTimeMs || a.eventId.localeCompare(b.eventId),
+      )[predIndex]
+      const predictedOutcome = actual.outcome ?? 'UNCERTAIN'
+
+      if (expected.outcome !== 'UNCERTAIN') {
+        classifiedSamples += 1
+        confusionMatrix[expected.outcome][predictedOutcome] += 1
+        if (expected.outcome === predictedOutcome) correctOutcomes += 1
+      }
+
+      return {
+        attemptId: expected.attemptId,
+        eventId: actual.eventId,
+        deltaMs: Math.abs(expected.releaseTimeMs - actual.releaseTimeMs),
+        groundTruthOutcome: expected.outcome,
+        predictedOutcome,
+      }
+    })
+
+    truePositives += clipTp
+    falsePositives += clipFp
+    falseNegatives += clipFn
+
+    return {
+      clipId,
+      groundTruthCount: gt.length,
+      predictedCount: pred.length,
+      truePositives: clipTp,
+      falsePositives: clipFp,
+      falseNegatives: clipFn,
+      absoluteCountError: Math.abs(pred.length - gt.length),
+      matches,
+    }
+  })
+
+  const classF1Scores = CLASSIFIED_OUTCOMES.flatMap((label) => {
+    const tp = confusionMatrix[label][label]
+    const fp = CLASSIFIED_OUTCOMES.reduce(
+      (sum, actual) => sum + (actual === label ? 0 : confusionMatrix[actual][label]),
+      0,
+    )
+    const fn = OUTCOMES.reduce(
+      (sum, predicted) => sum + (predicted === label ? 0 : confusionMatrix[label][predicted]),
+      0,
+    )
+    const denominator = 2 * tp + fp + fn
+    return denominator === 0 ? [] : [(2 * tp) / denominator]
+  })
+
+  return {
+    toleranceMs,
+    eventDetection: {
+      truePositives,
+      falsePositives,
+      falseNegatives,
+      precision: divide(truePositives, truePositives + falsePositives),
+      recall: divide(truePositives, truePositives + falseNegatives),
+      f1: divide(2 * truePositives, 2 * truePositives + falsePositives + falseNegatives),
+    },
+    count: {
+      meanAbsoluteError: clips.length === 0
+        ? null
+        : clips.reduce((sum, clip) => sum + clip.absoluteCountError, 0) / clips.length,
+      clips,
+    },
+    outcome: {
+      samples: classifiedSamples,
+      accuracy: divide(correctOutcomes, classifiedSamples),
+      macroF1: classF1Scores.length === 0
+        ? null
+        : classF1Scores.reduce((sum, value) => sum + value, 0) / classF1Scores.length,
+      confusionMatrix,
+    },
+  }
+}
