@@ -267,3 +267,46 @@ export const DIFFICULTY_LABELS = {
   INTERMEDIATE: 'Intermedio',
   ADVANCED: 'Avanzato'
 }
+
+export type TrainerDataAccessConsent = {
+  id: string
+  subjectUserId: string
+  consentType: 'TRAINER_DATA_ACCESS'
+  trainerUserId: string
+  policyVersion: string
+  status: 'GRANTED' | 'REVOKED' | 'DENIED'
+  eventBy: string
+  guardianRelationshipId?: string | null
+  source: string
+  occurredAt: string
+}
+
+export const getTrainerDataAccessConsent = async (
+  athleteId: string,
+  trainerId: string
+): Promise<TrainerDataAccessConsent | null> => {
+  const response = await apiClient.get(
+    `/athletes/${encodeURIComponent(athleteId)}/consents/current`,
+    { params: { consentType: 'TRAINER_DATA_ACCESS', trainerId } }
+  )
+  return unwrapApiResponse<TrainerDataAccessConsent | null>(response.data)
+}
+
+export const recordTrainerDataAccessConsent = async (
+  athleteId: string,
+  trainerId: string,
+  status: 'GRANTED' | 'REVOKED',
+  evidenceReference?: string
+): Promise<TrainerDataAccessConsent> => {
+  const response = await apiClient.post(
+    `/athletes/${encodeURIComponent(athleteId)}/consents`,
+    {
+      consentType: 'TRAINER_DATA_ACCESS',
+      trainerId,
+      policyVersion: 'trainer-data-access-v1',
+      status,
+      evidenceReference: evidenceReference || null,
+    }
+  )
+  return unwrapApiResponse<TrainerDataAccessConsent>(response.data)
+}
