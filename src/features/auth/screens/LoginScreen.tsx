@@ -129,6 +129,20 @@ const LoginScreen = ({ navigation }: Props) => {
 
                     <TouchableOpacity
                         style={styles.linkButton}
+                        onPress={() => navigation.navigate('PasswordRecovery', { email: email.trim().toLowerCase() })}
+                    >
+                        <Text style={styles.linkText}>Password dimenticata?</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        style={styles.linkButton}
+                        onPress={() => navigation.navigate('VerifyEmail', { email: email.trim().toLowerCase() })}
+                    >
+                        <Text style={styles.linkText}>Devi verificare la tua email?</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        style={styles.linkButton}
                         onPress={() => navigation.navigate('Register')}
                     >
                         <Text style={styles.linkText}>
