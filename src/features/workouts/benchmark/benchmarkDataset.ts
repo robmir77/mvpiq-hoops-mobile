@@ -10,7 +10,7 @@ export interface BenchmarkClipManifest {
   subjectId: string
   assetRef: string
   consentStatus: 'AUTHORIZED'
-  consentEvidenceRef?: string
+  consentEvidenceRef: string
   inclusion: ClipInclusion
   exclusionReason?: 'NOT_TARGET_EXERCISE' | 'INSUFFICIENT_VISIBILITY' | 'CORRUPT_MEDIA' | 'PROTOCOL_DEVIATION'
   capture: {
@@ -144,9 +144,7 @@ const validateClip = (value: unknown, index: number): BenchmarkClipManifest => {
     subjectId: opaqueId(value.subjectId, `${field}.subjectId`),
     assetRef,
     consentStatus: oneOf(value.consentStatus, ['AUTHORIZED'] as const, `${field}.consentStatus`),
-    ...(value.consentEvidenceRef === undefined ? {} : {
-      consentEvidenceRef: opaqueId(value.consentEvidenceRef, `${field}.consentEvidenceRef`),
-    }),
+    consentEvidenceRef: opaqueId(value.consentEvidenceRef, `${field}.consentEvidenceRef`),
     inclusion,
     ...(exclusionReason ? { exclusionReason } : {}),
     capture: {
@@ -251,6 +249,9 @@ export const validateHumanAnnotation = (
     throw new Error('independent annotations cannot contain adjudication metadata')
   }
 
+  const revision = requiredNumber(value.revision, 'revision', 1)
+  if (!Number.isInteger(revision)) throw new Error('revision must be an integer >= 1')
+
   return {
     schemaVersion: '1.0',
     benchmarkId: opaqueId(value.benchmarkId, 'benchmarkId'),
@@ -258,7 +259,7 @@ export const validateHumanAnnotation = (
     annotationId: opaqueId(value.annotationId, 'annotationId'),
     annotatorId: opaqueId(value.annotatorId, 'annotatorId'),
     phase,
-    revision: requiredNumber(value.revision, 'revision', 1),
+    revision,
     createdAt: isoDateTime(value.createdAt, 'createdAt'),
     attempts,
     ...(adjudication ? { adjudication } : {}),
