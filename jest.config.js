@@ -14,17 +14,9 @@ module.exports = {
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
   testEnvironment: 'node',
   moduleNameMapper: {
-    '^expo-modules-core '<rootDir>/__mocks__/expo-async-require-mock.js',
-    '^@/(.*)$': '<rootDir>/src/$1',
-  },
-}
-: '<rootDir>/node_modules/expo/node_modules/expo-modules-core',
-    '^expo-modules-core/(.*) '<rootDir>/__mocks__/expo-async-require-mock.js',
-    '^@/(.*)$': '<rootDir>/src/$1',
-  },
-}
-: '<rootDir>/node_modules/expo/node_modules/expo-modules-core/$1',
+    '^expo-modules-core$': '<rootDir>/node_modules/expo/node_modules/expo-modules-core',
+    '^expo-modules-core/(.*)$': '<rootDir>/node_modules/expo/node_modules/expo-modules-core/$1',
     'expo/src/async-require/messageSocket': '<rootDir>/__mocks__/expo-async-require-mock.js',
     '^@/(.*)$': '<rootDir>/src/$1',
   },
-}
+};
