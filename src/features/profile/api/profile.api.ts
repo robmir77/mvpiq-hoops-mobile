@@ -5,24 +5,25 @@ import { Player, UpdatePlayer } from '@/features/profile/types/profile.types'
 import * as FileSystem from 'expo-file-system/legacy'
 
 // API CORRETTE secondo documentazione
+const normalizePlayer = (data: Partial<Player> & { id: string }): Player => ({
+    ...data,
+    id: data.id,
+    userId: data.userId || data.id,
+    username: data.username || '',
+    displayName: data.displayName || data.username || '',
+})
+
 export const getPlayer = async (
     id: string
 ): Promise<Player> => {
     try {
-        const response = await apiClient.get<Player>(
-            `/athlet/${id}`
+        const response = await apiClient.get<Partial<Player> & { id: string }>(
+            `/players/${encodeURIComponent(id)}`
         )
-
-        return response.data
+        return normalizePlayer(response.data)
     } catch (error: any) {
-        console.error(
-            'Errore caricamento profilo:',
-            error?.response?.data || error.message
-        )
-
-        throw new Error(
-            error?.response?.data?.message || 'Errore caricamento profilo'
-        )
+        console.error('Errore caricamento profilo:', error?.response?.data || error.message)
+        throw new Error(error?.response?.data?.message || 'Errore caricamento profilo')
     }
 }
 
@@ -30,45 +31,14 @@ export const getPlayerByUserId = async (
     userId: string
 ): Promise<Player> => {
     try {
-        const response = await apiClient.get<Player>(
-            `/athlet/user/${userId}`
+        // Player.id coincide con users.id: il backend espone il profilo owner su /players/{id}.
+        const response = await apiClient.get<Partial<Player> & { id: string }>(
+            `/players/${encodeURIComponent(userId)}`
         )
-
-        return response.data
+        return normalizePlayer(response.data)
     } catch (error: any) {
-        console.error(
-            'Errore caricamento profilo utente:',
-            error?.response?.data || error.message
-        )
-
-        // Fallback: se il backend ha problemi con athlet/user/{userId}
-        // proviamo a recuperare i dati utente e creare un profilo base
-        if (error?.response?.status === 500 && error?.response?.data?.message?.includes('user.id')) {
-            console.log('🔄 Tentativo fallback con endpoint users/me')
-            try {
-                const userResponse = await apiClient.get(`/users/me/${userId}`)
-                const userData = userResponse.data
-                
-                // Creiamo un profilo base dai dati utente
-                const fallbackProfile: Player = {
-                    id: userData.id,
-                    userId: userData.id,
-                    username: userData.username,
-                    displayName: userData.displayName || userData.username,
-                    publicProfile: true,
-                    verified: false
-                }
-                
-                console.log('✅ Fallback profile creato con successo')
-                return fallbackProfile
-            } catch (fallbackError) {
-                console.error('❌ Fallback fallito:', fallbackError)
-            }
-        }
-
-        throw new Error(
-            error?.response?.data?.message || 'Errore caricamento profilo utente'
-        )
+        console.error('Errore caricamento profilo utente:', error?.response?.data || error.message)
+        throw new Error(error?.response?.data?.message || 'Errore caricamento profilo utente')
     }
 }
 
@@ -101,7 +71,7 @@ export const updatePlayer = async (
 ): Promise<Player> => {
     try {
         const response = await apiClient.put<Player>(
-            `/athlet/${id}`,
+            `/players/${encodeURIComponent(id)}`,
             profile
         )
 
@@ -124,7 +94,7 @@ export const deletePlayer = async (
 ): Promise<void> => {
     try {
         await apiClient.delete(
-            `/athlet/${id}`
+            `/players/${encodeURIComponent(id)}`
         )
     } catch (error: any) {
         console.error(
@@ -349,7 +319,7 @@ export const getAthleteByUserId = async (
 ): Promise<Player> => {
     try {
         const response = await apiClient.get<Player>(
-            `/athlet/user/${userId}`
+            `/players/${encodeURIComponent(userId)}`
         )
 
         return response.data
@@ -374,21 +344,14 @@ export const updateAthleteProfile = async (
     }
 ): Promise<Player> => {
     try {
-        const response = await apiClient.put<Player>(
-            `/athlet/${id}`,
+        const response = await apiClient.put<Partial<Player> & { id: string }>(
+            `/players/${encodeURIComponent(id)}`,
             profileData
         )
-
-        return response.data
+        return normalizePlayer(response.data)
     } catch (error: any) {
-        console.error(
-            'Errore aggiornamento profilo atleta:',
-            error?.response?.data || error.message
-        )
-
-        throw new Error(
-            error?.response?.data?.message || 'Errore aggiornamento profilo atleta'
-        )
+        console.error('Errore aggiornamento profilo atleta:', error?.response?.data || error.message)
+        throw new Error(error?.response?.data?.message || 'Errore aggiornamento profilo atleta')
     }
 }
 
@@ -432,7 +395,7 @@ export const uploadProfileImage = async (
         } as any)
 
         const response = await apiClient.post<{ avatarUrl: string }>(
-            `/athlet/${playerId}/profile-image`,
+            `/players/${encodeURIComponent(playerId)}/profile-image`,
             formData,
             {
                 headers: {
