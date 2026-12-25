@@ -39,8 +39,26 @@ const RegisterScreen = ({ navigation }: Props) => {
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const handleRegister = async () => {
-        if (!username || !email || !password || !confirmPassword) {
-            showError('Errore', 'Compila tutti i campi');
+        const normalizedUsername = username.trim();
+        const normalizedEmail = email.trim().toLowerCase();
+
+        if (!normalizedUsername || !normalizedEmail || !password || !confirmPassword) {
+            showError('Errore', 'Compila tutti i campi obbligatori');
+            return;
+        }
+
+        if (!/^[A-Za-z0-9._-]{3,30}$/.test(normalizedUsername)) {
+            showError('Username non valido', 'Usa da 3 a 30 caratteri: lettere, numeri, punto, trattino o underscore.');
+            return;
+        }
+
+        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 100) {
+            showError('Email non valida', 'Inserisci un indirizzo email valido.');
+            return;
+        }
+
+        if (displayName.trim().length > 100) {
+            showError('Nome non valido', 'Il nome visualizzato non può superare 100 caratteri.');
             return;
         }
 
@@ -49,15 +67,15 @@ const RegisterScreen = ({ navigation }: Props) => {
             return;
         }
 
-        if (password.length < 6) {
-            showError('Errore', 'La password deve avere almeno 6 caratteri');
+        if (password.length < 8 || password.length > 128) {
+            showError('Password non valida', 'La password deve contenere da 8 a 128 caratteri.');
             return;
         }
 
         setLoading(true);
 
         try {
-            const userData = await register(username, email, password, displayName);
+            const userData = await register(normalizedUsername, normalizedEmail, password, displayName.trim());
             const token = userData?.token;
 
             if (!token) {
@@ -122,6 +140,7 @@ const RegisterScreen = ({ navigation }: Props) => {
                     <TextInput
                         style={styles.input}
                         placeholder="Username"
+                        maxLength={30}
                         placeholderTextColor="#94A3B8"
                         value={username}
                         onChangeText={setUsername}
@@ -132,6 +151,7 @@ const RegisterScreen = ({ navigation }: Props) => {
                     <TextInput
                         style={styles.input}
                         placeholder="Email"
+                        maxLength={100}
                         placeholderTextColor="#94A3B8"
                         value={email}
                         onChangeText={setEmail}
@@ -142,6 +162,7 @@ const RegisterScreen = ({ navigation }: Props) => {
                     <TextInput
                         style={styles.input}
                         placeholder="Nome visualizzato (opzionale)"
+                        maxLength={100}
                         placeholderTextColor="#94A3B8"
                         value={displayName}
                         onChangeText={setDisplayName}
