@@ -132,6 +132,17 @@ describe('benchmark campaign planning', () => {
     expect(() => validateBenchmarkCampaignResults(plan, results)).toThrow('duplicate eventId')
   })
 
+  it('returns accepted campaign results in canonical planned order', () => {
+    const results = [
+      result('campaign-pilot-001-yolo-384-r2', 'best_384_float16'),
+      result('campaign-pilot-001-yolo-640-r1', 'best_640_float16'),
+      result('campaign-pilot-001-yolo-384-r1', 'best_384_float16'),
+      result('campaign-pilot-001-yolo-640-r2', 'best_640_float16'),
+    ]
+    expect(validateBenchmarkCampaignResults(plan, results).map((item) => item.runId))
+      .toEqual(plan.plannedRuns.map((item) => item.runId))
+  })
+
   it('requires at least two repetitions and unique configurations', () => {
     expect(() => createBenchmarkCampaignPlan(manifest, 'campaign-pilot-001', configurations, 1))
       .toThrow('repetitions')
