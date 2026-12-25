@@ -1,4 +1,4 @@
-import { evaluateShotBenchmark, GroundTruthShot, PredictedShot } from '../shotBenchmarkMetrics'
+import { evaluateShotBenchmark, GroundTruthShot, PredictedShot, shotPredictionsFromDiagnostics } from '../shotBenchmarkMetrics'
 
 describe('evaluateShotBenchmark', () => {
   it('reports perfect event detection and outcome classification', () => {
@@ -102,5 +102,33 @@ describe('evaluateShotBenchmark', () => {
       [{ clipId: 'clip-1', attemptId: 'a1', releaseTimeMs: Number.NaN, outcome: 'MADE' }],
       [],
     )).toThrow('releaseTimeMs must be a finite non-negative number')
+  })
+})
+
+
+describe('shotPredictionsFromDiagnostics', () => {
+  it('exports only persisted shot confirmations with their normalized outcome', () => {
+    const predictions = shotPredictionsFromDiagnostics([
+      { timestamp: 100, type: 'shot_detected', data: { shotId: 'not-confirmed', shotResult: 'MADE' } },
+      { timestamp: 200, type: 'shot_confirmed', data: { shotId: 'saved-1', shotResult: 'MADE' } },
+      { timestamp: 300, type: 'shot_confirmed', data: { shotId: 'saved-2', shotResult: 'MISS' } },
+    ], 'clip-1')
+
+    expect(predictions).toEqual([
+      { clipId: 'clip-1', eventId: 'saved-1', releaseTimeMs: 200, outcome: 'MADE' },
+      { clipId: 'clip-1', eventId: 'saved-2', releaseTimeMs: 300, outcome: 'MISS' },
+    ])
+  })
+
+  it('ignores malformed confirmations and maps unknown outcomes to UNCERTAIN', () => {
+    const predictions = shotPredictionsFromDiagnostics([
+      { timestamp: Number.NaN, type: 'shot_confirmed', data: { shotId: 'bad-time', shotResult: 'MADE' } },
+      { timestamp: 400, type: 'shot_confirmed', data: { shotResult: 'MADE' } },
+      { timestamp: 500, type: 'shot_confirmed', data: { shotId: 'unknown-result', shotResult: 'MAYBE' } },
+    ], 'clip-1')
+
+    expect(predictions).toEqual([
+      { clipId: 'clip-1', eventId: 'unknown-result', releaseTimeMs: 500, outcome: 'UNCERTAIN' },
+    ])
   })
 })
