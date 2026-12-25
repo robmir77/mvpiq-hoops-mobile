@@ -1,7 +1,8 @@
-import React from 'react'
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import React, { useContext, useEffect, useState } from 'react'
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { colors } from '@/shared/theme/colors'
+import { AuthContext } from '@/features/auth/context/AuthContext'
 import TrainingAssignmentSessionsPanel from '@/features/training/components/TrainingAssignmentSessionsPanel'
 import TrainingSessionsCalendar from '@/features/training/components/TrainingSessionsCalendar'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
@@ -12,6 +13,9 @@ import {
     TrainingProgramAssignmentStatus,
     getMyTrainingProgramInterestRequests,
     withdrawTrainingProgramInterestRequest,
+    getTrainerDataAccessConsent,
+    recordTrainerDataAccessConsent,
+    TrainerDataAccessConsent,
 } from '@/features/trainer/api/trainer.api'
 
 const STATUS_LABELS: Record<TrainingProgramAssignmentStatus, string> = {
@@ -36,6 +40,9 @@ function getProgramDays(assignment: TrainingProgramAssignment): any[] {
 export default function AssignedTrainingProgramsScreen() {
     const queryClient = useQueryClient()
     const { alert, showError, showSuccess } = useCustomAlert()
+    const auth = useContext(AuthContext)
+    const [consentByTrainer, setConsentByTrainer] = useState<Record<string, TrainerDataAccessConsent | null | undefined>>({})
+    const [consentLoadingByTrainer, setConsentLoadingByTrainer] = useState<Record<string, boolean>>({})
     const assignmentsQuery = useQuery({
         queryKey: ['my-training-program-assignments'],
         queryFn: getMyTrainingProgramAssignments,
@@ -47,6 +54,82 @@ export default function AssignedTrainingProgramsScreen() {
         queryFn: getMyTrainingProgramInterestRequests,
         staleTime: 30_000,
     })
+
+    useEffect(() => {
+        const athleteId = auth?.user?.id
+        const acceptedTrainerIds = [...new Set(
+            (interestRequestsQuery.data || [])
+                .filter(request => request.status === 'ACCEPTED')
+                .map(request => request.trainerId)
+                .filter(Boolean)
+        )]
+        if (!athleteId || acceptedTrainerIds.length === 0) {
+            setConsentByTrainer({})
+            return
+        }
+
+        let active = true
+        setConsentLoadingByTrainer(current => ({
+            ...current,
+            ...Object.fromEntries(acceptedTrainerIds.map(id => [id, true])),
+        }))
+        void Promise.all(acceptedTrainerIds.map(async trainerId => {
+            try {
+                const consent = await getTrainerDataAccessConsent(athleteId, trainerId)
+                return [trainerId, consent] as const
+            } catch {
+                return [trainerId, undefined] as const
+            }
+        })).then(results => {
+            if (!active) return
+            setConsentByTrainer(current => ({
+                ...current,
+                ...Object.fromEntries(results),
+            }))
+            setConsentLoadingByTrainer(current => ({
+                ...current,
+                ...Object.fromEntries(acceptedTrainerIds.map(id => [id, false])),
+            }))
+        })
+
+        return () => { active = false }
+    }, [auth?.user?.id, interestRequestsQuery.data])
+
+    const consentMutation = useMutation({
+        mutationFn: (input: { trainerId: string; requestId: string; status: 'GRANTED' | 'REVOKED' }) => {
+            if (!auth?.user?.id) throw new Error('Sessione atleta non disponibile')
+            return recordTrainerDataAccessConsent(
+                auth.user.id,
+                input.trainerId,
+                input.status,
+                `training-program-interest:${input.requestId}`
+            )
+        },
+        onSuccess: (consent, variables) => {
+            setConsentByTrainer(current => ({ ...current, [variables.trainerId]: consent }))
+            showSuccess(
+                variables.status === 'GRANTED' ? 'Consenso registrato' : 'Consenso revocato',
+                variables.status === 'GRANTED'
+                    ? 'Hai autorizzato questo Trainer, e soltanto questo Trainer, all’accesso ai dati coperti dal consenso. L’assegnazione del programma resta un passaggio separato.'
+                    : 'Il Trainer non potrà più accedere ai dati privati coperti da questo consenso.'
+            )
+        },
+        onError: (error: any) => showError('Consenso non aggiornato', error?.message || 'Non è stato possibile registrare la scelta.'),
+    })
+
+    const confirmTrainerConsent = (requestId: string, trainerId: string, status: 'GRANTED' | 'REVOKED') => {
+        const granting = status === 'GRANTED'
+        Alert.alert(
+            granting ? 'Autorizzare questo Trainer?' : 'Revocare il consenso?',
+            granting
+                ? 'Autorizzi esclusivamente questo Trainer ad accedere ai dati privati previsti dal consenso TRAINER_DATA_ACCESS. Il consenso non crea un incarico, non assegna il programma e non autorizza altri Trainer.'
+                : 'La revoca blocca l’accesso di questo Trainer ai dati privati coperti dal consenso. Potrai concederlo nuovamente in seguito.',
+            [
+                { text: 'Annulla', style: 'cancel' },
+                { text: granting ? 'Autorizza' : 'Revoca', style: granting ? 'default' : 'destructive', onPress: () => consentMutation.mutate({ trainerId, requestId, status }) },
+            ]
+        )
+    }
 
     const withdrawInterestMutation = useMutation({
         mutationFn: withdrawTrainingProgramInterestRequest,
@@ -126,7 +209,49 @@ export default function AssignedTrainingProgramsScreen() {
                                     </TouchableOpacity>
                                 ) : null}
                                 {request.status === 'ACCEPTED' ? (
-                                    <Text style={styles.meta}>Il Trainer è disponibile a proseguire il contatto. L’assegnazione e il consenso per i dati sono passaggi separati.</Text>
+                                    <View>
+                                        <Text style={styles.meta}>Il Trainer ha accettato la richiesta. Puoi scegliere separatamente se autorizzarlo all’accesso ai dati privati: il consenso vale solo per questo Trainer e non assegna automaticamente il programma.</Text>
+                                        {consentLoadingByTrainer[request.trainerId] ? (
+                                            <ActivityIndicator size="small" color={colors.primary} style={{ marginTop: 10 }} />
+                                        ) : consentByTrainer[request.trainerId] === undefined ? (
+                                            <TouchableOpacity
+                                                onPress={() => {
+                                                    if (!auth?.user?.id) return
+                                                    setConsentLoadingByTrainer(current => ({ ...current, [request.trainerId]: true }))
+                                                    void getTrainerDataAccessConsent(auth.user.id, request.trainerId).then(value => {
+                                                        setConsentByTrainer(current => ({ ...current, [request.trainerId]: value }))
+                                                    }).catch(() => showError('Consenso non disponibile', 'Non è stato possibile verificare lo stato del consenso. Riprova.'))
+                                                        .finally(() => setConsentLoadingByTrainer(current => ({ ...current, [request.trainerId]: false })))
+                                                }}
+                                                accessibilityRole="button"
+                                                accessibilityLabel="Verifica lo stato del consenso per questo Trainer"
+                                            >
+                                                <Text style={styles.linkText}>Verifica consenso</Text>
+                                            </TouchableOpacity>
+                                        ) : consentByTrainer[request.trainerId]?.status === 'GRANTED' ? (
+                                            <View>
+                                                <Text style={styles.consentGranted}>Consenso attivo per questo Trainer</Text>
+                                                <TouchableOpacity
+                                                    disabled={consentMutation.isPending}
+                                                    onPress={() => confirmTrainerConsent(request.id, request.trainerId, 'REVOKED')}
+                                                    accessibilityRole="button"
+                                                    accessibilityLabel="Revoca il consenso per questo Trainer"
+                                                >
+                                                    <Text style={styles.linkText}>Revoca consenso</Text>
+                                                </TouchableOpacity>
+                                            </View>
+                                        ) : (
+                                            <TouchableOpacity
+                                                style={styles.consentButton}
+                                                disabled={consentMutation.isPending}
+                                                onPress={() => confirmTrainerConsent(request.id, request.trainerId, 'GRANTED')}
+                                                accessibilityRole="button"
+                                                accessibilityLabel="Autorizza questo Trainer ad accedere ai dati privati"
+                                            >
+                                                {consentMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.actionText}>Autorizza questo Trainer</Text>}
+                                            </TouchableOpacity>
+                                        )}
+                                    </View>
                                 ) : null}
                             </View>
                         ))
@@ -237,6 +362,8 @@ const styles = StyleSheet.create({
     stateTitle: { color: colors.textPrimary, fontWeight: '800', fontSize: 17 },
     stateText: { color: colors.textSecondary, textAlign: 'center', lineHeight: 19, marginTop: 8, fontSize: 13 },
     linkText: { color: colors.primary, fontWeight: '700', marginTop: 12 },
+    consentGranted: { color: colors.success, fontSize: 12, fontWeight: '700', marginTop: 10 },
+    consentButton: { backgroundColor: colors.primary, borderRadius: 10, padding: 11, alignItems: 'center', marginTop: 10 },
     card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 16, padding: 16, marginBottom: 14 },
     cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
     programTitle: { color: colors.textPrimary, fontSize: 17, fontWeight: '800' },
