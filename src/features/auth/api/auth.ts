@@ -83,6 +83,26 @@ export const register = async (
     }
 }
 
+export const verifyEmail = async (email: string, code: string): Promise<void> => {
+    await apiClient.post('/auth/verify-email', { email: email.trim().toLowerCase(), code })
+}
+
+export const resendVerification = async (email: string): Promise<void> => {
+    await apiClient.post('/auth/resend-verification', { email: email.trim().toLowerCase() })
+}
+
+export const requestPasswordReset = async (email: string): Promise<void> => {
+    await apiClient.post('/auth/password/forgot', { email: email.trim().toLowerCase() })
+}
+
+export const resetPassword = async (email: string, code: string, newPassword: string): Promise<void> => {
+    await apiClient.post('/auth/password/reset', {
+        email: email.trim().toLowerCase(),
+        code,
+        newPassword,
+    })
+}
+
 export const refreshAccessToken = async (): Promise<string> => {
     try {
         const response = await apiClient.post('/auth/refresh')
