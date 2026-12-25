@@ -1,5 +1,5 @@
 import apiClient from '@/shared/api/apiClient'
-import { getAllAthletes, getAthleteById, getAthleteByUserId } from '../api/profile.api'
+import { getAllAthletes, getAthleteById, getAthleteByUserId, updateAthleteProfile } from '../api/profile.api'
 
 jest.mock('@/shared/api/apiClient')
 jest.mock('expo-file-system/legacy', () => ({}))
@@ -27,6 +27,18 @@ describe('profile.api backend DTO contracts', () => {
             displayName: 'player',
         })
         expect(mockApi.get).toHaveBeenCalledWith('/players/athlete-1')
+    })
+
+    it('updates athlete profile through the owner-only PlayerResource route', async () => {
+        const updated = { id: 'athlete-1', username: 'player', birthDate: '2009-06-14' }
+        mockApi.put.mockResolvedValue({ data: updated })
+
+        await expect(updateAthleteProfile('athlete-1', { birthDate: '2009-06-14' })).resolves.toMatchObject({
+            id: 'athlete-1',
+            userId: 'athlete-1',
+            birthDate: '2009-06-14',
+        })
+        expect(mockApi.put).toHaveBeenCalledWith('/players/athlete-1', { birthDate: '2009-06-14' })
     })
 
     it('reads athlete-by-user-id as a direct DTO', async () => {
