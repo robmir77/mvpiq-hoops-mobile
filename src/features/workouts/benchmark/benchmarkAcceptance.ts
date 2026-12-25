@@ -39,7 +39,7 @@ export interface BenchmarkAcceptanceProfileV1 {
   repeatabilityOutcomeAgreementMin: number
 }
 
-export const PROPOSED_FREE_THROW_ACCEPTANCE_PROFILE: BenchmarkAcceptanceProfileV1 = {
+export const PROPOSED_FREE_THROW_ACCEPTANCE_PROFILE: BenchmarkAcceptanceProfileV1 = Object.freeze({
   schemaVersion: '1.0',
   profileId: 'free-throw-pilot-proposed-v1',
   maturity: 'PROPOSED',
@@ -63,7 +63,7 @@ export const PROPOSED_FREE_THROW_ACCEPTANCE_PROFILE: BenchmarkAcceptanceProfileV
   repeatabilityCountAgreementMin: 0.95,
   repeatabilityTimestampDriftMsMax: 250,
   repeatabilityOutcomeAgreementMin: 0.9,
-}
+})
 
 export interface BenchmarkAcceptanceGate {
   status: BenchmarkAcceptanceGateStatus
@@ -379,7 +379,8 @@ export const evaluateBenchmarkAcceptance = (
   ]
   return {
     schemaVersion: '1.0',
-    profile,
+    // Snapshot the profile so later caller mutations cannot rewrite this evaluation's criteria.
+    profile: Object.freeze({ ...profile }),
     datasetAdequacy,
     deviceCoverage,
     devices,
