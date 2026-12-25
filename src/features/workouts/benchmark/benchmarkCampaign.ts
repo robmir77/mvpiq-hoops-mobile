@@ -131,8 +131,9 @@ export const validateBenchmarkCampaignResults = (
   const expected = new Map(planInput.plannedRuns.map((run) => [run.runId, run]))
   const seen = new Set<string>()
   const allowedClips = new Set(planInput.clipIds)
+  const resultsByRunId = new Map<string, BenchmarkCampaignResult>()
 
-  return resultsInput.map((result) => {
+  resultsInput.forEach((result) => {
     const runId = required(result.runId, 'runId')
     const planned = expected.get(runId)
     if (!planned) throw new Error(`Unexpected campaign run: ${runId}`)
@@ -158,6 +159,12 @@ export const validateBenchmarkCampaignResults = (
       if (eventIds.has(key)) throw new Error(`${runId} contains duplicate eventId ${eventId}`)
       eventIds.add(key)
     })
+    resultsByRunId.set(runId, result)
+  })
+
+  return planInput.plannedRuns.map((planned) => {
+    const result = resultsByRunId.get(planned.runId)
+    if (!result) throw new Error(`Missing campaign result: ${planned.runId}`)
     return result
   })
 }
