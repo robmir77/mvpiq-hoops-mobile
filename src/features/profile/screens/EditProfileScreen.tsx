@@ -179,7 +179,7 @@ export default function EditProfileScreen() {
         const parsedBirthDate = new Date(birthYear, birthMonth - 1, birthDay)
         const today = new Date()
         today.setHours(0, 0, 0, 0)
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate)
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)
             || parsedBirthDate.getFullYear() !== birthYear
             || parsedBirthDate.getMonth() !== birthMonth - 1
             || parsedBirthDate.getDate() !== birthDay
