@@ -139,9 +139,9 @@ export const validateBenchmarkCampaignResults = (
     if (seen.has(runId)) throw new Error(`Duplicate campaign result: ${runId}`)
     seen.add(runId)
 
-    const fields: Array<keyof typeof planned> = [
+    const fields = [
       'modelName', 'modelVersion', 'appCommit', 'delegate', 'thresholdProfile',
-    ]
+    ] as const
     fields.forEach((field) => {
       if (result[field] !== planned[field]) {
         throw new Error(`${runId} metadata mismatch: ${field}`)
