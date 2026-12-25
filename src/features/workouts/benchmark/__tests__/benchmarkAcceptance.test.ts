@@ -6,6 +6,13 @@ const metric = (overrides: Partial<any> = {}) => ({
   count: { meanAbsoluteError: 0.1, clips: [], ...overrides.count },
   outcome: { samples: 80, accuracy: 0.9, macroF1: 0.88, confusionMatrix: {}, ...overrides.outcome },
 })
+const deviceMetric = (overrides: Partial<any> = {}) => metric({
+  count: { meanAbsoluteError: 0.1, clips: Array.from({ length: 20 }, (_, index) => ({
+    clipId: `clip-${index}`, groundTruthCount: 2, predictedCount: 2, truePositives: 2,
+    falsePositives: 0, falseNegatives: 0, absoluteCountError: 0, matches: [],
+  })) },
+  ...overrides,
+})
 const comparative = (overrides: Partial<any> = {}) => ({
   schemaVersion: '1.0' as const,
   benchmarkId: 'benchmark-pilot-1',
@@ -20,7 +27,10 @@ const comparative = (overrides: Partial<any> = {}) => ({
   },
   toleranceMs: 1000,
   runs: [{ run: { runId: 'run-1', modelName: 'YOLO', modelVersion: 'v1', appCommit: 'abc1234',
-    delegate: 'gpu', thresholdProfile: 'p1' }, overall: metric(), byDevice: [], byCondition: [] }],
+    delegate: 'gpu', thresholdProfile: 'p1' }, overall: metric(), byDevice: [
+      { deviceModel: 'Device A', osVersion: 'OS 1', clipCount: 20, metrics: deviceMetric() },
+      { deviceModel: 'Device B', osVersion: 'OS 2', clipCount: 20, metrics: deviceMetric() },
+    ], byCondition: [] }],
 })
 const repeatability = (overrides: Partial<any> = {}) => ({
   schemaVersion: '1.0' as const,
@@ -51,6 +61,8 @@ describe('evaluateBenchmarkAcceptance', () => {
     expect(result.profile.maturity).toBe('PROPOSED')
     expect(result.datasetAdequacy.status).toBe('PASS')
     expect(result.deviceCoverage.status).toBe('PASS')
+    expect(result.devices).toHaveLength(2)
+    expect(result.devices.every((device) => device.decision === 'PROVISIONAL_PASS')).toBe(true)
     expect(result.runs[0].eventF1.status).toBe('PASS')
     expect(result.repeatability[0].decision).toBe('PROVISIONAL_PASS')
     expect(result.disclaimer).toContain('PROVISIONAL ONLY')
@@ -81,6 +93,26 @@ describe('evaluateBenchmarkAcceptance', () => {
     }))
     expect(result.repeatability[0].countAgreement.status).toBe('INSUFFICIENT_SAMPLE')
     expect(result.repeatability[0].decision).toBe('INSUFFICIENT_SAMPLE')
+  })
+
+
+  it('fails the device-specific gate even when aggregate metrics pass', () => {
+    const report = comparative()
+    report.runs[0].byDevice[1].metrics = deviceMetric({
+      eventDetection: { precision: 0.7, recall: 0.7, f1: 0.7 },
+    })
+    const result = evaluateBenchmarkAcceptance(report, repeatability())
+    expect(result.runs[0].eventF1.status).toBe('PASS')
+    expect(result.devices.find((device) => device.deviceModel === 'Device B')?.eventF1.status).toBe('FAIL')
+    expect(result.decision).toBe('PROVISIONAL_FAIL')
+  })
+
+  it('does not count a device toward coverage without its minimum sample', () => {
+    const report = comparative()
+    report.runs[0].byDevice[1].clipCount = 2
+    const result = evaluateBenchmarkAcceptance(report, repeatability())
+    expect(result.deviceCoverage.status).toBe('FAIL')
+    expect(result.devices.find((device) => device.deviceModel === 'Device B')?.decision).toBe('INSUFFICIENT_SAMPLE')
   })
 
   it('rejects mismatched reports and invalid profile sample minimums', () => {
