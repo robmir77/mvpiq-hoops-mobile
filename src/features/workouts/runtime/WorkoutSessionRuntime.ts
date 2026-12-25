@@ -415,6 +415,7 @@ export class WorkoutSessionRuntime implements IWorkoutSessionRuntime {
             data: {
               shotId: payload.shotId,
               shotResult: normalizedResult,
+              eventTimeMs: Math.max(0, frame.timestamp - (this.sessionStartTime ?? frame.timestamp)),
               confidence: trackingState.confidence,
             },
           })
