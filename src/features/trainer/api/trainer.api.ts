@@ -323,6 +323,8 @@ export type GuardianRelationship = {
   relationshipType: string
   status: GuardianRelationshipStatus
   requestedBy: string
+  acceptedBy?: string | null
+  acceptedAt?: string | null
   verifiedBy?: string | null
   athleteDisplayName?: string | null
   guardianDisplayName?: string | null
@@ -355,6 +357,11 @@ export const getAthleteGuardianRelationships = async (athleteId: string): Promis
 export const getPendingGuardianRelationships = async (): Promise<GuardianRelationship[]> => {
   const response = await apiClient.get('/guardians/pending')
   return unwrapApiResponse<GuardianRelationship[]>(response.data)
+}
+
+export const acceptGuardianRelationship = async (relationshipId: string): Promise<GuardianRelationship> => {
+  const response = await apiClient.post(`/guardians/${encodeURIComponent(relationshipId)}/accept`)
+  return unwrapApiResponse<GuardianRelationship>(response.data)
 }
 
 export const verifyGuardianRelationship = async (
