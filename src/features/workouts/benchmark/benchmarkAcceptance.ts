@@ -107,8 +107,8 @@ const gate = (
 }
 
 const decisionFor = (gates: BenchmarkAcceptanceGate[]): BenchmarkAcceptanceDecision => {
-  if (gates.some((item) => item.status === 'FAIL')) return 'PROVISIONAL_FAIL'
   if (gates.some((item) => item.status === 'INSUFFICIENT_SAMPLE')) return 'INSUFFICIENT_SAMPLE'
+  if (gates.some((item) => item.status === 'FAIL')) return 'PROVISIONAL_FAIL'
   if (gates.every((item) => item.status === 'PASS')) return 'PROVISIONAL_PASS'
   return 'NOT_EVALUATED'
 }
@@ -166,7 +166,7 @@ export const evaluateBenchmarkAcceptance = (
     } : {}),
   }
   const deviceModels = new Set(report.dataset.devices.map((device) => device.deviceModel))
-  const deviceCoverage = gate(deviceModels.size, '>=', profile.minimumDeviceModels)
+  const deviceCoverage = gate(deviceModels.size, '>=', profile.minimumDeviceModels, datasetSufficient)
 
   const runs: BenchmarkRunAcceptance[] = report.runs.map((run) => {
     const metrics = run.overall
