@@ -208,7 +208,9 @@ export const evaluateShotBenchmark = (
   const clips: ClipShotMetrics[] = clipIds.map((clipId) => {
     const gt = groundTruthByClip.get(clipId) ?? []
     const ignoredGt = ignoredGroundTruthByClip.get(clipId) ?? []
-    const pred = predictionsByClip.get(clipId) ?? []
+    const pred = [...(predictionsByClip.get(clipId) ?? [])].sort((a, b) =>
+      a.timestampMs - b.timestampMs || a.eventId.localeCompare(b.eventId),
+    )
     const pairs = matchEvents(gt, pred, toleranceMs)
     const matchedPredictionIndexes = new Set(pairs.map(([, predictionIndex]) => predictionIndex))
     const unmatchedPredictions = pred.filter((_, index) => !matchedPredictionIndexes.has(index))
