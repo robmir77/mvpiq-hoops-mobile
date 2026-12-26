@@ -90,15 +90,16 @@ describe('evaluateShotBenchmark', () => {
     expect(report.outcome.macroF1).toBeNull()
   })
 
-  it('excludes non-visible ground-truth events from the evaluable event set', () => {
+  it('ignores predictions aligned to non-visible ground-truth events', () => {
     const report = evaluateShotBenchmark(
       [{ clipId: 'clip-1', attemptId: 'a1', timestampMs: 1000, outcome: 'MADE', eventVisible: false }],
       [{ clipId: 'clip-1', eventId: 'p1', timestampMs: 1000, outcome: 'MADE' }],
     )
 
     expect(report.eventDetection.truePositives).toBe(0)
-    expect(report.eventDetection.falsePositives).toBe(1)
+    expect(report.eventDetection.falsePositives).toBe(0)
     expect(report.eventDetection.falseNegatives).toBe(0)
+    expect(report.count.clips[0].ignoredPredictions).toBe(1)
   })
 
   it('includes zero-event clips in count MAE when the dataset clip set is supplied', () => {
