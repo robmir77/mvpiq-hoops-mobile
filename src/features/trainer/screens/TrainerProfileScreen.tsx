@@ -81,9 +81,11 @@ export default function TrainerProfileScreen() {
       }
       setIsEditing(false)
       showSuccess('Profilo salvato', profile ? 'Le informazioni del tuo profilo Trainer sono state aggiornate.' : 'Il tuo profilo professionale è stato creato.')
-      await refresh()
     } catch (error) {
-      showError('Salvataggio non riuscito', 'Non è stato possibile salvare il profilo. Riprova.')
+      const message = error && typeof error === 'object' && 'response' in error
+        ? (error as any).response?.data?.message
+        : error instanceof Error ? error.message : null
+      showError('Salvataggio non riuscito', message || 'Non è stato possibile salvare il profilo. Riprova.')
     } finally {
       setSaving(false)
     }
@@ -127,6 +129,7 @@ export default function TrainerProfileScreen() {
           <Text style={styles.title}>{profile ? 'Profilo Allenatore' : 'Completa il profilo Trainer'}</Text>
           {!profile ? <Text style={styles.hint}>Inserisci le informazioni professionali per presentarti ad atleti e società.</Text> : null}
           <Text style={styles.subtitle}>{profile?.displayName || auth?.user?.displayName || auth?.user?.username || 'Il tuo profilo professionale'}</Text>
+          {loadError && profile ? <Text style={styles.hint}>Non è stato possibile aggiornare i dati. Stai visualizzando l'ultima versione salvata; trascina verso il basso per riprovare.</Text> : null}
           <View style={[styles.visibility, formData.visibility === 'PUBLIC' ? styles.publicVisibility : styles.privateVisibility]}>
             <Text style={styles.visibilityText}>{formData.visibility === 'PUBLIC' ? 'Visibile pubblicamente' : 'Visibile solo a te'}</Text>
           </View>
