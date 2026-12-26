@@ -40,6 +40,7 @@ export const normalizeTrainingProgram = (raw: any): TrainingProgram => {
                 name: exercise?.name ?? exercise?.exerciseName ?? `Esercizio ${exerciseIndex + 1}`,
                 orderNumber: Number(exercise?.orderNumber) || exerciseIndex + 1,
                 durationMinutes: Number(exercise?.durationMinutes) || 0,
+                sets: exercise?.sets == null ? undefined : Number(exercise.sets),
                 repetitions: exercise?.repetitions == null ? undefined : Number(exercise.repetitions),
                 notes: exercise?.notes ?? undefined,
             }))
@@ -51,7 +52,13 @@ export const normalizeTrainingProgram = (raw: any): TrainingProgram => {
                 exercises,
             }
         })
-        return { id: String(week?.id ?? weekNumber), programId: String(raw?.id ?? ''), weekNumber, days }
+        return {
+            id: String(week?.id ?? weekNumber),
+            programId: String(raw?.id ?? ''),
+            weekNumber,
+            progressionNote: week?.progressionNote ?? week?.progression_note ?? undefined,
+            days,
+        }
     })
 
     const sourceType = raw?.sourceType ?? raw?.source_type

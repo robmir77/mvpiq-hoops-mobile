@@ -29,6 +29,7 @@ const backendProgram = {
         title: 'Tiro e finalizzazione',
         weeks: [{
             week: 1,
+            progressionNote: 'Consolidamento della tecnica e del controllo.',
             days: [{
                 day: 1,
                 title: 'Tecnica di tiro',
@@ -36,6 +37,7 @@ const backendProgram = {
                     exerciseId: 'exercise-1',
                     name: 'Catch and shoot',
                     durationMinutes: 20,
+                    sets: 3,
                     repetitions: 30,
                     notes: 'Mantieni equilibrio',
                 }],
@@ -66,6 +68,8 @@ describe('ai-training.api', () => {
         expect(result.program?.athleteId).toBe('player-1')
         expect(result.program?.goal).toBe('Migliorare il tiro')
         expect(result.program?.weeks[0].days[0].exercises[0].name).toBe('Catch and shoot')
+        expect(result.program?.weeks[0].progressionNote).toContain('Consolidamento')
+        expect(result.program?.weeks[0].days[0].exercises[0].sets).toBe(3)
         expect(result.generationStatus).toBe('COMPLETED')
         expect(mockApi.post).toHaveBeenCalledWith(
             '/ai/training-programs/generate',
