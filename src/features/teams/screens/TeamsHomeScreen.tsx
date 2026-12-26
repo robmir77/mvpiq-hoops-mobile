@@ -49,6 +49,7 @@ import {
 } from '../api/organizationTeams.api'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { colors } from '@/shared/theme/colors'
+import { canConfirmTeamMatchReportForActiveRole, canManageOrganizationForActiveRole, canManageTeamForActiveRole } from '../utils/teamPermissions'
 import TeamMatchCallupPanel from './TeamMatchCallupPanel'
 import TeamMatchReportPanel from './TeamMatchReportPanel'
 
@@ -220,20 +221,22 @@ export default function TeamsHomeScreen() {
     })
 
     const canCreateOrganization = activeRole === 'TRAINER' || activeRole === 'ADMIN'
-    const canManageOrganization = activeRole === 'ADMIN' ||
-        selectedOrganization?.membershipRole === 'OWNER' ||
-        selectedOrganization?.membershipRole === 'ADMIN'
+    const canManageOrganization = canManageOrganizationForActiveRole(activeRole, selectedOrganization?.membershipRole)
     const selectedTeam = [
         ...(organizationTeamsQuery.data ?? []),
         ...(myTeamsQuery.data ?? []),
         ...(selectedTeamProfileQuery.data ? [selectedTeamProfileQuery.data] : []),
     ].find(team => team.id === selectedTeamId)
-    const canManageSelectedTeam = activeRole === 'ADMIN' || (
-        !!selectedTeam?.organizationId &&
-        selectedTeam.organizationId === selectedOrganizationId &&
-        canManageOrganization
-    ) || (teamMembersQuery.data ?? []).some(member =>
-        member.userId === currentUserId && member.membershipRole === 'TRAINER' && member.status === 'ACTIVE'
+    const canManageSelectedTeam = canManageTeamForActiveRole(
+        activeRole,
+        selectedTeam?.organizationId === selectedOrganizationId ? selectedOrganization?.membershipRole : undefined,
+        (teamMembersQuery.data ?? []).some(member =>
+            member.userId === currentUserId && member.membershipRole === 'TRAINER' && member.status === 'ACTIVE'
+        )
+    )
+    const canConfirmSelectedTeamReport = canConfirmTeamMatchReportForActiveRole(
+        activeRole,
+        selectedTeam?.organizationId === selectedOrganizationId ? selectedOrganization?.membershipRole : undefined
     )
 
     const closeModal = () => {
@@ -1069,7 +1072,7 @@ export default function TeamsHomeScreen() {
                         teamId={selectedTeamId}
                         matches={teamMatchesQuery.data ?? []}
                         canManage={canManageSelectedTeam}
-                        canConfirm={activeRole === 'ADMIN' || selectedOrganization?.membershipRole === 'OWNER' || selectedOrganization?.membershipRole === 'ADMIN'}
+                        canConfirm={canConfirmSelectedTeamReport}
                         initialMatchId={initialReportMatchId}
                         initialMatchKey={routeParams.openKey ?? routeParams.notificationId ?? initialReportMatchId}
                     />
