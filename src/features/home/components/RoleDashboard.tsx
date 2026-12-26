@@ -116,13 +116,10 @@ const ROLE_ACTIONS: Record<UserRole, DashboardAction[]> = {
     [UserRole.SCOUT]: [
         { sectionIds: ['scout_search'], title: 'Cerca atleti', description: 'Discovery e filtri' },
         { sectionIds: ['scout_rankings', 'ranking'], title: 'Ranking', description: 'Classifiche disponibili' },
-        { sectionIds: ['scout_reports'], title: 'Report', description: 'Analisi e report di scouting' },
         { sectionIds: ['notifications'], title: 'Notifiche', description: 'Aggiornamenti e avvisi' },
     ],
     [UserRole.CREATOR]: [
         { sectionIds: ['creator_content'], title: 'Contenuti', description: 'Carica e condividi video' },
-        { sectionIds: ['creator_templates'], title: 'Modelli', description: 'Modelli per i contenuti' },
-        { sectionIds: ['creator_analytics'], title: 'Statistiche', description: 'Risultati dei contenuti' },
         { sectionIds: ['notifications'], title: 'Notifiche', description: 'Aggiornamenti e avvisi' },
     ],
     [UserRole.ADMIN]: [
