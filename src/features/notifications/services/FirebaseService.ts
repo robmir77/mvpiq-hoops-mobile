@@ -169,8 +169,7 @@ export class FirebaseService {
             // Registra il token
             await this.registerToken(userId)
 
-            // Controlla notifica iniziale
-            await this.getInitialNotification()
+            // La notifica iniziale viene consumata dal listener di navigazione dopo l'inizializzazione.
 
             console.log('✅ Firebase Service inizializzato con successo')
         } catch (error) {
