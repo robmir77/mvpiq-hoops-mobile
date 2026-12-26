@@ -2,7 +2,7 @@ import apiClient from '@/shared/api/apiClient'
 
 export type MediaAsset = {
     id: string
-    ownerId: string
+    ownerId?: string | null
     ownerDisplayName?: string
     title?: string
     description?: string
