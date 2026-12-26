@@ -12,8 +12,13 @@ const ROLE_LABELS: Record<UserRole, string> = {
     [UserRole.TRAINER]: 'Allenatore',
     [UserRole.SCOUT]: 'Scout',
     [UserRole.CREATOR]: 'Creator',
-    [UserRole.GUEST]: 'Guest',
+    [UserRole.GUEST]: 'Ospite',
     [UserRole.ADMIN]: 'Amministratore',
+}
+
+const ACCOUNT_ROLE_DESCRIPTIONS: Partial<Record<UserRole, string>> = {
+    [UserRole.ADMIN]: 'Questo account dispone delle funzioni amministrative abilitate. Puoi gestire la piattaforma dalla dashboard e dalle sezioni presenti nel menu; qui trovi i soli dati identificativi dell’account.',
+    [UserRole.GUEST]: 'Questo è il tuo profilo ospite. Puoi esplorare gli eventi e i contenuti pubblici disponibili; le informazioni private degli altri utenti restano protette.',
 }
 
 function AccountRoleProfileScreen({ role }: { role: UserRole }) {
@@ -36,7 +41,7 @@ function AccountRoleProfileScreen({ role }: { role: UserRole }) {
             </View>
 
             <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Account</Text>
+                <Text style={styles.sectionTitle}>Dati account</Text>
                 <Text style={styles.label}>Username</Text>
                 <Text style={styles.value}>{user?.username || '—'}</Text>
                 <Text style={styles.label}>Email</Text>
@@ -44,10 +49,8 @@ function AccountRoleProfileScreen({ role }: { role: UserRole }) {
             </View>
 
             <View style={styles.notice}>
-                <Text style={styles.noticeTitle}>Profilo {roleLabel}</Text>
-                <Text style={styles.noticeText}>
-                    La scheda dedicata a questo ruolo è in fase di progettazione. I dati dell’account restano disponibili qui e non vengono mostrati come se fossero informazioni sportive o professionali.
-                </Text>
+                <Text style={styles.noticeTitle}>{role === UserRole.ADMIN ? 'Area amministrativa' : 'Profilo ospite'}</Text>
+                <Text style={styles.noticeText}>{ACCOUNT_ROLE_DESCRIPTIONS[role] || `Questa è la scheda account del ruolo ${roleLabel}.`}</Text>
             </View>
         </View>
     )
