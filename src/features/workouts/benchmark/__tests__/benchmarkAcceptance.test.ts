@@ -1,4 +1,5 @@
 import { evaluateBenchmarkAcceptance, PROPOSED_FREE_THROW_ACCEPTANCE_PROFILE } from '../benchmarkAcceptance'
+import { buildShotBenchmarkConfidenceIntervals } from '../benchmarkConfidenceIntervals'
 
 const metric = (overrides: Partial<any> = {}) => ({
   toleranceMs: 1000,
@@ -26,7 +27,7 @@ const comparative = (overrides: Partial<any> = {}) => ({
     ...overrides.dataset,
   },
   toleranceMs: 1000,
-  runs: ['run-1', 'run-2', 'run-3'].map((runId) => ({ run: { runId, modelName: 'YOLO', modelVersion: 'v1', appCommit: 'abc1234',
+  runs: ['run-1', 'run-2', 'run-3'].map((runId) => ({ confidenceIntervals: buildShotBenchmarkConfidenceIntervals(metric()), run: { runId, modelName: 'YOLO', modelVersion: 'v1', appCommit: 'abc1234',
     delegate: 'gpu', thresholdProfile: 'p1' }, overall: metric(), byDevice: [
       { deviceModel: 'Device A', osVersion: 'OS 1', clipCount: 20, metrics: deviceMetric() },
       { deviceModel: 'Device B', osVersion: 'OS 2', clipCount: 20, metrics: deviceMetric() },
