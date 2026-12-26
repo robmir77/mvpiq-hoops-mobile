@@ -41,6 +41,17 @@ describe('buildShotBenchmarkConfidenceIntervals', () => {
     expect(result.intervals.eventF1.totalReplicates).toBe(100)
   })
 
+  it('does not present a single-clip sample as a meaningful confidence interval', () => {
+    const singleClip = evaluateShotBenchmark(
+      [{ clipId: 'only-clip', attemptId: 'a1', timestampMs: 1000, outcome: 'MADE' }],
+      [{ clipId: 'only-clip', eventId: 'p1', timestampMs: 1000, outcome: 'MADE' }],
+    )
+    const result = buildShotBenchmarkConfidenceIntervals(singleClip, { iterations: 100 })
+    expect(result.intervals.eventF1.estimate).toBe(1)
+    expect(result.intervals.eventF1.lower).toBeNull()
+    expect(result.intervals.eventF1.validReplicates).toBe(0)
+  })
+
   it('validates bootstrap configuration', () => {
     expect(() => buildShotBenchmarkConfidenceIntervals(report, { iterations: 99 })).toThrow('iterations')
     expect(() => buildShotBenchmarkConfidenceIntervals(report, { confidenceLevel: 1 })).toThrow('confidenceLevel')
