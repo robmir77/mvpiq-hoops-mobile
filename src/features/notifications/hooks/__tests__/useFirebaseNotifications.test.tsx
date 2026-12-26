@@ -2,8 +2,8 @@ import React from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { useNavigation } from '@react-navigation/native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
-import FirebaseService from '../services/FirebaseService'
-import { registerDeviceToken } from '../api/device-token.api'
+import FirebaseService from '../../services/FirebaseService'
+import { registerDeviceToken } from '../../api/device-token.api'
 import { useFirebaseNotifications } from '../useFirebaseNotifications'
 
 jest.mock('@react-navigation/native', () => ({ useNavigation: jest.fn() }))
@@ -11,7 +11,7 @@ jest.mock('@/features/auth/context/AuthContext', () => {
   const ReactModule = require('react')
   return { AuthContext: ReactModule.createContext(null) }
 })
-jest.mock('../services/FirebaseService', () => ({
+jest.mock('../../services/FirebaseService', () => ({
   __esModule: true,
   default: {
     initialize: jest.fn(),
@@ -22,7 +22,7 @@ jest.mock('../services/FirebaseService', () => ({
     onTokenRefresh: jest.fn(),
   },
 }))
-jest.mock('../api/device-token.api', () => ({
+jest.mock('../../api/device-token.api', () => ({
   registerDeviceToken: jest.fn(),
 }))
 
