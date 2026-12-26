@@ -93,6 +93,9 @@ const ROLE_ACTIONS: Record<UserRole, DashboardAction[]> = {
         { sectionIds: ['notifications'], title: 'Notifiche', description: 'Aggiornamenti e avvisi' },
         { sectionIds: ['player_stats'], title: 'Statistiche', description: 'Progressi e prestazioni' },
         { sectionIds: ['player_cv'], title: 'CV atleta', description: 'Il tuo profilo sportivo' },
+        { sectionIds: ['player_journal'], title: 'Diario', description: 'Note e percorso personale' },
+        { sectionIds: ['player_events'], title: 'Eventi', description: 'Eventi e appuntamenti' },
+        { sectionIds: ['player_media'], title: 'Media', description: 'Video e contenuti disponibili' },
     ],
     [UserRole.TRAINER]: [
         { sectionIds: ['trainer_clients'], title: 'Atleti', description: 'Atleti e gruppi autorizzati' },
@@ -105,10 +108,13 @@ const ROLE_ACTIONS: Record<UserRole, DashboardAction[]> = {
     [UserRole.SCOUT]: [
         { sectionIds: ['scout_search'], title: 'Cerca atleti', description: 'Discovery e filtri' },
         { sectionIds: ['scout_rankings', 'ranking'], title: 'Ranking', description: 'Classifiche disponibili' },
+        { sectionIds: ['scout_reports'], title: 'Report', description: 'Analisi e report di scouting' },
         { sectionIds: ['notifications'], title: 'Notifiche', description: 'Aggiornamenti e avvisi' },
     ],
     [UserRole.CREATOR]: [
         { sectionIds: ['creator_content'], title: 'Contenuti', description: 'Carica e condividi video' },
+        { sectionIds: ['creator_templates'], title: 'Modelli', description: 'Modelli per i contenuti' },
+        { sectionIds: ['creator_analytics'], title: 'Statistiche', description: 'Risultati dei contenuti' },
         { sectionIds: ['notifications'], title: 'Notifiche', description: 'Aggiornamenti e avvisi' },
     ],
     [UserRole.ADMIN]: [
@@ -116,6 +122,7 @@ const ROLE_ACTIONS: Record<UserRole, DashboardAction[]> = {
         { sectionIds: ['admin_subscriptions'], title: 'Abbonamenti', description: 'Gestione abbonamenti' },
         { sectionIds: ['admin_notifications'], title: 'Notifiche', description: 'Gestione comunicazioni' },
         { sectionIds: ['admin_checklist'], title: 'Checklist', description: 'Strumenti di controllo' },
+        { sectionIds: ['admin_gamification'], title: 'Gamification', description: 'Gestione delle dinamiche di gioco' },
     ],
     [UserRole.GUEST]: [
         { sectionIds: ['player_events'], title: 'Eventi', description: 'Scopri gli eventi pubblici' },
@@ -123,7 +130,7 @@ const ROLE_ACTIONS: Record<UserRole, DashboardAction[]> = {
     ],
 }
 
-const getAvailableActions = (role: UserRole, sections: NavigationSection[]) =>
+export const getAvailableActions = (role: UserRole, sections: NavigationSection[]) =>
     ROLE_ACTIONS[role].flatMap(action => {
         const match = sections.find(section => action.sectionIds.includes(section.id) && section.accessible)
         return match ? [{ ...action, route: match.id }] : []
