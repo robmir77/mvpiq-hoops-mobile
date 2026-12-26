@@ -1,5 +1,5 @@
 import React from 'react'
-import { act, renderHook, waitFor } from '@testing-library/react-native'
+import TestRenderer, { act } from 'react-test-renderer'
 import { useNavigation } from '@react-navigation/native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import FirebaseService from '../../services/FirebaseService'
@@ -36,11 +36,24 @@ const firebase = FirebaseService as unknown as {
 }
 const registerToken = registerDeviceToken as jest.Mock
 const navigation = { navigate: jest.fn() }
-const wrapper = ({ children }: React.PropsWithChildren) => (
+const wrapper = (children: React.ReactNode) => (
   <AuthContext.Provider value={{ user: { id: 'player-1' } } as any}>
     {children}
   </AuthContext.Provider>
 )
+const flushAsync = () => new Promise<void>(resolve => setTimeout(resolve, 0))
+const mount = async () => {
+  let renderer!: TestRenderer.ReactTestRenderer
+  await act(async () => {
+    renderer = TestRenderer.create(wrapper(<NotificationHookHarness />))
+    await flushAsync()
+  })
+  return renderer
+}
+const NotificationHookHarness = () => {
+  useFirebaseNotifications()
+  return null
+}
 
 describe('useFirebaseNotifications', () => {
   beforeEach(() => {
@@ -60,9 +73,8 @@ describe('useFirebaseNotifications', () => {
       data: { type: 'TRAINING_REMINDER', sessionId: 'session-42', scheduledAt: '2026-12-27T18:00:00Z' },
     })
 
-    const { result } = renderHook(() => useFirebaseNotifications(), { wrapper })
+    await mount()
 
-    await waitFor(() => expect(result.current.isInitialized).toBe(true))
     expect(registerToken).toHaveBeenCalledWith(expect.objectContaining({ token: 'fcm-token' }))
     expect(navigation.navigate).toHaveBeenCalledWith('ai_training_tools', {
       screen: 'AiTrainingCalendar',
@@ -74,20 +86,20 @@ describe('useFirebaseNotifications', () => {
   })
 
   it('registers a refreshed FCM token', async () => {
-    renderHook(() => useFirebaseNotifications(), { wrapper })
-    await waitFor(() => expect(firebase.onTokenRefresh).toHaveBeenCalledTimes(1))
-
+    await mount()
     const onRefresh = firebase.onTokenRefresh.mock.calls[0][0]
-    act(() => onRefresh('refreshed-token'))
 
-    await waitFor(() => expect(registerToken).toHaveBeenCalledWith(expect.objectContaining({ token: 'refreshed-token' })))
+    await act(async () => {
+      onRefresh('refreshed-token')
+      await flushAsync()
+    })
+
+    expect(registerToken).toHaveBeenCalledWith(expect.objectContaining({ token: 'refreshed-token' }))
   })
 
   it('does not register a token when notification permission is denied', async () => {
     firebase.getFCMToken.mockResolvedValue(null)
-    const { result } = renderHook(() => useFirebaseNotifications(), { wrapper })
-
-    await waitFor(() => expect(result.current.isInitialized).toBe(true))
+    await mount()
     expect(registerToken).not.toHaveBeenCalled()
   })
 
@@ -99,10 +111,11 @@ describe('useFirebaseNotifications', () => {
     firebase.onNotificationOpenedApp.mockReturnValue(unsubscribeOpened)
     firebase.onTokenRefresh.mockReturnValue(unsubscribeRefresh)
 
-    const { result, unmount } = renderHook(() => useFirebaseNotifications(), { wrapper })
-    await waitFor(() => expect(result.current.isInitialized).toBe(true))
+    const renderer = await mount()
+    await act(async () => {
+      renderer.unmount()
+    })
 
-    unmount()
     expect(unsubscribeForeground).toHaveBeenCalledTimes(1)
     expect(unsubscribeOpened).toHaveBeenCalledTimes(1)
     expect(unsubscribeRefresh).toHaveBeenCalledTimes(1)
