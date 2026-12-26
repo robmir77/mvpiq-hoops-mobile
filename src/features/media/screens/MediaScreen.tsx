@@ -64,7 +64,6 @@ export default function MediaScreen() {
             || (today.getMonth() === born.getMonth() && today.getDate() < born.getDate())) years--
         return years
     })() : null
-    const adultPlayerCanConsent = auth?.activeRole === UserRole.PLAYER && age !== null && age >= 18
 
     const publicTeamsQuery = useQuery({
         queryKey: ['public-teams', teamSearch.trim()],
@@ -266,6 +265,19 @@ export default function MediaScreen() {
                                     >
                                         <Text style={styles.consentButtonText}>Concedi consenso come tutore</Text>
                                     </TouchableOpacity>
+                                    {asset.visibility === 'PUBLIC' && (
+                                        <TouchableOpacity
+                                            style={[styles.consentButton, revokePublicationMutation.isPending && styles.consentButtonDisabled]}
+                                            disabled={revokePublicationMutation.isPending}
+                                            onPress={() => Alert.alert('Revocare il consenso?', 'Il video tornerà privato e non sarà più mostrato nella community.', [
+                                                { text: 'Annulla', style: 'cancel' },
+                                                { text: 'Revoca consenso', style: 'destructive', onPress: () => revokePublicationMutation.mutate(asset.id) },
+                                            ])}
+                                            accessibilityRole="button"
+                                        >
+                                            <Text style={styles.consentButtonText}>Revoca consenso del tutore</Text>
+                                        </TouchableOpacity>
+                                    )}
                                 </View>
                             ))}
                         </View>
