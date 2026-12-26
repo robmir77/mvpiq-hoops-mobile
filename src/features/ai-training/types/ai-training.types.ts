@@ -26,6 +26,7 @@ export interface TrainingGenerationRequest {
     sessionsPerWeek: number
     sessionDurationMinutes: number
     weeks: number
+    additionalNotes?: string
 }
 
 export interface TrainingProgram {
@@ -67,6 +68,7 @@ export interface TrainingExercise {
     id: string
     dayId: string
     exerciseId: string
+    name?: string
     orderNumber: number
     durationMinutes: number
     repetitions?: number
