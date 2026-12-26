@@ -19,8 +19,20 @@ export enum SkillLevel {
     ADVANCED = 'ADVANCED'
 }
 
+export enum SkillFocus {
+    DRIBBLING = 'DRIBBLING',
+    SHOOTING = 'SHOOTING',
+    PASSING = 'PASSING',
+    FINISHING = 'FINISHING',
+    DEFENSE = 'DEFENSE',
+    POSITIONING = 'POSITIONING',
+    GAME_IQ = 'GAME_IQ',
+    ATHLETICISM = 'ATHLETICISM'
+}
+
 export interface TrainingGenerationRequest {
     goal: string
+    skillFocus: SkillFocus
     skillLevel: SkillLevel
     position?: string
     sessionsPerWeek: number

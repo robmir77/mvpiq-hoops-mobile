@@ -16,12 +16,24 @@ import { UserRole } from '@/features/auth/types/auth.types'
 import { useAthleteTrainingPrograms, useGenerateTrainingProgram } from '../hooks/useAiTraining'
 import { 
     TrainingGenerationRequest, 
-    SkillLevel 
+    SkillLevel,
+    SkillFocus
 } from '../types/ai-training.types'
 import { PositionCard } from '@/shared/components/PositionCard'
 import { getAllPositions } from '@/features/positions/api/positions.api'
 import { PositionMetadata } from '@/features/positions/types/positions.types'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+
+const SKILL_FOCUS_OPTIONS: { value: SkillFocus; label: string }[] = [
+    { value: SkillFocus.DRIBBLING, label: 'Palleggio' },
+    { value: SkillFocus.SHOOTING, label: 'Tiro' },
+    { value: SkillFocus.PASSING, label: 'Passaggio' },
+    { value: SkillFocus.FINISHING, label: 'Conclusioni' },
+    { value: SkillFocus.DEFENSE, label: 'Difesa' },
+    { value: SkillFocus.POSITIONING, label: 'Posizionamento' },
+    { value: SkillFocus.GAME_IQ, label: 'Letture di gioco' },
+    { value: SkillFocus.ATHLETICISM, label: 'Atletismo' },
+]
 
 export default function AiTrainingGeneratorScreen() {
     const navigation = useNavigation<any>()
@@ -34,6 +46,7 @@ export default function AiTrainingGeneratorScreen() {
     const { alert, showError, showSuccess } = useCustomAlert()
 
     const [goal, setGoal] = useState('')
+    const [skillFocus, setSkillFocus] = useState<SkillFocus>(SkillFocus.DRIBBLING)
     const [skillLevel, setSkillLevel] = useState<SkillLevel>(SkillLevel.INTERMEDIATE)
     const [positionId, setPositionId] = useState<string | undefined>(undefined)
     const [sessionsPerWeek, setSessionsPerWeek] = useState(3)
@@ -90,6 +103,7 @@ export default function AiTrainingGeneratorScreen() {
 
         const request: TrainingGenerationRequest = {
             goal: goal.trim(),
+            skillFocus,
             skillLevel,
             position: positionCode || undefined,
             sessionsPerWeek,
@@ -140,7 +154,28 @@ export default function AiTrainingGeneratorScreen() {
                 
                 <View style={styles.form}>
                     <View style={styles.field}>
-                        <Text style={styles.label}>Obiettivo *</Text>
+                        <Text style={styles.label}>Cosa vuoi migliorare?</Text>
+                        <View style={styles.skillFocusGrid}>
+                            {SKILL_FOCUS_OPTIONS.map(option => {
+                                const selected = skillFocus === option.value
+                                return (
+                                    <TouchableOpacity
+                                        key={option.value}
+                                        style={[styles.skillFocusButton, selected && styles.activeSkillFocusButton]}
+                                        onPress={() => setSkillFocus(option.value)}
+                                        disabled={isGenerating}
+                                        accessibilityRole="button"
+                                        accessibilityState={{ selected }}
+                                    >
+                                        <Text style={[styles.skillFocusText, selected && styles.activeSkillFocusText]}>{option.label}</Text>
+                                    </TouchableOpacity>
+                                )
+                            })}
+                        </View>
+                        <Text style={styles.helperText}>L'IA concentrerà il programma su questa abilità, usando gli esercizi disponibili nel catalogo.</Text>
+                    </View>
+                    <View style={styles.field}>
+                        <Text style={styles.label}>Obiettivo specifico *</Text>
                         <TextInput
                             style={styles.input}
                             value={goal}
@@ -372,6 +407,32 @@ const styles = StyleSheet.create({
     switchRow: {
         flexDirection: 'row',
         gap: 10,
+    },
+    skillFocusGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8,
+    },
+    skillFocusButton: {
+        width: '48%',
+        padding: 12,
+        borderRadius: 9,
+        backgroundColor: '#2a2a2a',
+        borderWidth: 1,
+        borderColor: '#444',
+        alignItems: 'center',
+    },
+    activeSkillFocusButton: {
+        backgroundColor: '#4a2d0b',
+        borderColor: '#ff8c00',
+    },
+    skillFocusText: {
+        color: '#ddd',
+        fontSize: 13,
+        fontWeight: '600',
+    },
+    activeSkillFocusText: {
+        color: '#ffb347',
     },
     switchButton: {
         flex: 1,
