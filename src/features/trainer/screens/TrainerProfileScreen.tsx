@@ -19,7 +19,7 @@ const SPECIALIZATIONS = Object.keys(SPECIALIZATION_LABELS) as TrainerSpecializat
 
 export default function TrainerProfileScreen() {
   const auth = useContext(AuthContext)
-  const { profile, loading, loadError, profileMissing, createProfile, updateProfile, refresh } = useTrainer()
+  const { profile, loading, loadError, profileMissing, createProfile, updateProfile, refresh, retry } = useTrainer()
   const [refreshing, setRefreshing] = useState(false)
   const [formData, setFormData] = useState<Partial<TrainerProfile>>({})
   const [isEditing, setIsEditing] = useState(false)
@@ -106,7 +106,7 @@ export default function TrainerProfileScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.body}>Non è stato possibile caricare il profilo Trainer. Controlla la connessione e riprova.</Text>
-        <TouchableOpacity style={styles.primaryButton} onPress={() => { void refresh() }}>
+        <TouchableOpacity style={styles.primaryButton} onPress={() => { void retry() }}>
           <Text style={styles.primaryButtonText}>Riprova</Text>
         </TouchableOpacity>
       </View>
