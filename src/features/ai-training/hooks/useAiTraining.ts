@@ -1,6 +1,6 @@
 // src/features/ai-training/hooks/useAiTraining.ts
 
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { 
     generateTrainingProgram, 
     getAthleteTrainingPrograms, 
@@ -15,10 +15,12 @@ import {
 } from '../types/ai-training.types'
 
 export const useGenerateTrainingProgram = () => {
+    const queryClient = useQueryClient()
     return useMutation({
         mutationFn: generateTrainingProgram,
-        onSuccess: (data) => {
+        onSuccess: async (data) => {
             console.log('✅ Programma generato con successo:', data)
+            await queryClient.invalidateQueries({ queryKey: ['ai-training-programs'] })
         },
         onError: (error) => {
             console.error('❌ Errore generazione programma:', error)
@@ -45,11 +47,13 @@ export const useTrainingProgram = (programId?: string) => {
 }
 
 export const useRegenerateTrainingProgram = () => {
+    const queryClient = useQueryClient()
     return useMutation({
-        mutationFn: ({ programId, request }: { programId: string; request: TrainingGenerationRequest }) => 
-            regenerateTrainingProgram(programId, request),
-        onSuccess: (data) => {
+        mutationFn: (programId: string) => regenerateTrainingProgram(programId),
+        onSuccess: async (data) => {
             console.log('✅ Programma rigenerato con successo:', data)
+            await queryClient.invalidateQueries({ queryKey: ['ai-training-programs'] })
+            await queryClient.invalidateQueries({ queryKey: ['ai-training-program'] })
         },
         onError: (error) => {
             console.error('❌ Errore rigenerazione programma:', error)
