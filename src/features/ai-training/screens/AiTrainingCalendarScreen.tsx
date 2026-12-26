@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import { useNavigation } from '@react-navigation/native'
 import { useRoute } from '@react-navigation/native'
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker'
@@ -12,6 +13,7 @@ const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Rome'
 
 export default function AiTrainingCalendarScreen() {
   const route = useRoute<any>()
+  const navigation = useNavigation<any>()
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()))
   const [editing, setEditing] = useState<AiTrainingScheduledSession | null>(null)
   const [editDate, setEditDate] = useState(() => addDays(new Date(), 1))
@@ -86,9 +88,9 @@ export default function AiTrainingCalendarScreen() {
         {session.status === 'PLANNED' && <View style={styles.actions}>
           <TouchableOpacity disabled={busy} style={styles.actionButton} onPress={() => openReschedule(session)}><Text style={styles.actionText}>Sposta</Text></TouchableOpacity>
           <TouchableOpacity disabled={busy} style={styles.actionButton} onPress={() => Alert.alert('Saltare la sessione?', 'La sessione non verrà più ricordata.', [{text:'Annulla',style:'cancel'},{text:'Salta',style:'destructive',onPress:()=>void update(session,'skip')}])}><Text style={styles.actionText}>Salta</Text></TouchableOpacity>
-          <TouchableOpacity disabled={busy} style={styles.primaryButton} onPress={() => void update(session,'start')}><Text style={styles.primaryText}>Inizia</Text></TouchableOpacity>
+          <TouchableOpacity disabled={busy} style={styles.primaryButton} onPress={() => navigation.navigate('AiTrainingWorkout', { sessionId: session.id })}><Text style={styles.primaryText}>Inizia</Text></TouchableOpacity>
         </View>}
-        {session.status === 'IN_PROGRESS' && <TouchableOpacity disabled={busy} style={styles.primaryButton} onPress={() => void update(session,'complete')}><Text style={styles.primaryText}>Completa allenamento</Text></TouchableOpacity>}
+        {session.status === 'IN_PROGRESS' && <TouchableOpacity disabled={busy} style={styles.primaryButton} onPress={() => navigation.navigate('AiTrainingWorkout', { sessionId: session.id })}><Text style={styles.primaryText}>Continua allenamento</Text></TouchableOpacity>}
       </View>)
     }
     {editing && <View style={styles.editor}>
