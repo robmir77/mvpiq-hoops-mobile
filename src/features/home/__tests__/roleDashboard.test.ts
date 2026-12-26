@@ -1,4 +1,5 @@
-import { summarizeCallups } from '../components/RoleDashboard'
+import { getAvailableActions, summarizeCallups } from '../components/RoleDashboard'
+import { NavigationSection, UserRole } from '@/features/auth/types/auth.types'
 import { TeamMatchCallup } from '@/features/teams/api/organizationTeams.api'
 
 const makeCallup = (status: TeamMatchCallup['status'], players: TeamMatchCallup['players'] = []): TeamMatchCallup => ({
@@ -31,5 +32,49 @@ describe('summarizeCallups', () => {
             makeCallup('DRAFT', [{ id: 'p3', membershipId: 'm3', userId: 'player-3', lineupRole: 'STARTER', responseStatus: 'PENDING' }]),
         ]
         expect(summarizeCallups(callups, 'trainer-1').trainerPendingResponses).toBe(1)
+    })
+})
+
+
+const navigationSection = (id: string, accessible = true): NavigationSection => ({
+    id,
+    title: id,
+    description: '',
+    icon: null,
+    accessible,
+    sortOrder: 0,
+})
+
+describe('getAvailableActions', () => {
+    it.each([
+        [UserRole.PLAYER, ['player_workouts', 'player_training', 'organizations_teams', 'notifications', 'player_stats', 'player_cv', 'player_journal', 'player_events', 'player_media']],
+        [UserRole.TRAINER, ['trainer_clients', 'trainer_programs', 'trainer_exercises', 'trainer_ai', 'organizations_teams', 'notifications']],
+        [UserRole.SCOUT, ['scout_search', 'scout_rankings', 'scout_reports', 'notifications']],
+        [UserRole.CREATOR, ['creator_content', 'creator_templates', 'creator_analytics', 'notifications']],
+        [UserRole.ADMIN, ['admin_users', 'admin_subscriptions', 'admin_notifications', 'admin_checklist', 'admin_gamification']],
+        [UserRole.GUEST, ['player_events', 'player_media']],
+    ] as Array<[UserRole, string[]]>)('exposes only the configured quick actions for %s', (role, sectionIds) => {
+        const actions = getAvailableActions(role, sectionIds.map(id => navigationSection(id)))
+        expect(actions.map(action => action.route)).toEqual(sectionIds)
+    })
+
+    it('never exposes a quick action when the backend marks its section inaccessible', () => {
+        const sections = [
+            navigationSection('scout_search'),
+            navigationSection('scout_reports', false),
+            navigationSection('notifications', false),
+        ]
+
+        expect(getAvailableActions(UserRole.SCOUT, sections).map(action => action.route)).toEqual(['scout_search'])
+    })
+
+    it('does not expose actions belonging to another role', () => {
+        const sections = [
+            navigationSection('admin_users'),
+            navigationSection('creator_content'),
+            navigationSection('player_workouts'),
+        ]
+
+        expect(getAvailableActions(UserRole.GUEST, sections)).toHaveLength(0)
     })
 })
