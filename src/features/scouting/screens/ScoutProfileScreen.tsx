@@ -117,7 +117,15 @@ export default function ScoutProfileScreen() {
   }
 
   if (loading) return <View style={styles.center}><ActivityIndicator size="large" color="#F97316" /></View>
-  if (!profile) return <View style={styles.center}><Text style={styles.body}>Impossibile caricare il profilo Scout.</Text></View>
+  if (!profile) return (
+    <View style={styles.center}>
+      <Text style={styles.body}>Impossibile caricare il profilo Scout.</Text>
+      <TouchableOpacity style={styles.primaryButton} onPress={() => void loadProfile()}>
+        <Text style={styles.primaryButtonText}>Riprova</Text>
+      </TouchableOpacity>
+      <CustomAlert {...alert} />
+    </View>
+  )
 
   return (
     <View style={styles.container}>
