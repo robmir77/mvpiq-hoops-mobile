@@ -135,6 +135,59 @@ describe('evaluateShotBenchmark', () => {
       [],
     )).toThrow('timestampMs must be a finite non-negative number')
   })
+  it('ignores predictions aligned to human-adjudicated non-visible attempts', () => {
+    const report = evaluateShotBenchmark(
+      [
+        { clipId: 'clip-1', attemptId: 'visible', timestampMs: 1000, outcome: 'MADE', eventVisible: true },
+        { clipId: 'clip-1', attemptId: 'not-visible', timestampMs: 3000, outcome: 'UNCERTAIN', eventVisible: false },
+      ],
+      [
+        { clipId: 'clip-1', eventId: 'visible-prediction', timestampMs: 1000, outcome: 'MADE' },
+        { clipId: 'clip-1', eventId: 'hidden-prediction', timestampMs: 3050, outcome: 'MISS' },
+      ],
+      500,
+    )
+
+    expect(report.eventDetection).toMatchObject({
+      truePositives: 1, falsePositives: 0, falseNegatives: 0, precision: 1, recall: 1, f1: 1,
+    })
+    expect(report.count.meanAbsoluteError).toBe(0)
+    expect(report.count.clips[0].ignoredPredictions).toBe(1)
+  })
+
+  it('does not let a hidden attempt consume a prediction that matches a visible attempt', () => {
+    const report = evaluateShotBenchmark(
+      [
+        { clipId: 'clip-1', attemptId: 'visible', timestampMs: 1000, outcome: 'MADE', eventVisible: true },
+        { clipId: 'clip-1', attemptId: 'hidden', timestampMs: 1200, outcome: 'UNCERTAIN', eventVisible: false },
+      ],
+      [{ clipId: 'clip-1', eventId: 'prediction', timestampMs: 1100, outcome: 'MADE' }],
+      250,
+    )
+    expect(report.eventDetection.truePositives).toBe(1)
+    expect(report.eventDetection.falsePositives).toBe(0)
+    expect(report.eventDetection.falseNegatives).toBe(0)
+    expect(report.count.clips[0].ignoredPredictions).toBe(0)
+  })
+
+  it('rejects duplicate ground-truth and prediction identifiers within a clip', () => {
+    expect(() => evaluateShotBenchmark(
+      [
+        { clipId: 'clip-1', attemptId: 'same', timestampMs: 1000, outcome: 'MADE' },
+        { clipId: 'clip-1', attemptId: 'same', timestampMs: 2000, outcome: 'MISS' },
+      ],
+      [],
+    )).toThrow('duplicate attemptId')
+
+    expect(() => evaluateShotBenchmark(
+      [],
+      [
+        { clipId: 'clip-1', eventId: 'same', timestampMs: 1000 },
+        { clipId: 'clip-1', eventId: 'same', timestampMs: 2000 },
+      ],
+    )).toThrow('duplicate eventId')
+  })
+
 })
 
 
