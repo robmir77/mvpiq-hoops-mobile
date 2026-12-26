@@ -67,7 +67,10 @@ export default function AiTrainingCalendarScreen() {
         <Text style={styles.title}>Il mio calendario AI</Text>
         <Text style={styles.subtitle}>Sessioni personali · {zone}</Text>
       </View>
-      <TouchableOpacity onPress={() => setAnchor(startOfDay(new Date()))}><Text style={styles.today}>Oggi</Text></TouchableOpacity>
+      <View style={{alignItems:'flex-end',gap:8}}>
+        <TouchableOpacity onPress={() => setAnchor(startOfDay(new Date()))}><Text style={styles.today}>Oggi</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => navigation.navigate('AiTrainingDiary')}><Text style={styles.today}>Diario</Text></TouchableOpacity>
+      </View>
     </View>
     <View style={styles.navigation}>
       <TouchableOpacity style={styles.navButton} onPress={() => move(-1)}><Text style={styles.navText}>‹</Text></TouchableOpacity>
