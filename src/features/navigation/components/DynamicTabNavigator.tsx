@@ -134,15 +134,16 @@ const LucideIcon: React.FC<LucideIconProps> = ({ name, size = 22, color = colors
 const MORE_GROUPS: Record<string, Array<{ title: string; ids: string[] }>> = {
     PLAYER: [
         { title: 'Allenamento', ids: ['player_training', 'player_workouts', 'manual_workout'] },
-        { title: 'Squadra e competizioni', ids: ['organizations_teams', 'player_events'] },
-        { title: 'Progressi personali', ids: ['player_stats', 'player_journal', 'player_cv'] },
+        { title: 'Squadra e competizioni', ids: ['organizations_teams', 'game_scoreboard', 'player_events'] },
+        { title: 'Progressi personali', ids: ['player_stats', 'ranking', 'player_journal', 'player_cv'] },
         { title: 'Community', ids: ['player_media', 'player_friends', 'messages'] },
         { title: 'Account', ids: ['notifications', 'profile', 'settings'] },
     ],
     TRAINER: [
         { title: 'Gestione squadra', ids: ['organizations_teams', 'trainer_clients'] },
-        { title: 'Scouting', ids: ['scout_search'] },
+        { title: 'Scouting e classifiche', ids: ['scout_search', 'ranking'] },
         { title: 'Programmazione', ids: ['trainer_programs', 'trainer_exercises', 'trainer_ai'] },
+        { title: 'Eventi e community', ids: ['player_events', 'player_media', 'player_friends'] },
         { title: 'Comunicazioni', ids: ['notifications', 'messages'] },
         { title: 'Account', ids: ['profile', 'settings'] },
     ],
@@ -163,7 +164,6 @@ const MORE_GROUPS: Record<string, Array<{ title: string; ids: string[] }>> = {
     ],
     GUEST: [
         { title: 'Community', ids: ['player_events', 'player_media'] },
-        { title: 'Account', ids: ['profile', 'settings'] },
     ],
 }
 
@@ -259,15 +259,16 @@ const MAX_VISIBLE_TABS = 4
 // questa mappa cambia soltanto la gerarchia e la posizione delle voci.
 const ROLE_SECTION_ORDER: Record<string, string[]> = {
     PLAYER: [
-        'player_workouts', 'player_training', 'organizations_teams',
-        'player_stats', 'player_cv', 'player_journal', 'player_events',
-        'player_media', 'player_friends', 'notifications', 'messages',
-        'profile', 'settings',
+        'player_workouts', 'manual_workout', 'game_scoreboard', 'player_training',
+        'organizations_teams', 'player_events', 'player_stats', 'ranking',
+        'player_journal', 'player_cv', 'player_media', 'player_friends',
+        'notifications', 'messages', 'profile', 'settings',
     ],
     TRAINER: [
-        'trainer_clients', 'trainer_programs', 'organizations_teams',
-        'trainer_exercises', 'trainer_ai', 'scout_search', 'notifications', 'messages',
-        'player_stats', 'profile', 'settings',
+        'trainer_clients', 'scout_search', 'ranking', 'trainer_programs',
+        'organizations_teams', 'trainer_exercises', 'trainer_ai',
+        'player_events', 'player_media', 'player_friends',
+        'notifications', 'messages', 'profile', 'settings',
     ],
     SCOUT: [
         'scout_search', 'scout_rankings', 'ranking', 'notifications',
@@ -283,7 +284,7 @@ const ROLE_SECTION_ORDER: Record<string, string[]> = {
         'messages', 'profile', 'settings',
     ],
     GUEST: [
-        'player_events', 'player_media', 'profile', 'settings',
+        'player_events', 'player_media',
     ],
 }
 // Do not advertise routes that still render placeholders or have no screen mapping.
