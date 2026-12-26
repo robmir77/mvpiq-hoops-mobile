@@ -9,6 +9,8 @@ import {
     TextInput,
     TouchableOpacity,
     View,
+    Linking,
+    Platform,
 } from 'react-native'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AuthContext } from '@/features/auth/context/AuthContext'
@@ -16,6 +18,9 @@ import { UserRole } from '@/features/auth/types/auth.types'
 import { colors } from '@/shared/theme/colors'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 import { Shield, Bell, Moon, LogOut, Info } from 'lucide-react-native'
+import FirebaseService from '@/features/notifications/services/FirebaseService'
+import { registerDeviceToken } from '@/features/notifications/api/device-token.api'
+import { DevicePlatform } from '@/features/notifications/types/notifications.types'
 import AdminUserManagementSection from '@/features/users/screens/AdminUserManagementSection'
 import * as Clipboard from 'expo-clipboard'
 import {
@@ -58,6 +63,36 @@ export default function SettingsScreen() {
     const [relationshipType, setRelationshipType] = useState('PARENT')
     const [verificationReferences, setVerificationReferences] = useState<Record<string, string>>({})
     const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({})
+    const [pushStatus, setPushStatus] = useState<'unknown' | 'enabled' | 'denied' | 'error'>('unknown')
+    const [pushLoading, setPushLoading] = useState(false)
+
+    const enablePushNotifications = async () => {
+        setPushLoading(true)
+        try {
+            const token = await FirebaseService.getFCMToken()
+            if (!token) {
+                setPushStatus('denied')
+                Alert.alert(
+                    'Notifiche non abilitate',
+                    'Per ricevere i promemoria MVPiQ, consenti le notifiche nelle impostazioni del dispositivo.',
+                    [
+                        { text: 'Annulla', style: 'cancel' },
+                        { text: 'Apri impostazioni', onPress: () => { void Linking.openSettings() } },
+                    ]
+                )
+                return
+            }
+            const platform = Platform.OS === 'ios' ? DevicePlatform.IOS : DevicePlatform.ANDROID
+            await registerDeviceToken({ token, platform })
+            setPushStatus('enabled')
+            showSuccess('Notifiche attive', 'Questo dispositivo è registrato per ricevere i promemoria MVPiQ.')
+        } catch (error: any) {
+            setPushStatus('error')
+            showError('Notifiche non configurate', error?.message || 'Non è stato possibile registrare questo dispositivo.')
+        } finally {
+            setPushLoading(false)
+        }
+    }
 
     const athleteRelationshipsQuery = useQuery({
         queryKey: ['guardian-relationships', 'athlete', user?.id],
@@ -552,8 +587,14 @@ export default function SettingsScreen() {
                 <View style={styles.sectionCard}>
                     <View style={styles.settingItem}>
                         <View style={styles.settingIconLabel}><Bell size={20} color={colors.primary} /><Text style={styles.settingLabel}>Notifiche Push</Text></View>
-                        <Text style={styles.settingValueText}>Non ancora configurabile</Text>
+                        <Text style={[styles.settingValueText, pushStatus === 'enabled' && styles.successText]}>
+                            {pushStatus === 'enabled' ? 'Attive su questo dispositivo' : pushStatus === 'denied' ? 'Permesso non concesso' : pushStatus === 'error' ? 'Registrazione non riuscita' : 'Da verificare'}
+                        </Text>
                     </View>
+                    <Text style={styles.explainer}>Attiva le notifiche per ricevere i promemoria degli allenamenti AI anche quando MVPiQ è in background. Puoi revocare il permesso in qualsiasi momento dalle impostazioni del dispositivo.</Text>
+                    <TouchableOpacity style={styles.primaryButton} onPress={() => void enablePushNotifications()} disabled={pushLoading}>
+                        {pushLoading ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>{pushStatus === 'enabled' ? 'Aggiorna registrazione dispositivo' : 'Attiva notifiche push'}</Text>}
+                    </TouchableOpacity>
                     <View style={[styles.settingItem, styles.settingItemBorder]}>
                         <View style={styles.settingIconLabel}><Moon size={20} color={colors.primary} /><Text style={styles.settingLabel}>Tema Scuro</Text></View>
                         <Text style={styles.settingValueText}>Sempre attivo</Text>
