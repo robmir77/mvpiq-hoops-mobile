@@ -47,7 +47,7 @@ export default function AiTrainingGeneratorScreen() {
             try {
                 const data = await getAllPositions()
                 setPositions(data)
-                const preferred = data.find(position => position.code?.toLowerCase() === user?.mainPosition?.toLowerCase())
+                const preferred = data.find(position => position.code?.toLowerCase() === user?.mainPosition?.toLowerCase() || position.name?.toLowerCase() === user?.mainPosition?.toLowerCase())
                 if (preferred) setPositionId(preferred.id)
             } catch {
                 showError('Errore', 'Impossibile caricare posizioni')
@@ -136,6 +136,7 @@ export default function AiTrainingGeneratorScreen() {
                             placeholder="es. Migliorare il tiro da 3 punti"
                             multiline
                             numberOfLines={3}
+                            maxLength={160}
                             editable={!isGenerating}
                         />
                     </View>
