@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native'
 import { useRoute } from '@react-navigation/native'
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker'
+import { Picker } from '@react-native-picker/picker'
 import { useAiTrainingCalendar, useAiTrainingSessionActions } from '../hooks/useAiTrainingCalendar'
 import { AiTrainingScheduledSession } from '../api/ai-training-calendar.api'
 import { colors } from '@/shared/theme/colors'
@@ -17,7 +18,7 @@ export default function AiTrainingCalendarScreen() {
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()))
   const [editing, setEditing] = useState<AiTrainingScheduledSession | null>(null)
   const [editDate, setEditDate] = useState(() => addDays(new Date(), 1))
-  const [picker, setPicker] = useState<'date' | 'time' | null>(null)
+  const [picker, setPicker] = useState<'date' | null>(null)
   const from = useMemo(() => startOfDay(anchor), [anchor])
   const to = useMemo(() => addDays(from, 91), [from])
   const query = useAiTrainingCalendar(from, to)
@@ -36,8 +37,7 @@ export default function AiTrainingCalendarScreen() {
   const changeDate = (event: DateTimePickerEvent, value?: Date) => {
     if (event.type === 'dismissed') { setPicker(null); return }
     if (value) setEditDate(value)
-    if (picker === 'date') setPicker('time')
-    else setPicker(null)
+    setPicker(null)
   }
   const move = (days: number) => setAnchor(current => startOfDay(addDays(current, days)))
   const openReschedule = (session: AiTrainingScheduledSession) => {
@@ -101,7 +101,25 @@ export default function AiTrainingCalendarScreen() {
       <Text style={styles.editorLabel}>Scegli giorno e orario</Text>
       <TouchableOpacity style={styles.dateButton} onPress={() => setPicker('date')}><Text style={styles.dateText}>{editDate.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</Text></TouchableOpacity>
       <TouchableOpacity style={styles.dateButton} onPress={() => setPicker('time')}><Text style={styles.dateText}>{editDate.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</Text></TouchableOpacity>
-      {picker && <DateTimePicker value={editDate} mode={picker} minimumDate={picker === 'date' ? new Date() : undefined} onChange={changeDate} />}
+      {picker === 'date' && <DateTimePicker value={editDate} mode="date" minimumDate={new Date()} onChange={changeDate} />}
+      <View style={styles.timeRow}>
+        <View style={styles.timeCell}>
+          <Text style={styles.timeLabel}>Ora</Text>
+          <Picker selectedValue={editDate.getHours()} onValueChange={value => {
+            const next = new Date(editDate); next.setHours(Number(value)); setEditDate(next)
+          }} style={styles.timePicker} dropdownIconColor={colors.primary} accessibilityLabel="Seleziona l'ora">
+            {Array.from({length:24},(_,hour)=><Picker.Item key={hour} label={String(hour).padStart(2,'0')} value={hour}/>)}
+          </Picker>
+        </View>
+        <View style={styles.timeCell}>
+          <Text style={styles.timeLabel}>Minuti</Text>
+          <Picker selectedValue={editDate.getMinutes()} onValueChange={value => {
+            const next = new Date(editDate); next.setMinutes(Number(value)); setEditDate(next)
+          }} style={styles.timePicker} dropdownIconColor={colors.primary} accessibilityLabel="Seleziona i minuti">
+            {Array.from({length:60},(_,minute)=><Picker.Item key={minute} label={String(minute).padStart(2,'0')} value={minute}/>)}
+          </Picker>
+        </View>
+      </View>
       <View style={styles.actions}>
         <TouchableOpacity style={styles.actionButton} onPress={() => {setEditing(null);setPicker(null)}}><Text style={styles.actionText}>Annulla</Text></TouchableOpacity>
         <TouchableOpacity disabled={busy} style={styles.primaryButton} onPress={() => void saveReschedule()}><Text style={styles.primaryText}>{busy ? 'Salvataggio…' : 'Salva orario'}</Text></TouchableOpacity>
