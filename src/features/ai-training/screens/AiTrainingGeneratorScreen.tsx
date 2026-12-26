@@ -9,6 +9,7 @@ import {
     TouchableOpacity,
     TextInput,
 } from 'react-native'
+import { Picker } from '@react-native-picker/picker'
 
 import { useNavigation } from '@react-navigation/native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
@@ -26,6 +27,16 @@ import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 import { getPublicExercises } from '@/features/exercises/api/exercises.api'
 import { getAvailableSkillFocuses, SKILL_FOCUS_OPTIONS } from '../utils/skillFocusCatalog'
 
+const TRAINING_DAYS = [
+    { value: 1, label: 'Lun' },
+    { value: 2, label: 'Mar' },
+    { value: 3, label: 'Mer' },
+    { value: 4, label: 'Gio' },
+    { value: 5, label: 'Ven' },
+    { value: 6, label: 'Sab' },
+    { value: 7, label: 'Dom' },
+]
+
 export default function AiTrainingGeneratorScreen() {
     const navigation = useNavigation<any>()
     const auth = useContext(AuthContext)
@@ -42,7 +53,10 @@ export default function AiTrainingGeneratorScreen() {
     const [loadingSkillFocuses, setLoadingSkillFocuses] = useState(true)
     const [skillLevel, setSkillLevel] = useState<SkillLevel>(SkillLevel.INTERMEDIATE)
     const [positionId, setPositionId] = useState<string | undefined>(undefined)
-    const [sessionsPerWeek, setSessionsPerWeek] = useState(3)
+    const [selectedTrainingDays, setSelectedTrainingDays] = useState<number[]>([1, 3, 5])
+    const sessionsPerWeek = selectedTrainingDays.length
+    const [trainingHour, setTrainingHour] = useState('18')
+    const [trainingMinute, setTrainingMinute] = useState('00')
     const [sessionDurationMinutes, setSessionDurationMinutes] = useState(60)
     const [weeks, setWeeks] = useState(4)
     const [additionalNotes, setAdditionalNotes] = useState('')
@@ -86,6 +100,12 @@ export default function AiTrainingGeneratorScreen() {
         return () => { active = false }
     }, [])
 
+    const toggleTrainingDay = (day: number) => {
+        setSelectedTrainingDays(current => current.includes(day)
+            ? current.filter(selected => selected !== day)
+            : [...current, day].sort((a, b) => a - b))
+    }
+
     const handleGenerate = () => {
         if (!isPlayerRole || !user?.id) {
             showError('Sessione non disponibile', 'Accedi come Player per generare il tuo programma.')
@@ -123,6 +143,9 @@ export default function AiTrainingGeneratorScreen() {
             skillLevel,
             position: positionCode || undefined,
             sessionsPerWeek,
+            trainingDaysOfWeek: selectedTrainingDays,
+            preferredTrainingTime: `${trainingHour}:${trainingMinute}`,
+            timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
             sessionDurationMinutes,
             weeks,
             additionalNotes: additionalNotes.trim() || undefined
@@ -429,6 +452,51 @@ const styles = StyleSheet.create({
     switchRow: {
         flexDirection: 'row',
         gap: 10,
+    },
+    daySelector: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8,
+    },
+    dayButton: {
+        minWidth: 42,
+        paddingVertical: 11,
+        paddingHorizontal: 10,
+        borderRadius: 9,
+        backgroundColor: '#2a2a2a',
+        borderWidth: 1,
+        borderColor: '#444',
+        alignItems: 'center',
+    },
+    activeDayButton: {
+        backgroundColor: '#4a2d0b',
+        borderColor: '#ff8c00',
+    },
+    dayButtonText: {
+        color: '#ddd',
+        fontSize: 13,
+        fontWeight: '600',
+    },
+    activeDayButtonText: {
+        color: '#ffb347',
+    },
+    pickerContainer: {
+        backgroundColor: '#2a2a2a',
+        borderWidth: 1,
+        borderColor: '#444',
+        borderRadius: 9,
+        overflow: 'hidden',
+    },
+    picker: {
+        color: '#fff',
+        height: 48,
+    },
+    readOnlyValue: {
+        color: '#fff',
+        backgroundColor: '#2a2a2a',
+        borderRadius: 9,
+        padding: 13,
+        fontSize: 15,
     },
     skillFocusGrid: {
         flexDirection: 'row',

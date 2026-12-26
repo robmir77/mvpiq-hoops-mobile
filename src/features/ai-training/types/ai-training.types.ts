@@ -37,6 +37,9 @@ export interface TrainingGenerationRequest {
     skillLevel: SkillLevel
     position?: string
     sessionsPerWeek: number
+    trainingDaysOfWeek: number[]
+    preferredTrainingTime: string
+    timeZoneId: string
     sessionDurationMinutes: number
     weeks: number
     additionalNotes?: string

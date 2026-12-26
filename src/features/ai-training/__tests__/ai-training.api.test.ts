@@ -66,7 +66,12 @@ describe('ai-training.api', () => {
         expect(result.generationStatus).toBe('COMPLETED')
         expect(mockApi.post).toHaveBeenCalledWith(
             '/ai/training-programs/generate',
-            expect.objectContaining({ skillFocus: 'SHOOTING' }),
+            expect.objectContaining({
+                skillFocus: 'SHOOTING',
+                trainingDaysOfWeek: [1, 3, 5],
+                preferredTrainingTime: '18:30',
+                timeZoneId: expect.any(String),
+            }),
             expect.anything()
         )
     })
