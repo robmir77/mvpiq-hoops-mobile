@@ -15,6 +15,16 @@ import { useTrainingProgram, useRegenerateTrainingProgram } from '../hooks/useAi
 import { TrainingWeek, TrainingDay, TrainingExercise, GenerationStatus } from '../types/ai-training.types'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 
+const TRAINING_DAY_LABELS: Record<number, string> = {
+    1: 'Lun',
+    2: 'Mar',
+    3: 'Mer',
+    4: 'Gio',
+    5: 'Ven',
+    6: 'Sab',
+    7: 'Dom',
+}
+
 export default function AiTrainingProgramScreen() {
     const navigation = useNavigation<any>()
     const route = useRoute<any>()
@@ -87,6 +97,12 @@ export default function AiTrainingProgramScreen() {
         )
     }
 
+    const scheduleParameters = program.aiGenerationParameters
+    const scheduledDays = (scheduleParameters?.trainingDaysOfWeek ?? [])
+        .map(day => TRAINING_DAY_LABELS[day])
+        .filter(Boolean)
+        .join(', ')
+
     return (
         <View style={styles.container}>
             <ScrollView 
@@ -104,6 +120,16 @@ export default function AiTrainingProgramScreen() {
                         <Text style={styles.metaText}>⏱️ {program.sessionDurationMinutes} min/sessione</Text>
                         <Text style={styles.metaText}>🔄 {program.sessionsPerWeek} sessioni/sett</Text>
                     </View>
+
+                    {scheduledDays && scheduleParameters?.preferredTrainingTime && (
+                        <View style={styles.scheduleInfo}>
+                            <Text style={styles.scheduleTitle}>Promemoria programmati</Text>
+                            <Text style={styles.scheduleText}>
+                                {scheduledDays} alle {scheduleParameters.preferredTrainingTime}
+                            </Text>
+                            <Text style={styles.scheduleTimeZone}>{scheduleParameters.timeZoneId}</Text>
+                        </View>
+                    )}
 
                     {program.generatedByAi && (
                         <View style={styles.aiBadge}>
@@ -181,6 +207,28 @@ const styles = StyleSheet.create({
     metaText: {
         fontSize: 14,
         color: '#ccc',
+    },
+    scheduleInfo: {
+        backgroundColor: '#2a2a2a',
+        borderRadius: 9,
+        padding: 12,
+        gap: 4,
+        borderLeftWidth: 3,
+        borderLeftColor: '#ff8c00',
+    },
+    scheduleTitle: {
+        color: '#fff',
+        fontSize: 13,
+        fontWeight: '700',
+    },
+    scheduleText: {
+        color: '#ffb347',
+        fontSize: 15,
+        fontWeight: '600',
+    },
+    scheduleTimeZone: {
+        color: '#999',
+        fontSize: 11,
     },
     aiBadge: {
         backgroundColor: '#ff8c00',
