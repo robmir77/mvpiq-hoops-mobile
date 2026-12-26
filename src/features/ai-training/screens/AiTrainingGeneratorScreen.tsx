@@ -12,6 +12,7 @@ import {
 
 import { useNavigation } from '@react-navigation/native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
+import { UserRole } from '@/features/auth/types/auth.types'
 import { useAthleteTrainingPrograms, useGenerateTrainingProgram } from '../hooks/useAiTraining'
 import { 
     TrainingGenerationRequest, 
@@ -27,8 +28,9 @@ export default function AiTrainingGeneratorScreen() {
     const auth = useContext(AuthContext)
     
     const user = auth?.user
+    const isPlayerRole = auth?.activeRole === UserRole.PLAYER
     const generateMutation = useGenerateTrainingProgram()
-    const { data: myPrograms = [], isLoading: loadingPrograms, isError: programsError, refetch: refetchPrograms } = useAthleteTrainingPrograms(user?.id)
+    const { data: myPrograms = [], isLoading: loadingPrograms, isError: programsError, refetch: refetchPrograms } = useAthleteTrainingPrograms(isPlayerRole ? user?.id : undefined)
     const { alert, showError, showSuccess } = useCustomAlert()
 
     const [goal, setGoal] = useState('')
@@ -60,7 +62,7 @@ export default function AiTrainingGeneratorScreen() {
     }, [user?.mainPosition])
 
     const handleGenerate = () => {
-        if (!user?.id) {
+        if (!isPlayerRole || !user?.id) {
             showError('Sessione non disponibile', 'Accedi come Player per generare il tuo programma.')
             return
         }
@@ -117,6 +119,16 @@ export default function AiTrainingGeneratorScreen() {
     const selfGeneratedPrograms = myPrograms.filter(program => program.generatedByAi)
 
     if (!auth) return null
+    if (!isPlayerRole) {
+        return (
+            <View style={styles.container}>
+                <View style={styles.roleNotice}>
+                    <Text style={styles.sectionTitle}>Generazione personale per Player</Text>
+                    <Text style={styles.helperText}>Questo strumento crea programmi per l'atleta autenticato. Per la programmazione AI degli atleti da parte del Trainer è previsto un flusso separato.</Text>
+                </View>
+            </View>
+        )
+    }
 
     return (
         <View style={styles.container}>
@@ -418,6 +430,7 @@ const styles = StyleSheet.create({
         fontSize: 14,
         textAlign: 'center',
     },
+    roleNotice: { margin: 20, padding: 18, borderRadius: 12, backgroundColor: '#2a2a2a', gap: 10 },
     notesInput: { minHeight: 92, textAlignVertical: 'top' },
     helperText: { color: '#aaa', fontSize: 12, lineHeight: 18 },
     errorText: { color: '#ff8b8b', fontSize: 13 },
