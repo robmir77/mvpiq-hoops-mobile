@@ -1,4 +1,5 @@
 import { validateBenchmarkAnnotationBundle } from './benchmarkAnnotationBundle'
+import { buildShotBenchmarkConfidenceIntervals, ShotBenchmarkConfidenceIntervalsV1 } from './benchmarkConfidenceIntervals'
 import {
   evaluateShotBenchmark,
   GroundTruthShot,
@@ -21,6 +22,7 @@ export type BenchmarkCaptureFactor = 'lighting' | 'distance' | 'cameraAngle' | '
 export interface BenchmarkRunReport {
   run: Omit<BenchmarkModelRun, 'predictions'>
   overall: ShotBenchmarkReport
+  confidenceIntervals: ShotBenchmarkConfidenceIntervalsV1
   byDevice: Array<{
     deviceModel: string
     osVersion: string
@@ -204,9 +206,12 @@ export const buildComparableBenchmarkReport = (
         }
       })
 
+    const overall = evaluateShotBenchmark(groundTruth, predictions, toleranceMs, [...clipIds])
+
     return {
       run: metadata,
-      overall: evaluateShotBenchmark(groundTruth, predictions, toleranceMs, [...clipIds]),
+      overall,
+      confidenceIntervals: buildShotBenchmarkConfidenceIntervals(overall),
       byDevice: deviceReports,
       byCaptureFactor,
       byCondition: conditionReports,
