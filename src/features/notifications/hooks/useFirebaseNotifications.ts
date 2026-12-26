@@ -1,7 +1,7 @@
 // src/features/notifications/hooks/useFirebaseNotifications.ts
 
 import { useEffect, useContext } from 'react'
-import { Platform } from 'react-native'
+import { Alert, Platform } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { useRegisterDeviceToken } from './useDeviceToken'
@@ -39,7 +39,14 @@ export const useFirebaseNotifications = () => {
                 // Ascolta i messaggi in foreground
                 const unsubscribeForeground = FirebaseService.onForegroundMessage((message) => {
                     console.log('📨 Messaggio ricevuto in foreground:', message)
-                    // Notifiche in foreground gestite dal sistema di notifiche
+                    Alert.alert(
+                        message.notification?.title ?? 'Promemoria MVPiQ',
+                        message.notification?.body ?? 'Hai una nuova notifica.',
+                        [
+                            { text: 'Apri', onPress: () => handleNotificationNavigation(message) },
+                            { text: 'Chiudi', style: 'cancel' },
+                        ]
+                    )
                 })
 
                 // Ascolta le notifiche aperte da background
