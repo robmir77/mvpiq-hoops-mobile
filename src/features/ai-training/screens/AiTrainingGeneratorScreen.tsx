@@ -12,7 +12,7 @@ import {
 
 import { useNavigation } from '@react-navigation/native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
-import { useGenerateTrainingProgram } from '../hooks/useAiTraining'
+import { useAthleteTrainingPrograms, useGenerateTrainingProgram } from '../hooks/useAiTraining'
 import { 
     TrainingGenerationRequest, 
     SkillLevel 
@@ -30,6 +30,7 @@ export default function AiTrainingGeneratorScreen() {
 
     const { user } = auth
     const generateMutation = useGenerateTrainingProgram()
+    const { data: myPrograms = [], isLoading: loadingPrograms, isError: programsError, refetch: refetchPrograms } = useAthleteTrainingPrograms(user?.id)
     const { alert, showError, showSuccess } = useCustomAlert()
 
     const [goal, setGoal] = useState('')
@@ -38,6 +39,7 @@ export default function AiTrainingGeneratorScreen() {
     const [sessionsPerWeek, setSessionsPerWeek] = useState(3)
     const [sessionDurationMinutes, setSessionDurationMinutes] = useState(60)
     const [weeks, setWeeks] = useState(4)
+    const [additionalNotes, setAdditionalNotes] = useState('')
 
     const [positions, setPositions] = useState<PositionMetadata[]>([])
     const [loadingPositions, setLoadingPositions] = useState(true)
@@ -47,6 +49,8 @@ export default function AiTrainingGeneratorScreen() {
             try {
                 const data = await getAllPositions()
                 setPositions(data)
+                const preferred = data.find(position => position.code?.toLowerCase() === user?.mainPosition?.toLowerCase())
+                if (preferred) setPositionId(preferred.id)
             } catch {
                 showError('Errore', 'Impossibile caricare posizioni')
             } finally {
@@ -55,11 +59,24 @@ export default function AiTrainingGeneratorScreen() {
         }
 
         loadPositions()
-    }, [])
+    }, [user?.mainPosition])
 
     const handleGenerate = () => {
         if (!goal.trim()) {
             showError('Errore', 'Inserisci un obiettivo valido')
+            return
+        }
+
+        if (sessionsPerWeek < 1 || sessionsPerWeek > 7) {
+            showError('Valore non valido', 'Scegli da 1 a 7 sessioni alla settimana.')
+            return
+        }
+        if (sessionDurationMinutes < 20 || sessionDurationMinutes > 180) {
+            showError('Durata non valida', 'La durata deve essere compresa tra 20 e 180 minuti.')
+            return
+        }
+        if (weeks < 1 || weeks > 12) {
+            showError('Durata programma non valida', 'Scegli da 1 a 12 settimane.')
             return
         }
 
@@ -73,19 +90,23 @@ export default function AiTrainingGeneratorScreen() {
             position: positionCode || undefined,
             sessionsPerWeek,
             sessionDurationMinutes,
-            weeks
+            weeks,
+            additionalNotes: additionalNotes.trim() || undefined
         }
 
         generateMutation.mutate(request, {
-            onSuccess: (data: any) => {
-                if (data?.program) {
+            onSuccess: (data) => {
+                if (data?.program?.id) {
                     showSuccess(
                         'Successo',
                         'Programma di allenamento generato con successo!',
                         () => navigation.navigate('AiTrainingProgram', { programId: data.program.id })
                     )
+                } else {
+                    showError('Generazione non completata', 'Il servizio non ha restituito un programma. Riprova tra poco.')
                 }
-            }
+            },
+            onError: (error: any) => showError('Errore di generazione', error?.message || 'Non è stato possibile generare il programma.')
         })
     }
 
@@ -198,6 +219,21 @@ export default function AiTrainingGeneratorScreen() {
                         />
                     </View>
 
+                    <View style={styles.field}>
+                        <Text style={styles.label}>Indicazioni aggiuntive (facoltative)</Text>
+                        <TextInput
+                            style={[styles.input, styles.notesInput]}
+                            value={additionalNotes}
+                            onChangeText={setAdditionalNotes}
+                            placeholder="Es. Ho a disposizione solo un pallone e un canestro; voglio lavorare sulla mano debole."
+                            placeholderTextColor="#888"
+                            multiline
+                            maxLength={500}
+                            editable={!isGenerating}
+                        />
+                        <Text style={styles.helperText}>{additionalNotes.length}/500 caratteri</Text>
+                    </View>
+
                     <TouchableOpacity
                         style={[styles.generateButton, isGenerating && styles.disabledButton]}
                         onPress={handleGenerate}
@@ -207,6 +243,41 @@ export default function AiTrainingGeneratorScreen() {
                             {isGenerating ? 'Generazione in corso...' : 'Genera Programma'}
                         </Text>
                     </TouchableOpacity>
+                </View>
+
+                <View style={styles.myProgramsSection}>
+                    <View style={styles.myProgramsHeader}>
+                        <View style={{ flex: 1 }}>
+                            <Text style={styles.sectionTitle}>I miei programmi creati con IA</Text>
+                            <Text style={styles.helperText}>Programmi personali generati per il tuo percorso.</Text>
+                        </View>
+                        <TouchableOpacity onPress={() => void refetchPrograms()} disabled={loadingPrograms} accessibilityRole="button">
+                            <Text style={styles.refreshText}>Aggiorna</Text>
+                        </TouchableOpacity>
+                    </View>
+                    {loadingPrograms ? (
+                        <Text style={styles.helperText}>Caricamento dei tuoi programmi...</Text>
+                    ) : programsError ? (
+                        <TouchableOpacity onPress={() => void refetchPrograms()} accessibilityRole="button">
+                            <Text style={styles.errorText}>Impossibile caricare i programmi. Tocca per riprovare.</Text>
+                        </TouchableOpacity>
+                    ) : myPrograms.length ? (
+                        myPrograms.map(program => (
+                            <TouchableOpacity
+                                key={program.id}
+                                style={styles.programCard}
+                                onPress={() => navigation.navigate('AiTrainingProgram', { programId: program.id })}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Apri il programma ${program.title}`}
+                            >
+                                <Text style={styles.programTitle}>{program.title}</Text>
+                                <Text style={styles.programMeta}>{program.goal || 'Obiettivo non specificato'} · {program.weeks.length} settimane · {program.sessionsPerWeek} sessioni/sett.</Text>
+                                <Text style={styles.openProgram}>Apri programma →</Text>
+                            </TouchableOpacity>
+                        ))
+                    ) : (
+                        <Text style={styles.helperText}>Non hai ancora generato programmi. Il primo apparirà qui.</Text>
+                    )}
                 </View>
 
                 {isGenerating && (
@@ -340,6 +411,17 @@ const styles = StyleSheet.create({
         fontSize: 14,
         textAlign: 'center',
     },
+    notesInput: { minHeight: 92, textAlignVertical: 'top' },
+    helperText: { color: '#aaa', fontSize: 12, lineHeight: 18 },
+    errorText: { color: '#ff8b8b', fontSize: 13 },
+    myProgramsSection: { marginTop: 28, gap: 12 },
+    myProgramsHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    sectionTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
+    refreshText: { color: '#ff8c00', fontWeight: '700' },
+    programCard: { backgroundColor: '#2a2a2a', borderRadius: 12, borderWidth: 1, borderColor: '#444', padding: 14, gap: 6 },
+    programTitle: { color: '#fff', fontSize: 15, fontWeight: '700' },
+    programMeta: { color: '#bbb', fontSize: 12 },
+    openProgram: { color: '#ff8c00', fontSize: 12, fontWeight: '700', marginTop: 4 },
     positionsGrid: {
         flexDirection: 'row',
         flexWrap: 'wrap',
