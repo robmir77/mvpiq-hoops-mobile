@@ -50,7 +50,7 @@ export default function TrainerProfileScreen() {
       visibility: profile.visibility || 'PRIVATE',
     })
     setIsEditing(!profile.headline && !profile.bio && !profile.specializations?.length)
-  }, [profile, profileMissing, loadError])
+  }, [profile, profileMissing])
 
   const toggleSpecialization = (value: TrainerSpecialization) => {
     setFormData(current => {
