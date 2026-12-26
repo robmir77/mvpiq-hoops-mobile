@@ -22,8 +22,9 @@ export default function AiTrainingWorkoutScreen() {
   const [effort, setEffort] = useState<number>(6)
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState(false)
-  const from = useMemo(() => addDays(new Date(), -7), [])
-  const to = useMemo(() => addDays(new Date(), 90), [])
+  const scheduledAnchor = route.params?.scheduledAt ? new Date(route.params.scheduledAt) : new Date()
+  const from = useMemo(() => addDays(scheduledAnchor, -1), [route.params?.scheduledAt])
+  const to = useMemo(() => addDays(scheduledAnchor, 92), [route.params?.scheduledAt])
   const query = useAiTrainingCalendar(from, to)
   const actions = useAiTrainingSessionActions()
   const session = query.data?.find(item => item.id === sessionId) as AiTrainingScheduledSession | undefined
