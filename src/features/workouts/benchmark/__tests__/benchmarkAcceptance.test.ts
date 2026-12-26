@@ -63,7 +63,7 @@ describe('evaluateBenchmarkAcceptance', () => {
     expect(result.deviceCoverage.status).toBe('PASS')
     expect(result.devices).toHaveLength(6)
     expect(result.captureConditionCoverage.status).toBe('PASS')
-    expect(result.captureConditions).toHaveLength(4)
+    expect(result.captureConditions).toHaveLength(12)
     expect(result.devices.every((device) => device.decision === 'PROVISIONAL_PASS')).toBe(true)
     expect(result.runs[0].eventF1.status).toBe('PASS')
     expect(result.repeatability[0].decision).toBe('PROVISIONAL_PASS')
