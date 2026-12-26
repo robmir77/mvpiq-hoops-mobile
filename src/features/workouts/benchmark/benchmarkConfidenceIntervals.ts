@@ -162,7 +162,8 @@ export const buildShotBenchmarkConfidenceIntervals = (
   }
   const random = randomGenerator(seed)
 
-  if (clips.length > 0) {
+  // A single clip cannot support a between-clip uncertainty interval.
+  if (clips.length >= 2) {
     for (let iteration = 0; iteration < iterations; iteration += 1) {
       const resampled = Array.from({ length: clips.length }, () => clips[Math.floor(random() * clips.length)])
       const metrics = calculate(resampled)
