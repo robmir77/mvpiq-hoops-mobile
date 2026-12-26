@@ -55,6 +55,9 @@ describe('ai-training.api', () => {
             skillFocus: 'SHOOTING' as any,
             skillLevel: 'INTERMEDIATE' as any,
             sessionsPerWeek: 3,
+            trainingDaysOfWeek: [1, 3, 5],
+            preferredTrainingTime: '18:30',
+            timeZoneId: 'Europe/Rome',
             sessionDurationMinutes: 60,
             weeks: 4,
         })
