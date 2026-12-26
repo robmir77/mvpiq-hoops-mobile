@@ -88,10 +88,14 @@ const ROLE_COPY: Record<UserRole, { eyebrow: string; title: string; description:
 const ROLE_ACTIONS: Record<UserRole, DashboardAction[]> = {
     [UserRole.PLAYER]: [
         { sectionIds: ['player_workouts'], title: 'Workout', description: 'Sessioni e attività' },
+        { sectionIds: ['manual_workout'], title: 'Workout manuale', description: 'Registra una sessione' },
+        { sectionIds: ['game_scoreboard'], title: 'Tabellone', description: 'Segui il punteggio delle partite' },
         { sectionIds: ['player_training'], title: 'Allenamenti', description: 'Percorsi di allenamento' },
         { sectionIds: ['organizations_teams'], title: 'Squadre', description: 'Squadra, partite e convocazioni' },
         { sectionIds: ['notifications'], title: 'Notifiche', description: 'Aggiornamenti e avvisi' },
         { sectionIds: ['player_stats'], title: 'Statistiche', description: 'Progressi e prestazioni' },
+        { sectionIds: ['ranking'], title: 'Ranking', description: 'Consulta le classifiche' },
+        { sectionIds: ['player_friends'], title: 'Community', description: 'Contatti e connessioni' },
         { sectionIds: ['player_cv'], title: 'CV atleta', description: 'Il tuo profilo sportivo' },
         { sectionIds: ['player_journal'], title: 'Diario', description: 'Note e percorso personale' },
         { sectionIds: ['player_events'], title: 'Eventi', description: 'Eventi e appuntamenti' },
@@ -103,6 +107,10 @@ const ROLE_ACTIONS: Record<UserRole, DashboardAction[]> = {
         { sectionIds: ['trainer_exercises'], title: 'Esercizi', description: 'Catalogo e schede' },
         { sectionIds: ['trainer_ai'], title: 'AI Training', description: 'Supporto alla preparazione' },
         { sectionIds: ['organizations_teams'], title: 'Squadre', description: 'Roster, calendario e convocazioni' },
+        { sectionIds: ['ranking'], title: 'Ranking', description: 'Consulta le classifiche' },
+        { sectionIds: ['player_events'], title: 'Eventi', description: 'Eventi e appuntamenti' },
+        { sectionIds: ['player_media'], title: 'Media', description: 'Video e contenuti disponibili' },
+        { sectionIds: ['player_friends'], title: 'Community', description: 'Contatti e connessioni' },
         { sectionIds: ['notifications'], title: 'Notifiche', description: 'Aggiornamenti e risposte' },
     ],
     [UserRole.SCOUT]: [
