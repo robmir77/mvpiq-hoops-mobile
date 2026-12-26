@@ -98,11 +98,12 @@ export default function AiTrainingGeneratorScreen() {
 
         generateMutation.mutate(request, {
             onSuccess: (data) => {
-                if (data?.program?.id) {
+                const generatedProgramId = data.program?.id
+                if (generatedProgramId) {
                     showSuccess(
                         'Successo',
                         'Programma di allenamento generato con successo!',
-                        () => navigation.navigate('AiTrainingProgram', { programId: data.program.id })
+                        () => navigation.navigate('AiTrainingProgram', { programId: generatedProgramId })
                     )
                 } else {
                     showError('Generazione non completata', 'Il servizio non ha restituito un programma. Riprova tra poco.')
