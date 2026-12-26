@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { useCustomAlert } from '@/shared/components/CustomAlert'
+import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 import {
   CreatorProfile,
   CreatorProfileInput,
@@ -45,7 +45,7 @@ export default function CreatorProfileScreen() {
   const [editing, setEditing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const { showError, showSuccess } = useCustomAlert()
+  const { alert, showError, showSuccess } = useCustomAlert()
 
   const loadProfile = async () => {
     setLoading(true)
@@ -113,7 +113,15 @@ export default function CreatorProfileScreen() {
   }
 
   if (loading) return <View style={styles.center}><ActivityIndicator size="large" color="#F97316" /></View>
-  if (!profile) return <View style={styles.center}><Text style={styles.body}>Impossibile caricare il profilo Creator.</Text></View>
+  if (!profile) return (
+    <View style={styles.center}>
+      <Text style={styles.body}>Impossibile caricare il profilo Creator.</Text>
+      <TouchableOpacity style={styles.primaryButton} onPress={() => void loadProfile()}>
+        <Text style={styles.primaryButtonText}>Riprova</Text>
+      </TouchableOpacity>
+      <CustomAlert {...alert} />
+    </View>
+  )
 
   return (
     <View style={styles.container}>
@@ -188,6 +196,7 @@ export default function CreatorProfileScreen() {
           </>
         )}
       </ScrollView>
+      <CustomAlert {...alert} />
     </View>
   )
 }
