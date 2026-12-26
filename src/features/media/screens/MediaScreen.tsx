@@ -1,14 +1,16 @@
 import React, { useContext, useEffect, useState } from 'react'
 import { View, Text, Image, StyleSheet, FlatList, TouchableOpacity, TextInput, ActivityIndicator, RefreshControl, Linking, Alert } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { UserRole } from '@/features/auth/types/auth.types'
 import { colors } from '@/shared/theme/colors'
 import { globalStyles } from '@/shared/theme/globalStyles'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
-import { deleteMedia, fetchMyMedia, fetchPublicMedia, MediaAsset, uploadMediaVideo } from '../api/media.api'
+import { deleteMedia, fetchMyMedia, fetchPublicMedia, fetchVideosByAthlete, grantMediaPublicationConsent, MediaAsset, uploadMediaVideo } from '../api/media.api'
 import { getPublicTeams, PublicTeam } from '@/features/teams/api/organizationTeams.api'
+import { getPlayerByUserId } from '@/features/profile/api/profile.api'
+import { getMyGuardianRelationships, GuardianRelationship } from '@/features/trainer/api/trainer.api'
 
 export default function MediaScreen() {
     const auth = useContext(AuthContext)
@@ -20,9 +22,50 @@ export default function MediaScreen() {
     const [description, setDescription] = useState('')
     const [activeTab, setActiveTab] = useState<'MINE' | 'COMMUNITY'>(isGuest ? 'COMMUNITY' : 'MINE')
     const [teamSearch, setTeamSearch] = useState('')
+    const [publicationAcknowledgements, setPublicationAcknowledgements] = useState<Record<string, boolean>>({})
     useEffect(() => { if (isGuest) setActiveTab('COMMUNITY') }, [isGuest])
     const mediaQuery = useQuery({ queryKey: ['my-media', userId], queryFn: () => fetchMyMedia(userId), enabled: !!userId && !isGuest })
     const publicQuery = useQuery({ queryKey: ['public-media'], queryFn: fetchPublicMedia, enabled: activeTab === 'COMMUNITY' })
+    const playerProfileQuery = useQuery({
+        queryKey: ['media-player-consent-profile', userId],
+        queryFn: () => getPlayerByUserId(userId),
+        enabled: !!userId && auth?.activeRole === UserRole.PLAYER,
+        retry: 1,
+    })
+    const guardianRelationshipsQuery = useQuery({
+        queryKey: ['media-guardian-relationships', userId],
+        queryFn: getMyGuardianRelationships,
+        enabled: !!userId,
+        retry: 1,
+    })
+    const verifiedGuardianRelationships = (guardianRelationshipsQuery.data || []).filter(
+        relationship => relationship.status === 'VERIFIED' && !!relationship.acceptedAt
+            && !!relationship.acceptedBy && !!relationship.verifiedAt
+            && !!relationship.verifiedBy && relationship.verificationReferencePresent === true
+    )
+    const guardianMediaQueries = useQueries({
+        queries: verifiedGuardianRelationships.map(relationship => ({
+            queryKey: ['guardian-private-media', relationship.athleteId, userId],
+            queryFn: () => fetchVideosByAthlete(relationship.athleteId, userId),
+            enabled: !!userId,
+            retry: 1,
+        })),
+    })
+    const guardianMediaItems = verifiedGuardianRelationships.flatMap((relationship, index) =>
+        (guardianMediaQueries[index]?.data || []).map(asset => ({ relationship, asset }))
+    )
+    const birthDate = playerProfileQuery.data?.birthDate
+    const age = birthDate ? (() => {
+        const born = new Date(birthDate)
+        if (Number.isNaN(born.getTime())) return null
+        const today = new Date()
+        let years = today.getFullYear() - born.getFullYear()
+        if (today.getMonth() < born.getMonth()
+            || (today.getMonth() === born.getMonth() && today.getDate() < born.getDate())) years--
+        return years
+    })() : null
+    const adultPlayerCanConsent = auth?.activeRole === UserRole.PLAYER && age !== null && age >= 18
+
     const publicTeamsQuery = useQuery({
         queryKey: ['public-teams', teamSearch.trim()],
         queryFn: () => getPublicTeams(teamSearch.trim()),
@@ -39,6 +82,21 @@ export default function MediaScreen() {
         onSuccess: () => { qc.invalidateQueries({ queryKey: ['my-media', userId] }); setTitle(''); setDescription(''); showSuccess('Video caricato', 'Il contenuto è stato aggiunto alla tua raccolta.') },
         onError: (e: any) => showError('Upload non riuscito', e?.response?.data?.message || e.message || 'Errore durante il caricamento'),
     })
+    const publicationConsentMutation = useMutation({
+        mutationFn: (input: { mediaId: string; guardianRelationshipId?: string }) =>
+            grantMediaPublicationConsent(input.mediaId, input.guardianRelationshipId),
+        onSuccess: async (_result, variables) => {
+            setPublicationAcknowledgements(current => ({ ...current, [variables.mediaId]: false }))
+            await Promise.all([
+                qc.invalidateQueries({ queryKey: ['my-media', userId] }),
+                qc.invalidateQueries({ queryKey: ['public-media'] }),
+                qc.invalidateQueries({ queryKey: ['guardian-private-media'] }),
+            ])
+            showSuccess('Consenso registrato', 'La decisione è stata registrata. Il video è pubblicabile solo finché il consenso e i requisiti di tutela restano validi.')
+        },
+        onError: (e: any) => showError('Consenso non registrato', e?.response?.data?.message || e.message || 'Verifica i requisiti di età e tutela.'),
+    })
+
     const deleteMutation = useMutation({
         mutationFn: (id: string) => deleteMedia(userId, id),
         onSuccess: () => qc.invalidateQueries({ queryKey: ['my-media', userId] }),
@@ -135,6 +193,59 @@ export default function MediaScreen() {
                             </TouchableOpacity>
                             <Text style={styles.limit}>Solo video · massimo 60 secondi e 10 MB per caricamento.</Text>
                         </View>}
+                    {activeTab === 'MINE' && !isGuest && activeQuery.data?.map(item => (
+                        <View key={item.id} style={styles.consentPanel}>
+                            <Text style={styles.consentTitle}>Condivisione · {item.title || 'Video'}</Text>
+                            {item.visibility === 'PUBLIC'
+                                ? <Text style={styles.consentBody}>Il video risulta pubblicato. Puoi revocare il consenso dalle impostazioni di condivisione quando il controllo di revoca sarà disponibile.</Text>
+                                : auth?.activeRole !== UserRole.PLAYER
+                                    ? <Text style={styles.consentBody}>La pubblicazione è riservata al titolare di un profilo atleta maggiorenne oppure al tutore verificato di un atleta minorenne.</Text>
+                                    : age === null
+                                        ? <Text style={styles.consentBody}>Completa prima la data di nascita nel profilo atleta. Senza una data valida non è possibile concedere il consenso.</Text>
+                                        : age < 18
+                                            ? <Text style={styles.consentBody}>Per un atleta minorenne il consenso deve essere concesso dal tutore verificato. Il tutore deve accedere al proprio account e usare la sezione dedicata qui sotto.</Text>
+                                            : <>
+                                                <Text style={styles.consentBody}>Informativa: autorizzi la pubblicazione di questo specifico video, visibile a chiunque. Il nome visualizzato può accompagnare il contenuto. Puoi revocare il consenso; i nuovi accessi saranno bloccati, mentre un link già emesso può restare valido fino a 60 secondi.</Text>
+                                                <TouchableOpacity onPress={() => setPublicationAcknowledgements(current => ({ ...current, [item.id]: !current[item.id] }))} accessibilityRole="checkbox" accessibilityState={{ checked: !!publicationAcknowledgements[item.id] }}>
+                                                    <Text style={styles.consentCheck}>{publicationAcknowledgements[item.id] ? '☑' : '☐'} Ho letto l’informativa e autorizzo la pubblicazione di questo video.</Text>
+                                                </TouchableOpacity>
+                                                <TouchableOpacity
+                                                    style={[styles.consentButton, (!publicationAcknowledgements[item.id] || publicationConsentMutation.isPending) && styles.consentButtonDisabled]}
+                                                    disabled={!publicationAcknowledgements[item.id] || publicationConsentMutation.isPending}
+                                                    onPress={() => publicationConsentMutation.mutate({ mediaId: item.id })}
+                                                    accessibilityRole="button"
+                                                >
+                                                    <Text style={styles.consentButtonText}>Concedi consenso per questo video</Text>
+                                                </TouchableOpacity>
+                                            </>}
+                        </View>
+                    ))}
+                    {guardianRelationshipsQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+                    {guardianMediaItems.length > 0 && (
+                        <View style={styles.guardianPanel}>
+                            <Text style={styles.consentTitle}>Consensi video degli atleti sotto tutela</Text>
+                            <Text style={styles.consentBody}>Questa sezione mostra solo i metadati dei video degli atleti per cui risulti tutore verificato. L'originale privato non viene aperto né condiviso automaticamente.</Text>
+                            {guardianMediaItems.map(({ relationship, asset }) => (
+                                <View key={asset.id} style={styles.guardianMediaItem}>
+                                    <Text style={styles.itemTitle}>{asset.title || 'Video allenamento'}</Text>
+                                    <Text style={styles.itemMeta}>{relationship.athleteDisplayName || 'Atleta'} · {asset.visibility || 'PRIVATE'}</Text>
+                                    <Text style={styles.consentBody}>Concedendo il consenso, autorizzi la pubblicazione pubblica di questo singolo video per conto dell’atleta minorenne. La decisione è registrata con il riferimento della relazione di tutela verificata.</Text>
+                                    <TouchableOpacity onPress={() => setPublicationAcknowledgements(current => ({ ...current, [asset.id]: !current[asset.id] }))} accessibilityRole="checkbox" accessibilityState={{ checked: !!publicationAcknowledgements[asset.id] }}>
+                                        <Text style={styles.consentCheck}>{publicationAcknowledgements[asset.id] ? '☑' : '☐'} Ho letto l’informativa e autorizzo la pubblicazione per questo atleta.</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity
+                                        style={[styles.consentButton, (!publicationAcknowledgements[asset.id] || publicationConsentMutation.isPending) && styles.consentButtonDisabled]}
+                                        disabled={!publicationAcknowledgements[asset.id] || publicationConsentMutation.isPending}
+                                        onPress={() => publicationConsentMutation.mutate({ mediaId: asset.id, guardianRelationshipId: relationship.id })}
+                                        accessibilityRole="button"
+                                    >
+                                        <Text style={styles.consentButtonText}>Concedi consenso come tutore</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            ))}
+                        </View>
+                    )}
+
                         <Text style={styles.sectionTitle}>{activeTab === 'MINE' && !isGuest ? 'I miei contenuti' : 'Video pubblici della community'}</Text>
                         {activeQuery.isLoading && <ActivityIndicator color={colors.primary} />}
                         {activeQuery.isError && <View accessibilityRole="alert"><Text style={styles.empty}>Impossibile caricare i contenuti.</Text><TouchableOpacity onPress={() => { void refreshActive() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare i contenuti"><Text style={styles.action}>Riprova</Text></TouchableOpacity></View>}
@@ -148,6 +259,16 @@ export default function MediaScreen() {
 
 const styles = StyleSheet.create({
     heading: { color: colors.textPrimary, fontSize: 25, fontWeight: '800', marginBottom: 4 },
+    consentPanel: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 14, padding: 14, marginBottom: 12 },
+    guardianPanel: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 14, padding: 14, marginBottom: 18 },
+    guardianMediaItem: { borderTopWidth: 1, borderTopColor: colors.cardBorder, paddingTop: 12, marginTop: 12 },
+    consentTitle: { color: colors.textPrimary, fontSize: 15, fontWeight: '800', marginBottom: 8 },
+    consentBody: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, marginBottom: 10 },
+    consentCheck: { color: colors.textPrimary, fontSize: 13, lineHeight: 20, marginVertical: 8 },
+    consentButton: { backgroundColor: colors.primary, borderRadius: 10, padding: 12, alignItems: 'center', marginTop: 8 },
+    consentButtonDisabled: { opacity: 0.45 },
+    consentButtonText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+
     publicTeamsPanel: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 14, padding: 14, marginBottom: 18 },
     teamSearchHint: { color: colors.textSecondary, fontSize: 11, lineHeight: 16, marginBottom: 10 },
     publicTeamCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.background, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 10, padding: 11, marginTop: 8, gap: 10 },
