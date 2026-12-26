@@ -7,6 +7,7 @@ import AiTrainingGeneratorScreen from '../screens/AiTrainingGeneratorScreen'
 import AiTrainingProgramScreen from '../screens/AiTrainingProgramScreen'
 import AiTrainingCalendarScreen from '../screens/AiTrainingCalendarScreen'
 import AiTrainingWorkoutScreen from '../screens/AiTrainingWorkoutScreen'
+import AiTrainingDiaryScreen from '../screens/AiTrainingDiaryScreen'
 import AssignedTrainingProgramsScreen from '@/features/training/screens/AssignedTrainingProgramsScreen'
 
 const Stack = createNativeStackNavigator()
@@ -38,6 +39,11 @@ export default function AiTrainingNavigator() {
                 name="AiTrainingWorkout"
                 component={AiTrainingWorkoutScreen}
                 options={{ title: 'Allenamento guidato' }}
+            />
+            <Stack.Screen
+                name="AiTrainingDiary"
+                component={AiTrainingDiaryScreen}
+                options={{ title: 'Diario allenamenti' }}
             />
             <Stack.Screen
                 name="AssignedTrainingPrograms"
