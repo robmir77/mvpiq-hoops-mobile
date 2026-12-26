@@ -23,17 +23,8 @@ import { PositionCard } from '@/shared/components/PositionCard'
 import { getAllPositions } from '@/features/positions/api/positions.api'
 import { PositionMetadata } from '@/features/positions/types/positions.types'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
-
-const SKILL_FOCUS_OPTIONS: { value: SkillFocus; label: string }[] = [
-    { value: SkillFocus.DRIBBLING, label: 'Palleggio' },
-    { value: SkillFocus.SHOOTING, label: 'Tiro' },
-    { value: SkillFocus.PASSING, label: 'Passaggio' },
-    { value: SkillFocus.FINISHING, label: 'Conclusioni' },
-    { value: SkillFocus.DEFENSE, label: 'Difesa' },
-    { value: SkillFocus.POSITIONING, label: 'Posizionamento' },
-    { value: SkillFocus.GAME_IQ, label: 'Letture di gioco' },
-    { value: SkillFocus.ATHLETICISM, label: 'Atletismo' },
-]
+import { getPublicExercises } from '@/features/exercises/api/exercises.api'
+import { getAvailableSkillFocuses, SKILL_FOCUS_OPTIONS } from '../utils/skillFocusCatalog'
 
 export default function AiTrainingGeneratorScreen() {
     const navigation = useNavigation<any>()
@@ -47,6 +38,8 @@ export default function AiTrainingGeneratorScreen() {
 
     const [goal, setGoal] = useState('')
     const [skillFocus, setSkillFocus] = useState<SkillFocus>(SkillFocus.DRIBBLING)
+    const [availableSkillFocuses, setAvailableSkillFocuses] = useState<SkillFocus[]>([])
+    const [loadingSkillFocuses, setLoadingSkillFocuses] = useState(true)
     const [skillLevel, setSkillLevel] = useState<SkillLevel>(SkillLevel.INTERMEDIATE)
     const [positionId, setPositionId] = useState<string | undefined>(undefined)
     const [sessionsPerWeek, setSessionsPerWeek] = useState(3)
@@ -74,6 +67,25 @@ export default function AiTrainingGeneratorScreen() {
         loadPositions()
     }, [user?.mainPosition])
 
+    useEffect(() => {
+        let active = true
+        const loadSupportedSkills = async () => {
+            try {
+                const exercises = await getPublicExercises()
+                const supported = getAvailableSkillFocuses(exercises)
+                if (!active) return
+                setAvailableSkillFocuses(supported)
+                setSkillFocus(current => supported.includes(current) ? current : (supported[0] ?? SkillFocus.DRIBBLING))
+            } catch {
+                if (active) showError('Catalogo non disponibile', 'Non è stato possibile verificare gli esercizi pubblici disponibili.')
+            } finally {
+                if (active) setLoadingSkillFocuses(false)
+            }
+        }
+        void loadSupportedSkills()
+        return () => { active = false }
+    }, [])
+
     const handleGenerate = () => {
         if (!isPlayerRole || !user?.id) {
             showError('Sessione non disponibile', 'Accedi come Player per generare il tuo programma.')
@@ -81,6 +93,10 @@ export default function AiTrainingGeneratorScreen() {
         }
         if (!goal.trim()) {
             showError('Errore', 'Inserisci un obiettivo valido')
+            return
+        }
+        if (!availableSkillFocuses.includes(skillFocus)) {
+            showError('Abilità non disponibile', 'Al momento il catalogo non contiene esercizi pubblici sufficienti per questa abilità.')
             return
         }
 
@@ -155,8 +171,13 @@ export default function AiTrainingGeneratorScreen() {
                 <View style={styles.form}>
                     <View style={styles.field}>
                         <Text style={styles.label}>Cosa vuoi migliorare?</Text>
+                        {loadingSkillFocuses ? (
+                            <Text style={styles.helperText}>Verifica delle abilità disponibili...</Text>
+                        ) : availableSkillFocuses.length === 0 ? (
+                            <Text style={styles.errorText}>Non ci sono ancora esercizi pubblici disponibili per generare un programma mirato.</Text>
+                        ) : (
                         <View style={styles.skillFocusGrid}>
-                            {SKILL_FOCUS_OPTIONS.map(option => {
+                            {SKILL_FOCUS_OPTIONS.filter(option => availableSkillFocuses.includes(option.value)).map(option => {
                                 const selected = skillFocus === option.value
                                 return (
                                     <TouchableOpacity
@@ -172,7 +193,8 @@ export default function AiTrainingGeneratorScreen() {
                                 )
                             })}
                         </View>
-                        <Text style={styles.helperText}>L'IA concentrerà il programma su questa abilità, usando gli esercizi disponibili nel catalogo.</Text>
+                        )}
+                        <Text style={styles.helperText}>Sono mostrate solo le abilità coperte dagli esercizi pubblici del catalogo.</Text>
                     </View>
                     <View style={styles.field}>
                         <Text style={styles.label}>Obiettivo specifico *</Text>
@@ -291,7 +313,7 @@ export default function AiTrainingGeneratorScreen() {
                     <TouchableOpacity
                         style={[styles.generateButton, isGenerating && styles.disabledButton]}
                         onPress={handleGenerate}
-                        disabled={isGenerating || !goal.trim()}
+                        disabled={isGenerating || !goal.trim() || loadingSkillFocuses || !availableSkillFocuses.includes(skillFocus)}
                     >
                         <Text style={styles.generateButtonText}>
                             {isGenerating ? 'Generazione in corso...' : 'Genera Programma'}

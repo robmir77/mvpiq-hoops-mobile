@@ -27,7 +27,8 @@ export enum SkillFocus {
     DEFENSE = 'DEFENSE',
     POSITIONING = 'POSITIONING',
     GAME_IQ = 'GAME_IQ',
-    ATHLETICISM = 'ATHLETICISM'
+    ATHLETICISM = 'ATHLETICISM',
+    FOOTWORK = 'FOOTWORK'
 }
 
 export interface TrainingGenerationRequest {
