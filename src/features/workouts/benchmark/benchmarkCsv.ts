@@ -248,12 +248,12 @@ export const independentAnnotationsFromCsv = (
 }
 
 
-/** Converts adjudication worksheet rows while preserving explicit source-to-final attempt mapping. */
-export const adjudicatedAnnotationFromCsv = (
+/** Converts all adjudication rows in a worksheet, validating the complete multi-clip bundle. */
+export const adjudicatedAnnotationsFromCsv = (
   csv: string,
   manifestInput: unknown,
   independentAnnotations: HumanAnnotationFileV1[],
-): HumanAnnotationFileV1 => {
+): HumanAnnotationFileV1[] => {
   const manifest = validateBenchmarkManifest(manifestInput)
   const rows = records(csv)
   requireColumns(rows, [
@@ -261,96 +261,118 @@ export const adjudicatedAnnotationFromCsv = (
     'sourceAnnotationAId', 'sourceAnnotationBId', 'sourceAttemptAId', 'sourceAttemptBId',
     'finalAttemptId', 'finalTimestampMs', 'finalOutcome', 'finalEventVisible', 'decision', 'reason',
   ])
-  const first = rows[0]
-  const benchmarkId = required(first, 'benchmarkId')
-  const clipId = required(first, 'clipId')
-  const annotationId = required(first, 'annotationId')
-  const adjudicatorId = required(first, 'adjudicatorId')
-  const createdAt = required(first, 'createdAt')
-  const revision = number(first, 'revision', 1)
-  const sourceAnnotationAId = required(first, 'sourceAnnotationAId')
-  const sourceAnnotationBId = required(first, 'sourceAnnotationBId')
-  const clip = manifest.clips.find((item) => item.clipId === clipId)
-  if (benchmarkId !== manifest.benchmarkId) throw new Error('adjudication CSV benchmarkId does not match manifest')
-  if (!clip || clip.inclusion !== 'IN_SCOPE') throw new Error('adjudication CSV clipId must reference an in-scope manifest clip')
-  if (sourceAnnotationAId === sourceAnnotationBId) throw new Error('adjudication source annotations must be distinct')
-
-  const sameMetadata = (row: CsvRow): boolean =>
-    required(row, 'benchmarkId') === benchmarkId
-    && required(row, 'clipId') === clipId
-    && required(row, 'annotationId') === annotationId
-    && required(row, 'adjudicatorId') === adjudicatorId
-    && required(row, 'createdAt') === createdAt
-    && number(row, 'revision', 1) === revision
-    && required(row, 'sourceAnnotationAId') === sourceAnnotationAId
-    && required(row, 'sourceAnnotationBId') === sourceAnnotationBId
-
-  const orderedSources = [...independentAnnotations]
-    .filter((annotation) => annotation.clipId === clipId)
-    .sort((a, b) => a.annotationId.localeCompare(b.annotationId))
-  if (orderedSources.length !== 2
-    || orderedSources[0].annotationId !== sourceAnnotationAId
-    || orderedSources[1].annotationId !== sourceAnnotationBId) {
-    throw new Error('adjudication CSV source annotation IDs must match deterministic source A/B ordering')
+  if (independentAnnotations.some((annotation) => annotation.phase !== 'INDEPENDENT')) {
+    throw new Error('adjudication CSV requires independent source annotations only')
   }
 
-  const finalAttempts = new Map<string, {
-    attemptId: string
-    timestampMs: number
-    outcome: AnnotationOutcome
-    eventVisible: boolean
-  }>()
-  const resolutions = rows.map((row, index) => {
-    if (!sameMetadata(row)) throw new Error(`adjudication CSV row ${index + 2} contains inconsistent metadata`)
-    const sourceAttemptAId = row.sourceAttemptAId.trim() || null
-    const sourceAttemptBId = row.sourceAttemptBId.trim() || null
-    const finalAttemptId = row.finalAttemptId.trim() || null
-    const decision = oneOf(required(row, 'decision'), ['AGREED', 'ADJUDICATED', 'REJECTED'] as const, 'decision')
-    const reason = row.reason.trim() || undefined
-
-    const finalTimestamp = row.finalTimestampMs.trim()
-    const finalOutcome = row.finalOutcome.trim()
-    const finalVisible = row.finalEventVisible.trim()
-    if (finalAttemptId) {
-      if (!finalTimestamp || !finalOutcome || !finalVisible) {
-        throw new Error(`adjudication CSV row ${index + 2} must provide all final attempt fields`)
-      }
-      if (finalAttempts.has(finalAttemptId)) throw new Error(`Duplicate finalAttemptId: ${finalAttemptId}`)
-      finalAttempts.set(finalAttemptId, {
-        attemptId: finalAttemptId,
-        timestampMs: number(row, 'finalTimestampMs'),
-        outcome: oneOf(finalOutcome, ['MADE', 'MISS', 'AIRBALL', 'UNCERTAIN'] as const, 'finalOutcome'),
-        eventVisible: oneOf(finalVisible.toLowerCase(), ['true', 'false'] as const, 'finalEventVisible') === 'true',
-      })
-    } else if (finalTimestamp || finalOutcome || finalVisible) {
-      throw new Error(`adjudication CSV row ${index + 2} has final attempt fields without finalAttemptId`)
+  const groups = new Map<string, CsvRow[]>()
+  rows.forEach((row) => {
+    if (required(row, 'benchmarkId') !== manifest.benchmarkId) {
+      throw new Error('adjudication CSV benchmarkId does not match manifest')
     }
-
-    return {
-      finalAttemptId,
-      sourceAttemptIds: [sourceAttemptAId, sourceAttemptBId] as [string | null, string | null],
-      decision,
-      ...(reason ? { reason } : {}),
-    }
+    const annotationId = required(row, 'annotationId')
+    const group = groups.get(annotationId) ?? []
+    group.push(row)
+    groups.set(annotationId, group)
   })
-  const resolutionCode = resolutions.some((item) => item.decision !== 'AGREED') ? 'ADJUDICATED' : 'AGREED'
-  const annotation = validateHumanAnnotation({
-    schemaVersion: '1.1',
-    benchmarkId,
-    clipId,
-    annotationId,
-    annotatorId: adjudicatorId,
-    phase: 'ADJUDICATED',
-    revision,
-    createdAt,
-    attempts: [...finalAttempts.values()],
-    adjudication: {
-      sourceAnnotationIds: [sourceAnnotationAId, sourceAnnotationBId],
-      resolutionCode,
-      resolutions,
-    },
-  }, clip.capture.durationMs)
 
-  validateBenchmarkAnnotationBundle(manifest, [...independentAnnotations, annotation])
-  return annotation
+  const annotations = [...groups.values()].map((group) => {
+    const first = group[0]
+    const benchmarkId = required(first, 'benchmarkId')
+    const clipId = required(first, 'clipId')
+    const annotationId = required(first, 'annotationId')
+    const adjudicatorId = required(first, 'adjudicatorId')
+    const createdAt = required(first, 'createdAt')
+    const revision = number(first, 'revision', 1)
+    const sourceAnnotationAId = required(first, 'sourceAnnotationAId')
+    const sourceAnnotationBId = required(first, 'sourceAnnotationBId')
+    const clip = manifest.clips.find((item) => item.clipId === clipId)
+    if (!clip || clip.inclusion !== 'IN_SCOPE') {
+      throw new Error('adjudication CSV clipId must reference an in-scope manifest clip')
+    }
+    if (sourceAnnotationAId === sourceAnnotationBId) {
+      throw new Error('adjudication source annotations must be distinct')
+    }
+
+    const sameMetadata = (row: CsvRow): boolean =>
+      required(row, 'benchmarkId') === benchmarkId
+      && required(row, 'clipId') === clipId
+      && required(row, 'annotationId') === annotationId
+      && required(row, 'adjudicatorId') === adjudicatorId
+      && required(row, 'createdAt') === createdAt
+      && number(row, 'revision', 1) === revision
+      && required(row, 'sourceAnnotationAId') === sourceAnnotationAId
+      && required(row, 'sourceAnnotationBId') === sourceAnnotationBId
+    if (group.some((row) => !sameMetadata(row))) {
+      throw new Error(`adjudication ${annotationId} contains inconsistent metadata`)
+    }
+
+    const orderedSources = independentAnnotations
+      .filter((annotation) => annotation.clipId === clipId)
+      .sort((a, b) => a.annotationId.localeCompare(b.annotationId))
+    if (orderedSources.length !== 2
+      || orderedSources[0].annotationId !== sourceAnnotationAId
+      || orderedSources[1].annotationId !== sourceAnnotationBId) {
+      throw new Error('adjudication CSV source annotation IDs must match deterministic source A/B ordering')
+    }
+
+    const finalAttempts = new Map<string, {
+      attemptId: string
+      timestampMs: number
+      outcome: AnnotationOutcome
+      eventVisible: boolean
+    }>()
+    const resolutions = group.map((row, index) => {
+      const sourceAttemptAId = row.sourceAttemptAId.trim() || null
+      const sourceAttemptBId = row.sourceAttemptBId.trim() || null
+      const finalAttemptId = row.finalAttemptId.trim() || null
+      const decision = oneOf(required(row, 'decision'), ['AGREED', 'ADJUDICATED', 'REJECTED'] as const, 'decision')
+      const reason = row.reason.trim() || undefined
+
+      const finalTimestamp = row.finalTimestampMs.trim()
+      const finalOutcome = row.finalOutcome.trim()
+      const finalVisible = row.finalEventVisible.trim()
+      if (finalAttemptId) {
+        if (!finalTimestamp || !finalOutcome || !finalVisible) {
+          throw new Error(`adjudication CSV row ${index + 2} must provide all final attempt fields`)
+        }
+        if (finalAttempts.has(finalAttemptId)) throw new Error(`Duplicate finalAttemptId: ${finalAttemptId}`)
+        finalAttempts.set(finalAttemptId, {
+          attemptId: finalAttemptId,
+          timestampMs: number(row, 'finalTimestampMs'),
+          outcome: oneOf(finalOutcome, ['MADE', 'MISS', 'AIRBALL', 'UNCERTAIN'] as const, 'finalOutcome'),
+          eventVisible: oneOf(finalVisible.toLowerCase(), ['true', 'false'] as const, 'finalEventVisible') === 'true',
+        })
+      } else if (finalTimestamp || finalOutcome || finalVisible) {
+        throw new Error(`adjudication CSV row ${index + 2} has final attempt fields without finalAttemptId`)
+      }
+
+      return {
+        finalAttemptId,
+        sourceAttemptIds: [sourceAttemptAId, sourceAttemptBId] as [string | null, string | null],
+        decision,
+        ...(reason ? { reason } : {}),
+      }
+    })
+    const resolutionCode = resolutions.some((item) => item.decision !== 'AGREED') ? 'ADJUDICATED' : 'AGREED'
+    return validateHumanAnnotation({
+      schemaVersion: '1.1',
+      benchmarkId,
+      clipId,
+      annotationId,
+      annotatorId: adjudicatorId,
+      phase: 'ADJUDICATED',
+      revision,
+      createdAt,
+      attempts: [...finalAttempts.values()],
+      adjudication: {
+        sourceAnnotationIds: [sourceAnnotationAId, sourceAnnotationBId],
+        resolutionCode,
+        resolutions,
+      },
+    }, clip.capture.durationMs)
+  })
+
+  validateBenchmarkAnnotationBundle(manifest, [...independentAnnotations, ...annotations])
+  return annotations
 }
