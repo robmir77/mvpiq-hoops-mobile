@@ -132,7 +132,7 @@ export default function TrainerProfileScreen() {
           </View>
         </View>
 
-        {isEditing ? (
+        {isEditing || !profile ? (
           <>
             {!profile ? <Text style={styles.hint}>I campi sono facoltativi: puoi completare e aggiornare il profilo in qualsiasi momento.</Text> : null}
             <Text style={styles.sectionTitle}>Presentazione</Text>
