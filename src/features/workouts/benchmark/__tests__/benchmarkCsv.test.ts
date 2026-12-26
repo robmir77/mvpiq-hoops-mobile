@@ -85,13 +85,13 @@ describe('benchmark CSV interchange', () => {
       'benchmarkId,clipId,annotationId,annotatorId,annotationPhase,attemptId,timestampMs,outcome,eventVisible,notesCode',
       'pilot-1,clip-001,ann-a,annotator-a,INDEPENDENT,attempt-a,4200,MADE,true,',
       'pilot-1,clip-001,ann-b,annotator-b,INDEPENDENT,attempt-b,4250,MADE,true,',
-    ].join('\\n')
+    ].join('\n')
     const sources = independentAnnotationsFromCsv(sourceCsv, manifest(), '2026-12-26T07:05:00Z')
     const [sourceA, sourceB] = [...sources].sort((a, b) => a.annotationId.localeCompare(b.annotationId))
     const adjudicationCsv = [
       'benchmarkId,clipId,annotationId,adjudicatorId,revision,createdAt,sourceAnnotationAId,sourceAnnotationBId,sourceAttemptAId,sourceAttemptBId,finalAttemptId,finalTimestampMs,finalOutcome,finalEventVisible,decision,reason',
       `pilot-1,clip-001,ann-final,adjudicator-c,1,2026-12-26T07:10:00Z,${sourceA.annotationId},${sourceB.annotationId},attempt-a,attempt-b,final-001,4225,MADE,true,AGREED,`,
-    ].join('\\n')
+    ].join('\n')
     const final = adjudicatedAnnotationFromCsv(adjudicationCsv, manifest(), sources)
     expect(final.phase).toBe('ADJUDICATED')
     expect(final.attempts).toEqual([{ attemptId: 'final-001', timestampMs: 4225, outcome: 'MADE', eventVisible: true }])
@@ -103,16 +103,16 @@ describe('benchmark CSV interchange', () => {
       'benchmarkId,clipId,annotationId,annotatorId,annotationPhase,attemptId,timestampMs,outcome,eventVisible,notesCode',
       'pilot-1,clip-001,ann-a,annotator-a,INDEPENDENT,attempt-a,4200,MADE,true,',
       'pilot-1,clip-001,ann-b,annotator-b,INDEPENDENT,attempt-b,4250,MADE,true,',
-    ].join('\\n')
+    ].join('\n')
     const sources = independentAnnotationsFromCsv(sourceCsv, manifest(), '2026-12-26T07:05:00Z')
     const [sourceA, sourceB] = [...sources].sort((a, b) => a.annotationId.localeCompare(b.annotationId))
     const header = 'benchmarkId,clipId,annotationId,adjudicatorId,revision,createdAt,sourceAnnotationAId,sourceAnnotationBId,sourceAttemptAId,sourceAttemptBId,finalAttemptId,finalTimestampMs,finalOutcome,finalEventVisible,decision,reason'
     const row = `pilot-1,clip-001,ann-final,adjudicator-c,1,2026-12-26T07:10:00Z,${sourceA.annotationId},${sourceB.annotationId},attempt-a,attempt-b,final-001,4225,MADE,true,AGREED,`
-    expect(() => adjudicatedAnnotationFromCsv(`${header}\\n${row.replace('ann-b,attempt-a', 'ann-x,attempt-a')}`, manifest(), sources))
+    expect(() => adjudicatedAnnotationFromCsv(`${header}\n${row.replace('ann-b,attempt-a', 'ann-x,attempt-a')}`, manifest(), sources))
       .toThrow('source annotation IDs must match')
-    expect(() => adjudicatedAnnotationFromCsv(`${header}\\n${row}\\n${row}`, manifest(), sources))
+    expect(() => adjudicatedAnnotationFromCsv(`${header}\n${row}\n${row}`, manifest(), sources))
       .toThrow('Duplicate finalAttemptId')
-    expect(() => adjudicatedAnnotationFromCsv(`${header}\\n${row}\\n${row.replace('adjudicator-c', 'adjudicator-d')}`, manifest(), sources))
+    expect(() => adjudicatedAnnotationFromCsv(`${header}\n${row}\n${row.replace('adjudicator-c', 'adjudicator-d')}`, manifest(), sources))
       .toThrow('inconsistent metadata')
   })
 
