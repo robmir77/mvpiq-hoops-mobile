@@ -109,6 +109,7 @@ export default function AiTrainingWorkoutScreen() {
       {session.status === 'IN_PROGRESS' && <View style={styles.progressTrack}><View style={[styles.progressFill,{width:`${progress}%`}]} /></View>}
       {session.status === 'IN_PROGRESS' && <Text style={styles.progressLabel}>{completedExercises.length} di {exercises.length} esercizi completati · {progress}%</Text>}
     </View>
+    {session.status === 'PLANNED' && <TouchableOpacity disabled={busy} onPress={() => void start()} style={styles.primary}><Text style={styles.primaryText}>{busy ? 'Avvio…' : 'Inizia allenamento'}</Text></TouchableOpacity>}
     <Text style={styles.sectionTitle}>La tua sessione</Text>
     {exercises.length === 0 ? <Text style={styles.muted}>Questa sessione non contiene esercizi dettagliati.</Text> :
       exercises.map((exercise,index) => {
