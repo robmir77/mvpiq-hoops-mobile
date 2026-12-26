@@ -61,7 +61,7 @@ export const normalizeTrainingProgram = (raw: any): TrainingProgram => {
     return {
         id: String(raw?.id ?? ''),
         athleteId: String(raw?.athleteId ?? raw?.athlete_id ?? raw?.owner?.id ?? raw?.owner_id ?? ''),
-        title: raw?.title ?? programJson?.title ?? 'Programma di allenamento',
+        title: programJson?.title ?? raw?.title ?? 'Programma di allenamento',
         goal,
         weeks,
         sessionsPerWeek: Number(raw?.sessionsPerWeek ?? parameters?.sessionsPerWeek) || Math.max(0, ...weeks.map(week => week.days.length)),
