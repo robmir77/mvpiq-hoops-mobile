@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import {
   ActivityIndicator,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,6 +10,7 @@ import {
   View,
 } from 'react-native'
 import { useTrainer } from '../hooks/useTrainer'
+import { AuthContext } from '@/features/auth/context/AuthContext'
 import { TrainerProfile, TrainerSpecialization } from '../types/trainer.types'
 import { SPECIALIZATION_LABELS } from '../api/trainer.api'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
@@ -16,14 +18,28 @@ import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 const SPECIALIZATIONS = Object.keys(SPECIALIZATION_LABELS) as TrainerSpecialization[]
 
 export default function TrainerProfileScreen() {
-  const { profile, loading, updateProfile, refresh } = useTrainer()
+  const auth = useContext(AuthContext)
+  const { profile, loading, loadError, profileMissing, createProfile, updateProfile, refresh } = useTrainer()
+  const [refreshing, setRefreshing] = useState(false)
   const [formData, setFormData] = useState<Partial<TrainerProfile>>({})
   const [isEditing, setIsEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const { alert, showError, showSuccess } = useCustomAlert()
 
   useEffect(() => {
-    if (!profile) return
+    if (!profile) {
+      setFormData({
+        headline: '',
+        bio: '',
+        experienceYears: null,
+        specializations: [],
+        certificationSummary: '',
+        methodology: '',
+        visibility: 'PRIVATE',
+      })
+      setIsEditing(profileMissing && !loadError)
+      return
+    }
     setFormData({
       headline: profile.headline || '',
       bio: profile.bio || '',
@@ -34,7 +50,7 @@ export default function TrainerProfileScreen() {
       visibility: profile.visibility || 'PRIVATE',
     })
     setIsEditing(!profile.headline && !profile.bio && !profile.specializations?.length)
-  }, [profile])
+  }, [profile, profileMissing, loadError])
 
   const toggleSpecialization = (value: TrainerSpecialization) => {
     setFormData(current => {
@@ -52,15 +68,20 @@ export default function TrainerProfileScreen() {
     if (saving) return
     setSaving(true)
     try {
-      await updateProfile({
+      const payload = {
         ...formData,
         experienceYears: formData.experienceYears ?? null,
         specializations: formData.specializations || [],
         visibility: formData.visibility || 'PRIVATE',
-      })
+      }
+      if (profile) {
+        await updateProfile(payload)
+      } else {
+        await createProfile(payload)
+      }
       setIsEditing(false)
-      showSuccess('Profilo salvato', 'Le informazioni del tuo profilo Trainer sono state aggiornate.')
-      refresh()
+      showSuccess('Profilo salvato', profile ? 'Le informazioni del tuo profilo Trainer sono state aggiornate.' : 'Il tuo profilo professionale è stato creato.')
+      await refresh()
     } catch (error) {
       showError('Salvataggio non riuscito', 'Non è stato possibile salvare il profilo. Riprova.')
     } finally {
@@ -72,19 +93,40 @@ export default function TrainerProfileScreen() {
     return <View style={styles.center}><ActivityIndicator size="large" color="#F97316" /></View>
   }
 
-  if (!profile) {
-    return <View style={styles.center}><Text style={styles.body}>Impossibile caricare il profilo Trainer.</Text></View>
+  const onRefresh = async () => {
+    setRefreshing(true)
+    try {
+      await refresh()
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
+  if (loadError && !profile) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.body}>Non è stato possibile caricare il profilo Trainer. Controlla la connessione e riprova.</Text>
+        <TouchableOpacity style={styles.primaryButton} onPress={() => { void refresh() }}>
+          <Text style={styles.primaryButtonText}>Riprova</Text>
+        </TouchableOpacity>
+      </View>
+    )
   }
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#F97316" />}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.header}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{(profile.displayName || 'T').trim().charAt(0).toUpperCase()}</Text>
+            <Text style={styles.avatarText}>{(profile?.displayName || auth?.user?.displayName || auth?.user?.username || 'T').trim().charAt(0).toUpperCase()}</Text>
           </View>
-          <Text style={styles.title}>Profilo Allenatore</Text>
-          <Text style={styles.subtitle}>{profile.displayName || 'Il tuo profilo professionale'}</Text>
+          <Text style={styles.title}>{profile ? 'Profilo Allenatore' : 'Completa il profilo Trainer'}</Text>
+          {!profile ? <Text style={styles.hint}>Inserisci le informazioni professionali per presentarti ad atleti e società.</Text> : null}
+          <Text style={styles.subtitle}>{profile?.displayName || auth?.user?.displayName || auth?.user?.username || 'Il tuo profilo professionale'}</Text>
           <View style={[styles.visibility, formData.visibility === 'PUBLIC' ? styles.publicVisibility : styles.privateVisibility]}>
             <Text style={styles.visibilityText}>{formData.visibility === 'PUBLIC' ? 'Visibile pubblicamente' : 'Visibile solo a te'}</Text>
           </View>
@@ -92,6 +134,7 @@ export default function TrainerProfileScreen() {
 
         {isEditing ? (
           <>
+            {!profile ? <Text style={styles.hint}>I campi sono facoltativi: puoi completare e aggiornare il profilo in qualsiasi momento.</Text> : null}
             <Text style={styles.sectionTitle}>Presentazione</Text>
             <Text style={styles.label}>Titolo professionale</Text>
             <TextInput
@@ -182,8 +225,13 @@ export default function TrainerProfileScreen() {
             <Text style={styles.hint}>Se pubblico, la scheda professionale potrà essere trovata e consultata. I dati dell'account e le relazioni private restano separati.</Text>
 
             <TouchableOpacity style={styles.primaryButton} onPress={save} disabled={saving}>
-              {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>Salva profilo</Text>}
+              {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{profile ? 'Salva modifiche' : 'Crea profilo'}</Text>}
             </TouchableOpacity>
+            {profile ? (
+              <TouchableOpacity style={styles.cancelButton} onPress={() => setIsEditing(false)} disabled={saving}>
+                <Text style={styles.cancelButtonText}>Annulla modifiche</Text>
+              </TouchableOpacity>
+            ) : null}
           </>
         ) : (
           <>
@@ -251,6 +299,8 @@ const styles = StyleSheet.create({
   hint: { color: '#9CA3AF', fontSize: 12, lineHeight: 18, marginTop: 10 },
   primaryButton: { backgroundColor: '#F97316', borderRadius: 10, padding: 15, alignItems: 'center', marginTop: 16 },
   primaryButtonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  cancelButton: { borderWidth: 1, borderColor: '#4B5563', borderRadius: 10, padding: 13, alignItems: 'center', marginTop: 10 },
+  cancelButtonText: { color: '#D1D5DB', fontWeight: '600', fontSize: 14 },
   headline: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', marginBottom: 8 },
   body: { color: '#D1D5DB', fontSize: 14, lineHeight: 21 },
   meta: { color: '#9CA3AF', fontSize: 13, marginTop: 12 },
