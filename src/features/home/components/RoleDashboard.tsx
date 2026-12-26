@@ -103,6 +103,7 @@ const ROLE_ACTIONS: Record<UserRole, DashboardAction[]> = {
     ],
     [UserRole.TRAINER]: [
         { sectionIds: ['trainer_clients'], title: 'Atleti', description: 'Atleti e gruppi autorizzati' },
+        { sectionIds: ['scout_search'], title: 'Scopri atleti', description: 'Ricerca profili pubblici' },
         { sectionIds: ['trainer_programs'], title: 'Programmi', description: 'Programmi di allenamento' },
         { sectionIds: ['trainer_exercises'], title: 'Esercizi', description: 'Catalogo e schede' },
         { sectionIds: ['trainer_ai'], title: 'AI Training', description: 'Supporto alla preparazione' },
