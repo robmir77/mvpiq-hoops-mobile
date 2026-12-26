@@ -140,6 +140,18 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
             showError('Apertura non riuscita', 'Non è stato possibile recuperare o aprire il referto.')
         }
     }
+    const requestSubmit = () => {
+        try {
+            const values = payload()
+            if (values.homeScore == null || values.awayScore == null) {
+                showError('Risultato incompleto', 'Inserisci entrambi i punteggi finali prima di inviare il referto.')
+                return
+            }
+            showWarning('Inviare il referto?', 'Dopo l’invio non sarà più modificabile.', () => submit.mutate())
+        } catch (error) {
+            showError('Dati non validi', error instanceof Error ? error.message : 'Controlla i punteggi e le statistiche inserite.')
+        }
+    }
     const busy = save.isPending || submit.isPending || confirm.isPending || attachment.isPending
     const editable = canManage && (!report || report.status==='NOT_CREATED' || report.status==='DRAFT')
     return <View style={styles.card}>
@@ -194,7 +206,7 @@ export default function TeamMatchReportPanel({ teamId, matches, canManage, canCo
                         {!!report.officialReportUrl ? <TouchableOpacity style={styles.secondary} onPress={openOfficialReport} accessibilityRole="button" accessibilityLabel="Apri referto allegato"><Text style={styles.buttonText}>Apri referto allegato</Text></TouchableOpacity> : null}
                         <TextInput style={styles.input} value={officialUrl} onChangeText={setOfficialUrl} autoCapitalize="none" placeholder="Link esterno (facoltativo)" placeholderTextColor={colors.textMuted} accessibilityLabel="Link esterno al referto ufficiale"/>
                         <TouchableOpacity style={styles.secondary} disabled={busy} onPress={()=>save.mutate()} accessibilityRole="button" accessibilityLabel="Salva bozza referto"><Text style={styles.buttonText}>Salva bozza</Text></TouchableOpacity>
-                        {report.status==='DRAFT' ? <TouchableOpacity style={styles.primary} disabled={busy} onPress={()=>showWarning('Inviare il referto?','Dopo l’invio non sarà più modificabile.',()=>submit.mutate())} accessibilityRole="button" accessibilityLabel="Invia referto per conferma"><Text style={styles.buttonText}>Invia per conferma</Text></TouchableOpacity> : null}
+                        {report.status==='DRAFT' ? <TouchableOpacity style={styles.primary} disabled={busy} onPress={requestSubmit} accessibilityRole="button" accessibilityLabel="Invia referto per conferma"><Text style={styles.buttonText}>Invia per conferma</Text></TouchableOpacity> : null}
                     </> : <>
                         <Text style={styles.finalScore}>{report.homeScore ?? '—'} : {report.awayScore ?? '—'}</Text>
                         {report.periodScores?.map(p=><Text key={p.period} style={styles.hint}>{p.period<=4?'Q'+p.period:'OT'+(p.period-4)}: {p.homeScore} – {p.awayScore}</Text>)}
