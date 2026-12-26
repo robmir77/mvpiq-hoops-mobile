@@ -100,7 +100,7 @@ export default function AiTrainingCalendarScreen() {
       <Text style={styles.editorTitle}>Riprogramma: {editing.title}</Text>
       <Text style={styles.editorLabel}>Scegli giorno e orario</Text>
       <TouchableOpacity style={styles.dateButton} onPress={() => setPicker('date')}><Text style={styles.dateText}>{editDate.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</Text></TouchableOpacity>
-      <TouchableOpacity style={styles.dateButton} onPress={() => setPicker('time')}><Text style={styles.dateText}>{editDate.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</Text></TouchableOpacity>
+      <Text style={styles.editorLabel}>Seleziona separatamente ora e minuti</Text>
       {picker === 'date' && <DateTimePicker value={editDate} mode="date" minimumDate={new Date()} onChange={changeDate} />}
       <View style={styles.timeRow}>
         <View style={styles.timeCell}>
