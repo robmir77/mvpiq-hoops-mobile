@@ -1,12 +1,12 @@
-import { useState, useEffect, useContext } from 'react'
+import { useState, useEffect, useContext, useCallback } from 'react'
 import { AuthContext } from '@/features/auth/context/AuthContext'
-import { 
-  getTrainerProfile, 
+import {
+  getTrainerProfile,
   createTrainerProfile,
   updateTrainerProfile,
   getTrainerPrograms,
   TrainerProfile,
-  TrainingProgram 
+  TrainingProgram,
 } from '../api/trainer.api'
 
 export const useTrainer = (trainerId?: string) => {
@@ -14,22 +14,26 @@ export const useTrainer = (trainerId?: string) => {
   const [profile, setProfile] = useState<TrainerProfile | null>(null)
   const [programs, setPrograms] = useState<TrainingProgram[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [profileMissing, setProfileMissing] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
 
   const userId = trainerId || auth?.user?.id
 
-  useEffect(() => {
-    if (userId) {
-      loadTrainerData()
+  const loadTrainerData = useCallback(async () => {
+    if (!userId) {
+      setLoading(false)
+      setLoadError(true)
+      return
     }
-  }, [userId])
 
-  const loadTrainerData = async () => {
-    if (!userId) return
+    setLoading(true)
+    setLoadError(false)
+    setProfileMissing(false)
     try {
-      setLoading(true)
       const profileData = await getTrainerProfile(userId)
       setProfile(profileData)
+      setProfileMissing(false)
       try {
         setPrograms(await getTrainerPrograms(userId))
       } catch (programError) {
@@ -37,56 +41,53 @@ export const useTrainer = (trainerId?: string) => {
         setPrograms([])
       }
     } catch (error) {
-      console.error('Error loading trainer data:', error)
-      // If profile doesn't exist, it might be a new trainer
-      if (error && typeof error === 'object' && 'response' in error && 
-          (error as any).response?.status === 404) {
+      const status = error && typeof error === 'object' && 'response' in error
+        ? (error as any).response?.status
+        : undefined
+      if (status === 404) {
         setProfile(null)
+        setProfileMissing(true)
+        setPrograms([])
+      } else {
+        // Keep any previously loaded profile visible during a transient failure.
+        setLoadError(true)
+        console.error('Error loading trainer data:', error)
       }
     } finally {
       setLoading(false)
     }
-  }
+  }, [userId])
+
+  useEffect(() => {
+    void loadTrainerData()
+  }, [loadTrainerData])
 
   const createProfile = async (profileData: Partial<TrainerProfile>) => {
     if (!userId) throw new Error('User ID is required')
-    try {
-      const newProfile = await createTrainerProfile({
-        ...profileData,
-        userId
-      })
-      setProfile(newProfile)
-      return newProfile
-    } catch (error) {
-      console.error('Error creating trainer profile:', error)
-      throw error
-    }
+    const newProfile = await createTrainerProfile({ ...profileData, userId })
+    setProfile(newProfile)
+    setProfileMissing(false)
+    setLoadError(false)
+    return newProfile
   }
 
   const updateProfile = async (updates: Partial<TrainerProfile>) => {
     if (!userId) throw new Error('User ID is required')
-    try {
-      const updatedProfile = await updateTrainerProfile(userId, updates)
-      setProfile(updatedProfile)
-      return updatedProfile
-    } catch (error) {
-      console.error('Error updating trainer profile:', error)
-      throw error
-    }
-  }
-
-  const refresh = () => {
-    loadTrainerData()
+    const updatedProfile = await updateTrainerProfile(userId, updates)
+    setProfile(updatedProfile)
+    return updatedProfile
   }
 
   return {
     profile,
     programs,
     loading,
+    loadError,
+    profileMissing,
     isEditing,
     setIsEditing,
     createProfile,
     updateProfile,
-    refresh
+    refresh: loadTrainerData,
   }
 }
