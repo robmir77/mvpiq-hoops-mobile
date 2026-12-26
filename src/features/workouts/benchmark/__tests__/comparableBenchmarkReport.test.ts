@@ -100,6 +100,9 @@ describe('buildComparableBenchmarkReport', () => {
     expect(report.runs[0].overall.eventDetection.f1).toBe(1)
     expect(report.runs[0].overall.count.meanAbsoluteError).toBe(0)
     expect(report.runs[0].overall.outcome.accuracy).toBe(1)
+    expect(report.runs[0].confidenceIntervals.method).toBe('PERCENTILE_CLUSTER_BOOTSTRAP')
+    expect(report.runs[0].confidenceIntervals.intervals.eventF1.estimate).toBe(1)
+    expect(report.runs[0].confidenceIntervals.intervals.eventF1.validReplicates).toBe(2000)
     expect(report.runs[0].byDevice).toHaveLength(1)
     expect(report.runs[0].byDevice[0].deviceModel).toBe('Samsung Galaxy S21 Ultra')
     expect(report.runs[0].byCaptureFactor).toEqual(expect.arrayContaining([
