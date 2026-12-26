@@ -18,7 +18,6 @@ export default function MediaScreen() {
     const { alert, showError, showSuccess } = useCustomAlert()
     const [title, setTitle] = useState('')
     const [description, setDescription] = useState('')
-    const [visibility, setVisibility] = useState<'PRIVATE' | 'PUBLIC'>('PRIVATE')
     const [activeTab, setActiveTab] = useState<'MINE' | 'COMMUNITY'>(isGuest ? 'COMMUNITY' : 'MINE')
     const [teamSearch, setTeamSearch] = useState('')
     useEffect(() => { if (isGuest) setActiveTab('COMMUNITY') }, [isGuest])
@@ -36,7 +35,7 @@ export default function MediaScreen() {
     const refreshActive = async () => { await activeQuery.refetch() }
     const uploadMutation = useMutation({
         mutationFn: (asset: { uri: string; fileName?: string | null; mimeType?: string | null }) =>
-            uploadMediaVideo(userId, asset, title.trim() || asset.fileName || 'Video allenamento', description.trim(), visibility),
+            uploadMediaVideo(userId, asset, title.trim() || asset.fileName || 'Video allenamento', description.trim(), 'PRIVATE'),
         onSuccess: () => { qc.invalidateQueries({ queryKey: ['my-media', userId] }); setTitle(''); setDescription(''); showSuccess('Video caricato', 'Il contenuto è stato aggiunto alla tua raccolta.') },
         onError: (e: any) => showError('Upload non riuscito', e?.response?.data?.message || e.message || 'Errore durante il caricamento'),
     })
@@ -126,12 +125,11 @@ export default function MediaScreen() {
                             <TextInput style={styles.input} placeholder="Titolo del video" placeholderTextColor={colors.textSecondary} value={title} onChangeText={setTitle} />
                             <TextInput style={[styles.input, { minHeight: 70 }]} placeholder="Descrizione (facoltativa)" placeholderTextColor={colors.textSecondary} value={description} onChangeText={setDescription} multiline />
                             <View style={styles.visibilityRow}>
-                                {(['PRIVATE', 'PUBLIC'] as const).map(v => (
-                                    <TouchableOpacity key={v} onPress={() => setVisibility(v)} accessibilityRole="radio" accessibilityState={{ selected: visibility === v }} style={[styles.visibilityChip, visibility === v && styles.visibilityChipActive]}>
-                                        <Text style={[styles.visibilityText, visibility === v && { color: '#fff' }]}>{v === 'PRIVATE' ? 'Privato' : 'Pubblico'}</Text>
-                                    </TouchableOpacity>
-                                ))}
+                                <View style={[styles.visibilityChip, styles.visibilityChipActive]}>
+                                    <Text style={[styles.visibilityText, { color: '#fff' }]}>Privato</Text>
+                                </View>
                             </View>
+                            <Text style={styles.limit}>La pubblicazione è temporaneamente disattivata: sarà riabilitata solo con consenso specifico e tutela verificata.</Text>
                             <TouchableOpacity style={styles.uploadButton} onPress={chooseVideo} disabled={uploadMutation.isPending}>
                                 {uploadMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.uploadButtonText}>＋ Seleziona e carica video</Text>}
                             </TouchableOpacity>
