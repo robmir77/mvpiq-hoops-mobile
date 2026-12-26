@@ -7,10 +7,10 @@ import { UserRole } from '@/features/auth/types/auth.types'
 import { colors } from '@/shared/theme/colors'
 import { globalStyles } from '@/shared/theme/globalStyles'
 import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
-import { deleteMedia, fetchMyMedia, fetchPublicMedia, fetchVideosByAthlete, grantMediaPublicationConsent, MediaAsset, uploadMediaVideo } from '../api/media.api'
+import { deleteMedia, fetchMyMedia, fetchPublicMedia, fetchVideosByAthlete, grantMediaPublicationConsent, revokeMediaPublicationConsent, MediaAsset, uploadMediaVideo } from '../api/media.api'
 import { getPublicTeams, PublicTeam } from '@/features/teams/api/organizationTeams.api'
 import { getPlayerByUserId } from '@/features/profile/api/profile.api'
-import { getMyGuardianRelationships, GuardianRelationship } from '@/features/trainer/api/trainer.api'
+import { getMyGuardianRelationships } from '@/features/trainer/api/trainer.api'
 
 export default function MediaScreen() {
     const auth = useContext(AuthContext)
@@ -97,6 +97,18 @@ export default function MediaScreen() {
         onError: (e: any) => showError('Consenso non registrato', e?.response?.data?.message || e.message || 'Verifica i requisiti di età e tutela.'),
     })
 
+    const revokePublicationMutation = useMutation({
+        mutationFn: revokeMediaPublicationConsent,
+        onSuccess: async () => {
+            await Promise.all([
+                qc.invalidateQueries({ queryKey: ['my-media', userId] }),
+                qc.invalidateQueries({ queryKey: ['public-media'] }),
+                qc.invalidateQueries({ queryKey: ['guardian-private-media'] }),
+            ])
+            showSuccess('Consenso revocato', 'Il video è tornato privato. I nuovi accessi pubblici sono bloccati; eventuali link già emessi scadono entro 60 secondi.')
+        },
+        onError: (e: any) => showError('Revoca non riuscita', e?.response?.data?.message || e.message || 'Impossibile revocare il consenso.'),
+    })
     const deleteMutation = useMutation({
         mutationFn: (id: string) => deleteMedia(userId, id),
         onSuccess: () => qc.invalidateQueries({ queryKey: ['my-media', userId] }),
@@ -133,7 +145,7 @@ export default function MediaScreen() {
                 {!!item.description && <Text style={styles.itemDescription}>{item.description}</Text>}
                 <Text style={styles.itemMeta}>{item.visibility || 'PRIVATE'} · {item.createdAt ? new Date(item.createdAt).toLocaleDateString('it-IT') : 'Caricato'}</Text>
                 <View style={styles.actions}>
-                    <TouchableOpacity onPress={() => Linking.openURL(item.storageUrl)}><Text style={styles.action}>Apri video</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => item.storageUrl ? Linking.openURL(item.storageUrl) : showError('Video non disponibile', 'Il contenuto privato non è accessibile da questo account.') } disabled={!item.storageUrl}><Text style={styles.action}>Apri video</Text></TouchableOpacity>
                     {activeTab === 'MINE' ? <TouchableOpacity onPress={() => confirmDelete(item)} disabled={deleteMutation.isPending}><Text style={[styles.action, { color: '#ef4444' }]}>Elimina</Text></TouchableOpacity> : <Text style={styles.itemMeta}>{item.ownerDisplayName || 'Giocatore'}</Text>}
                 </View>
             </View>
@@ -197,7 +209,20 @@ export default function MediaScreen() {
                         <View key={item.id} style={styles.consentPanel}>
                             <Text style={styles.consentTitle}>Condivisione · {item.title || 'Video'}</Text>
                             {item.visibility === 'PUBLIC'
-                                ? <Text style={styles.consentBody}>Il video risulta pubblicato. Puoi revocare il consenso dalle impostazioni di condivisione quando il controllo di revoca sarà disponibile.</Text>
+                                ? <>
+                                    <Text style={styles.consentBody}>Il video risulta pubblicato. Puoi revocare subito il consenso: i nuovi accessi pubblici saranno bloccati e gli eventuali link già emessi scadranno entro 60 secondi.</Text>
+                                    <TouchableOpacity
+                                        style={[styles.consentButton, revokePublicationMutation.isPending && styles.consentButtonDisabled]}
+                                        disabled={revokePublicationMutation.isPending}
+                                        onPress={() => Alert.alert('Revocare il consenso?', 'Il video tornerà privato e non sarà più mostrato nella community.', [
+                                            { text: 'Annulla', style: 'cancel' },
+                                            { text: 'Revoca consenso', style: 'destructive', onPress: () => revokePublicationMutation.mutate(item.id) },
+                                        ])}
+                                        accessibilityRole="button"
+                                    >
+                                        <Text style={styles.consentButtonText}>Revoca consenso</Text>
+                                    </TouchableOpacity>
+                                </>
                                 : auth?.activeRole !== UserRole.PLAYER
                                     ? <Text style={styles.consentBody}>La pubblicazione è riservata al titolare di un profilo atleta maggiorenne oppure al tutore verificato di un atleta minorenne.</Text>
                                     : age === null
