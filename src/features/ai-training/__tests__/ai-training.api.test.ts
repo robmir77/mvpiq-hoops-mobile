@@ -64,6 +64,11 @@ describe('ai-training.api', () => {
         expect(result.program?.goal).toBe('Migliorare il tiro')
         expect(result.program?.weeks[0].days[0].exercises[0].name).toBe('Catch and shoot')
         expect(result.generationStatus).toBe('COMPLETED')
+        expect(mockApi.post).toHaveBeenCalledWith(
+            '/ai/training-programs/generate',
+            expect.objectContaining({ skillFocus: 'SHOOTING' }),
+            expect.anything()
+        )
     })
 
     it('unwraps the ApiResponse envelope and normalizes the player program list', async () => {
