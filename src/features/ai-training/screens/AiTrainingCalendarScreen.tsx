@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { useRoute } from '@react-navigation/native'
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker'
 import { useAiTrainingCalendar, useAiTrainingSessionActions } from '../hooks/useAiTrainingCalendar'
@@ -10,6 +11,7 @@ const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(),
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Rome'
 
 export default function AiTrainingCalendarScreen() {
+  const route = useRoute<any>()
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()))
   const [editing, setEditing] = useState<AiTrainingScheduledSession | null>(null)
   const [editDate, setEditDate] = useState(() => addDays(new Date(), 1))
@@ -19,6 +21,12 @@ export default function AiTrainingCalendarScreen() {
   const query = useAiTrainingCalendar(from, to)
   const actions = useAiTrainingSessionActions()
   const sessions = query.data ?? []
+  useEffect(() => {
+    const sessionId = route.params?.sessionId
+    if (!sessionId || !query.data) return
+    const target = query.data.find(item => item.id === sessionId)
+    if (target) setAnchor(startOfDay(new Date(target.scheduledAt)))
+  }, [route.params?.sessionId, query.data])
   const selected = sessions.filter(item => {
     const date = new Date(item.scheduledAt)
     return date.getFullYear() === anchor.getFullYear() && date.getMonth() === anchor.getMonth() && date.getDate() === anchor.getDate()
