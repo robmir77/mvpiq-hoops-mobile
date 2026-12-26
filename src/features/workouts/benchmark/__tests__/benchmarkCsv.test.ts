@@ -92,7 +92,7 @@ describe('benchmark CSV interchange', () => {
       'benchmarkId,clipId,annotationId,adjudicatorId,revision,createdAt,sourceAnnotationAId,sourceAnnotationBId,sourceAttemptAId,sourceAttemptBId,finalAttemptId,finalTimestampMs,finalOutcome,finalEventVisible,decision,reason',
       `pilot-1,clip-001,ann-final,adjudicator-c,1,2026-12-26T07:10:00Z,${sourceA.annotationId},${sourceB.annotationId},attempt-a,attempt-b,final-001,4225,MADE,true,AGREED,`,
     ].join('\n')
-    const final = adjudicatedAnnotationsFromCsv(adjudicationCsv, manifest(), sources)
+    const [final] = adjudicatedAnnotationsFromCsv(adjudicationCsv, manifest(), sources)
     expect(final.phase).toBe('ADJUDICATED')
     expect(final.attempts).toEqual([{ attemptId: 'final-001', timestampMs: 4225, outcome: 'MADE', eventVisible: true }])
     expect(final.adjudication?.resolutionCode).toBe('AGREED')
