@@ -45,6 +45,24 @@ describe('ai-training-calendar.api', () => {
     )
   })
 
+  it('starts a planned session through its dedicated endpoint', async () => {
+    mockApi.post.mockResolvedValue({ data: { success: true, data: { id: 'session-1', status: 'IN_PROGRESS' } } } as any)
+
+    const result = await updateAiTrainingSession('session-1', 'start')
+
+    expect(result.status).toBe('IN_PROGRESS')
+    expect(mockApi.post).toHaveBeenCalledWith('/ai/training-programs/sessions/session-1/start', {})
+  })
+
+  it('skips a planned session through its dedicated endpoint', async () => {
+    mockApi.post.mockResolvedValue({ data: { success: true, data: { id: 'session-1', status: 'SKIPPED' } } } as any)
+
+    const result = await updateAiTrainingSession('session-1', 'skip')
+
+    expect(result.status).toBe('SKIPPED')
+    expect(mockApi.post).toHaveBeenCalledWith('/ai/training-programs/sessions/session-1/skip', {})
+  })
+
   it('always sends a JSON body when completing a session without optional feedback', async () => {
     mockApi.post.mockResolvedValue({ data: { success: true, data: { id: 'session-1' } } } as any)
 
