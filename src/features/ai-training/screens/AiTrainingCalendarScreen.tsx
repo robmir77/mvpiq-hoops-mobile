@@ -23,7 +23,8 @@ export default function AiTrainingCalendarScreen() {
     const date = new Date(item.scheduledAt)
     return date.getFullYear() === anchor.getFullYear() && date.getMonth() === anchor.getMonth() && date.getDate() === anchor.getDate()
   })
-  const changeDate = (_event: DateTimePickerEvent, value?: Date) => {
+  const changeDate = (event: DateTimePickerEvent, value?: Date) => {
+    if (event.type === 'dismissed') { setPicker(null); return }
     if (value) setEditDate(value)
     if (picker === 'date') setPicker('time')
     else setPicker(null)
