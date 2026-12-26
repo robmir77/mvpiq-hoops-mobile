@@ -228,7 +228,23 @@ export default function TrainerProfileScreen() {
               {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{profile ? 'Salva modifiche' : 'Crea profilo'}</Text>}
             </TouchableOpacity>
             {profile ? (
-              <TouchableOpacity style={styles.cancelButton} onPress={() => setIsEditing(false)} disabled={saving}>
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={() => {
+                  if (!profile) return
+                  setFormData({
+                    headline: profile.headline || '',
+                    bio: profile.bio || '',
+                    experienceYears: profile.experienceYears ?? null,
+                    specializations: profile.specializations || [],
+                    certificationSummary: profile.certificationSummary || '',
+                    methodology: profile.methodology || '',
+                    visibility: profile.visibility || 'PRIVATE',
+                  })
+                  setIsEditing(false)
+                }}
+                disabled={saving}
+              >
                 <Text style={styles.cancelButtonText}>Annulla modifiche</Text>
               </TouchableOpacity>
             ) : null}
