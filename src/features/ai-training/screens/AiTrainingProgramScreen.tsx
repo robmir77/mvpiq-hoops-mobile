@@ -54,8 +54,12 @@ export default function AiTrainingProgramScreen() {
                 <Text style={styles.exerciseName}>{exercise.name || `Esercizio ${exercise.orderNumber}`}</Text>
                 <Text style={styles.exerciseDuration}>{exercise.durationMinutes} min</Text>
             </View>
-            {exercise.repetitions && (
-                <Text style={styles.exerciseReps}>Ripetizioni: {exercise.repetitions}</Text>
+            {(exercise.sets || exercise.repetitions) && (
+                <Text style={styles.exerciseReps}>
+                    {exercise.sets ? `${exercise.sets} serie` : ''}
+                    {exercise.sets && exercise.repetitions ? ' × ' : ''}
+                    {exercise.repetitions ? `${exercise.repetitions} ripetizioni` : ''}
+                </Text>
             )}
             {exercise.notes && (
                 <Text style={styles.exerciseNotes}>{exercise.notes}</Text>
@@ -75,6 +79,9 @@ export default function AiTrainingProgramScreen() {
     const renderWeek = (week: TrainingWeek) => (
         <View key={week.id} style={styles.week}>
             <Text style={styles.weekTitle}>Settimana {week.weekNumber}</Text>
+            {week.progressionNote && (
+                <Text style={styles.progressionNote}>{week.progressionNote}</Text>
+            )}
             <View style={styles.daysContainer}>
                 {week.days.map(renderDay)}
             </View>
@@ -277,6 +284,13 @@ const styles = StyleSheet.create({
     },
     daysContainer: {
         gap: 15,
+    },
+    progressionNote: {
+        color: '#d8d8d8',
+        fontSize: 13,
+        lineHeight: 19,
+        marginBottom: 14,
+        fontStyle: 'italic',
     },
     day: {
         backgroundColor: '#333',

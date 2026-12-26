@@ -69,6 +69,7 @@ export interface TrainingWeek {
     id: string
     programId: string
     weekNumber: number
+    progressionNote?: string
     days: TrainingDay[]
 }
 
@@ -87,6 +88,7 @@ export interface TrainingExercise {
     name?: string
     orderNumber: number
     durationMinutes: number
+    sets?: number
     repetitions?: number
     notes?: string
 }
