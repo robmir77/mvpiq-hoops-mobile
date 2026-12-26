@@ -88,7 +88,7 @@ export default function AiTrainingCalendarScreen() {
         {session.status === 'PLANNED' && <View style={styles.actions}>
           <TouchableOpacity disabled={busy} style={styles.actionButton} onPress={() => openReschedule(session)}><Text style={styles.actionText}>Sposta</Text></TouchableOpacity>
           <TouchableOpacity disabled={busy} style={styles.actionButton} onPress={() => Alert.alert('Saltare la sessione?', 'La sessione non verrà più ricordata.', [{text:'Annulla',style:'cancel'},{text:'Salta',style:'destructive',onPress:()=>void update(session,'skip')}])}><Text style={styles.actionText}>Salta</Text></TouchableOpacity>
-          <TouchableOpacity disabled={busy} style={styles.primaryButton} onPress={() => navigation.navigate('AiTrainingWorkout', { sessionId: session.id })}><Text style={styles.primaryText}>Inizia</Text></TouchableOpacity>
+          <TouchableOpacity disabled={busy} style={styles.primaryButton} onPress={() => navigation.navigate('AiTrainingWorkout', { sessionId: session.id, scheduledAt: session.scheduledAt })}><Text style={styles.primaryText}>Inizia</Text></TouchableOpacity>
         </View>}
         {session.status === 'IN_PROGRESS' && <TouchableOpacity disabled={busy} style={styles.primaryButton} onPress={() => navigation.navigate('AiTrainingWorkout', { sessionId: session.id })}><Text style={styles.primaryText}>Continua allenamento</Text></TouchableOpacity>}
       </View>)
