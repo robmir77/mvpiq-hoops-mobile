@@ -77,4 +77,15 @@ describe('getAvailableActions', () => {
 
         expect(getAvailableActions(UserRole.GUEST, sections)).toHaveLength(0)
     })
+
+    it('does not advertise Scout and Creator placeholder routes', () => {
+        const sections = [
+            navigationSection('scout_reports'),
+            navigationSection('creator_templates'),
+            navigationSection('creator_analytics'),
+        ]
+
+        expect(getAvailableActions(UserRole.SCOUT, sections)).toHaveLength(0)
+        expect(getAvailableActions(UserRole.CREATOR, sections)).toHaveLength(0)
+    })
 })
