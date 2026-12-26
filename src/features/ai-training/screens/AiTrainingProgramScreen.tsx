@@ -1,6 +1,6 @@
 // src/features/ai-training/screens/AiTrainingProgramScreen.tsx
 
-import React, { useContext } from 'react'
+import React from 'react'
 import {
     View,
     Text,
@@ -11,46 +11,38 @@ import {
 } from 'react-native'
 
 import { useNavigation, useRoute } from '@react-navigation/native'
-import { AuthContext } from '@/features/auth/context/AuthContext'
 import { useTrainingProgram, useRegenerateTrainingProgram } from '../hooks/useAiTraining'
-import { TrainingProgram, TrainingWeek, TrainingDay, TrainingExercise, SkillLevel } from '../types/ai-training.types'
+import { TrainingWeek, TrainingDay, TrainingExercise, GenerationStatus } from '../types/ai-training.types'
+import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
 
 export default function AiTrainingProgramScreen() {
     const navigation = useNavigation<any>()
     const route = useRoute<any>()
-    const auth = useContext(AuthContext)
-    
-    if (!auth) return null
+    const { alert, showError, showSuccess } = useCustomAlert()
 
     const { programId } = route.params || {}
     const { data: program, isLoading, refetch } = useTrainingProgram(programId)
     const regenerateMutation = useRegenerateTrainingProgram()
 
     const handleRegenerate = () => {
-        if (!program) return
-        
-        const request = {
-            goal: program.goal,
-            skillLevel: SkillLevel.INTERMEDIATE, // Default, potrebbe essere migliorato
-            position: auth.user?.mainPosition,
-            sessionsPerWeek: program.sessionsPerWeek,
-            sessionDurationMinutes: program.sessionDurationMinutes,
-            weeks: program.weeks.length
-        }
-
-        regenerateMutation.mutate({ programId, request }, {
+        if (!programId || !program) return
+        regenerateMutation.mutate(programId, {
             onSuccess: (data) => {
-                if (data.program) {
-                    refetch()
+                if (data.program?.id) {
+                    showSuccess('Programma rigenerato', 'È stata creata una nuova versione del tuo programma.')
+                    void refetch()
+                } else {
+                    showError('Rigenerazione non completata', 'Non è stato restituito un nuovo programma.')
                 }
-            }
+            },
+            onError: (error: any) => showError('Errore di rigenerazione', error?.message || 'Non è stato possibile rigenerare il programma.')
         })
     }
 
     const renderExercise = (exercise: TrainingExercise) => (
         <View key={exercise.id} style={styles.exercise}>
             <View style={styles.exerciseHeader}>
-                <Text style={styles.exerciseName}>Esercizio {exercise.orderNumber}</Text>
+                <Text style={styles.exerciseName}>{exercise.name || `Esercizio ${exercise.orderNumber}`}</Text>
                 <Text style={styles.exerciseDuration}>{exercise.durationMinutes} min</Text>
             </View>
             {exercise.repetitions && (
@@ -120,6 +112,7 @@ export default function AiTrainingProgramScreen() {
                         </View>
                     )}
 
+                    {program.generationStatus === GenerationStatus.FAILED && <Text style={styles.errorText}>La generazione non è riuscita. Puoi provare a rigenerare il programma.</Text>}
                     <TouchableOpacity
                         style={[styles.regenerateButton, regenerateMutation.isPending && styles.disabledButton]}
                         onPress={handleRegenerate}
@@ -132,9 +125,10 @@ export default function AiTrainingProgramScreen() {
                 </View>
 
                 <View style={styles.programContent}>
-                    {program.weeks.map(renderWeek)}
+                    {(program.weeks || []).map(renderWeek)}
                 </View>
             </ScrollView>
+            <CustomAlert {...alert} />
         </View>
     )
 }
@@ -218,6 +212,7 @@ const styles = StyleSheet.create({
         fontSize: 16,
         fontWeight: '600',
     },
+    errorText: { color: '#ff8b8b', fontSize: 13, fontWeight: '600' },
     programContent: {
         gap: 25,
     },
