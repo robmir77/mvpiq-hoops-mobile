@@ -20,14 +20,14 @@ export const useTrainer = (trainerId?: string) => {
 
   const userId = trainerId || auth?.user?.id
 
-  const loadTrainerData = useCallback(async () => {
+  const loadTrainerData = useCallback(async (showLoading = true) => {
     if (!userId) {
       setLoading(false)
       setLoadError(true)
       return
     }
 
-    setLoading(true)
+    if (showLoading) setLoading(true)
     setLoadError(false)
     setProfileMissing(false)
     try {
@@ -54,12 +54,12 @@ export const useTrainer = (trainerId?: string) => {
         console.error('Error loading trainer data:', error)
       }
     } finally {
-      setLoading(false)
+      if (showLoading) setLoading(false)
     }
   }, [userId])
 
   useEffect(() => {
-    void loadTrainerData()
+    void loadTrainerData(true)
   }, [loadTrainerData])
 
   const createProfile = async (profileData: Partial<TrainerProfile>) => {
@@ -88,6 +88,7 @@ export const useTrainer = (trainerId?: string) => {
     setIsEditing,
     createProfile,
     updateProfile,
-    refresh: loadTrainerData,
+    refresh: () => loadTrainerData(false),
+    retry: () => loadTrainerData(true),
   }
 }
