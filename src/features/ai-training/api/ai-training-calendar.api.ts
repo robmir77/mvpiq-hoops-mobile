@@ -36,7 +36,7 @@ export async function rescheduleAiTrainingSession(id: string, scheduledAt: Date,
 }
 export async function updateAiTrainingSession(id: string, action: 'skip' | 'start' | 'complete', data?: { actualDurationMinutes?: number; perceivedEffort?: number; athleteNotes?: string }) {
   const response = await apiClient.post<Envelope<AiTrainingScheduledSession>>(
-    `/ai/training-programs/sessions/${id}/${action}`, data,
+    `/ai/training-programs/sessions/${id}/${action}`, data ?? {},
   )
   return unwrap(response.data)
 }
