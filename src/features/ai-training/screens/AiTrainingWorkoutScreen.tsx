@@ -29,6 +29,10 @@ export default function AiTrainingWorkoutScreen() {
   const session = query.data?.find(item => item.id === sessionId) as AiTrainingScheduledSession | undefined
 
   useEffect(() => {
+    setCompletedExercises(session?.completedExerciseIds ?? [])
+  }, [session?.id, session?.completedExerciseIds])
+
+  useEffect(() => {
     if (session?.status !== 'IN_PROGRESS') return
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
@@ -46,9 +50,18 @@ export default function AiTrainingWorkoutScreen() {
     catch (error: any) { Alert.alert('Errore', error?.message || 'Impossibile avviare l’allenamento.') }
     finally { setBusy(false) }
   }
-  const toggleExercise = (key: string) => setCompletedExercises(current =>
-    current.includes(key) ? current.filter(item => item !== key) : [...current, key]
-  )
+  const toggleExercise = async (key: string) => {
+    if (!session) return
+    const next = completedExercises.includes(key)
+      ? completedExercises.filter(item => item !== key)
+      : [...completedExercises, key]
+    setCompletedExercises(next)
+    try { await actions.progress.mutateAsync({ id: session.id, completedExerciseIds: next }) }
+    catch (error: any) {
+      setCompletedExercises(completedExercises)
+      Alert.alert('Progressi non salvati', error?.message || 'Controlla la connessione e riprova.')
+    }
+  }
   const complete = async () => {
     if (!session) return
     if (exercises.length && completedExercises.length < exercises.length) {
@@ -100,7 +113,7 @@ export default function AiTrainingWorkoutScreen() {
       exercises.map((exercise,index) => {
         const key = exercise.exerciseId || `${index}`
         const done = completedExercises.includes(key)
-        return <TouchableOpacity key={key} disabled={session.status !== 'IN_PROGRESS'} onPress={()=>toggleExercise(key)} style={[styles.exercise,done&&styles.exerciseDone]}>
+        return <TouchableOpacity key={key} disabled={session.status !== 'IN_PROGRESS' || actions.progress.isPending} onPress={()=>void toggleExercise(key)} style={[styles.exercise,done&&styles.exerciseDone]}>
           <View style={[styles.check,done&&styles.checkDone]}><Text style={styles.checkText}>{done ? '✓' : String(index+1)}</Text></View>
           <View style={{flex:1}}>
             <Text style={styles.exerciseTitle}>{exercise.name || `Esercizio ${index+1}`}</Text>
