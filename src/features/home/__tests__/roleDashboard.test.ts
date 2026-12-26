@@ -47,8 +47,8 @@ const navigationSection = (id: string, accessible = true): NavigationSection => 
 
 describe('getAvailableActions', () => {
     it.each([
-        [UserRole.PLAYER, ['player_workouts', 'player_training', 'organizations_teams', 'notifications', 'player_stats', 'player_cv', 'player_journal', 'player_events', 'player_media']],
-        [UserRole.TRAINER, ['trainer_clients', 'trainer_programs', 'trainer_exercises', 'trainer_ai', 'organizations_teams', 'notifications']],
+        [UserRole.PLAYER, ['player_workouts', 'manual_workout', 'game_scoreboard', 'player_training', 'organizations_teams', 'notifications', 'player_stats', 'ranking', 'player_friends', 'player_cv', 'player_journal', 'player_events', 'player_media']],
+        [UserRole.TRAINER, ['trainer_clients', 'trainer_programs', 'trainer_exercises', 'trainer_ai', 'organizations_teams', 'ranking', 'player_events', 'player_media', 'player_friends', 'notifications']],
         [UserRole.SCOUT, ['scout_search', 'scout_rankings', 'scout_reports', 'notifications']],
         [UserRole.CREATOR, ['creator_content', 'creator_templates', 'creator_analytics', 'notifications']],
         [UserRole.ADMIN, ['admin_users', 'admin_subscriptions', 'admin_notifications', 'admin_checklist', 'admin_gamification']],
