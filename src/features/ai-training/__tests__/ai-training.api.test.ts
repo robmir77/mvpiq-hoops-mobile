@@ -52,6 +52,7 @@ describe('ai-training.api', () => {
 
         const result = await generateTrainingProgram({
             goal: 'Migliorare il tiro',
+            skillFocus: 'SHOOTING' as any,
             skillLevel: 'INTERMEDIATE' as any,
             sessionsPerWeek: 3,
             sessionDurationMinutes: 60,
