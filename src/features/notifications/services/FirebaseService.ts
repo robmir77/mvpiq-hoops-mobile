@@ -1,7 +1,7 @@
 // src/features/notifications/services/FirebaseService.ts
 
 import messaging from '@react-native-firebase/messaging'
-import { Platform } from 'react-native'
+import { PermissionsAndroid, Platform } from 'react-native'
 
 export class FirebaseService {
     private static instance: FirebaseService
@@ -15,13 +15,22 @@ export class FirebaseService {
 
     async requestPermissions(): Promise<boolean> {
         try {
-            const authStatus = await messaging().requestPermission()
-            const enabled =
-                authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
-                authStatus === messaging.AuthorizationStatus.PROVISIONAL
+            if (Platform.OS === 'android') {
+                // Android 13+ richiede il permesso runtime POST_NOTIFICATIONS.
+                if (Number(Platform.Version) < 33) return true
+                const permission = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+                if (await PermissionsAndroid.check(permission)) return true
+                const result = await PermissionsAndroid.request(permission)
+                return result === PermissionsAndroid.RESULTS.GRANTED
+            }
 
-            console.log('🔔 Permission status:', authStatus)
-            return enabled
+            if (Platform.OS === 'ios') {
+                const authStatus = await messaging().requestPermission()
+                return authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
+                    authStatus === messaging.AuthorizationStatus.PROVISIONAL
+            }
+
+            return false
         } catch (error) {
             console.error('❌ Errore richiesta permessi notifiche:', error)
             return false
