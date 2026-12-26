@@ -73,7 +73,7 @@ const parseRows = (input: string): string[][] => {
   if (headers.some((header) => header.length === 0)) throw new Error('CSV contains an empty column name')
   if (new Set(headers).size !== headers.length) throw new Error('CSV contains duplicate column names')
 
-  return rows.slice(1).map((cells, index) => {
+  return rows.map((cells, index) => {
     if (cells.length !== headers.length) {
       throw new Error(`CSV row ${index + 2} has ${cells.length} cells; expected ${headers.length}`)
     }
@@ -82,12 +82,11 @@ const parseRows = (input: string): string[][] => {
 }
 
 const records = (input: string): CsvRow[] => {
-  const rows = parseRows(input)
-  const headers = input.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0]
-  // parseRows owns CSV quoting; read the normalized header from its first row.
-  const parsedHeader = parseRows(input)[0]
-  void headers
-  return rows.map((cells) => Object.fromEntries(parsedHeader.map((header, index) => [header.trim(), cells[index].trim()])))
+  const parsed = parseRows(input)
+  const headers = parsed[0].map((header) => header.trim())
+  return parsed.slice(1).map((cells) =>
+    Object.fromEntries(headers.map((header, index) => [header, cells[index].trim()])),
+  )
 }
 
 const requireColumns = (rows: CsvRow[], required: string[]): void => {
