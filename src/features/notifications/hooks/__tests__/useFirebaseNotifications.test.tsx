@@ -42,12 +42,18 @@ const wrapper = (children: React.ReactNode) => (
   </AuthContext.Provider>
 )
 const flushAsync = () => new Promise<void>(resolve => setTimeout(resolve, 0))
+let mountedRenderer: TestRenderer.ReactTestRenderer | undefined
+const unmount = async (renderer: TestRenderer.ReactTestRenderer) => {
+  await act(async () => renderer.unmount())
+  if (mountedRenderer === renderer) mountedRenderer = undefined
+}
 const mount = async () => {
   let renderer!: TestRenderer.ReactTestRenderer
   await act(async () => {
     renderer = TestRenderer.create(wrapper(<NotificationHookHarness />))
     await flushAsync()
   })
+  mountedRenderer = renderer
   return renderer
 }
 const NotificationHookHarness = () => {
@@ -56,6 +62,10 @@ const NotificationHookHarness = () => {
 }
 
 describe('useFirebaseNotifications', () => {
+  afterEach(async () => {
+    if (mountedRenderer) await unmount(mountedRenderer)
+  })
+
   beforeEach(() => {
     jest.clearAllMocks()
     ;(useNavigation as jest.Mock).mockReturnValue(navigation)
@@ -112,9 +122,7 @@ describe('useFirebaseNotifications', () => {
     firebase.onTokenRefresh.mockReturnValue(unsubscribeRefresh)
 
     const renderer = await mount()
-    await act(async () => {
-      renderer.unmount()
-    })
+    await unmount(renderer)
 
     expect(unsubscribeForeground).toHaveBeenCalledTimes(1)
     expect(unsubscribeOpened).toHaveBeenCalledTimes(1)
