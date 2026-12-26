@@ -104,7 +104,9 @@ export const useFirebaseNotifications = () => {
                 })
                 break
             case 'TRAINING_REMINDER':
-                if (data.programId) {
+                if (data.sessionId) {
+                    navigation.navigate('ai_training_tools', { screen: 'AiTrainingCalendar', params: { sessionId: data.sessionId } })
+                } else if (data.programId) {
                     navigation.navigate('ai_training_tools', {
                         screen: 'AiTrainingProgram',
                         params: { programId: data.programId }
