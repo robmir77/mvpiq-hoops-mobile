@@ -138,6 +138,13 @@ export default function AiTrainingProgramScreen() {
                         </View>
                     )}
 
+                    <TouchableOpacity
+                        style={styles.calendarButton}
+                        onPress={() => navigation.navigate('AiTrainingCalendar')}
+                    >
+                        <Text style={styles.calendarButtonText}>📅 Apri il mio calendario allenamenti</Text>
+                    </TouchableOpacity>
+
                     {program.generatedByAi && (
                         <View style={styles.aiBadge}>
                             <Text style={styles.aiBadgeText}>🤖 Generato da AI</Text>
@@ -237,6 +244,8 @@ const styles = StyleSheet.create({
         color: '#999',
         fontSize: 11,
     },
+    calendarButton: { backgroundColor: '#26384a', borderWidth: 1, borderColor: '#3e5b75', padding: 13, borderRadius: 9, alignItems: 'center', marginTop: 8 },
+    calendarButtonText: { color: '#dcecff', fontSize: 13, fontWeight: '700' },
     aiBadge: {
         backgroundColor: '#ff8c00',
         paddingHorizontal: 12,
