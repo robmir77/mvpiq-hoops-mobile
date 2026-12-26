@@ -1,4 +1,4 @@
-import { benchmarkManifestFromCsv, independentAnnotationsFromCsv } from '../benchmarkCsv'
+import { adjudicatedAnnotationFromCsv, benchmarkManifestFromCsv, independentAnnotationsFromCsv } from '../benchmarkCsv'
 
 const manifestHeader = 'benchmarkId,protocolVersion,clipId,subjectId,assetRef,consentStatus,consentEvidenceRef,inclusionStatus,exclusionReason,deviceModel,osVersion,camera,resolution,fps,orientation,durationMs,lighting,cameraDistance,cameraAngle,occlusion,appVersion,appCommit,yoloModel,movenetModel,delegate,thresholdProfile,captureSessionId'
 const manifestRow = 'pilot-1,1.0,clip-001,subject-001,private/clip-001,AUTHORIZED,consent-001,IN_SCOPE,,Pixel 8,Android 15,REAR,1920x1080,30,LANDSCAPE,12000,NORMAL,KNOWN_STANDARD,FRONT,NONE,1.0,abc1234,yolo-v8,movenet-lightning,gpu,default,capture-001'
