@@ -13,6 +13,9 @@ export interface AiTrainingScheduledSession {
   timeZoneId: string
   status: AiTrainingSessionStatus
   rescheduleCount: number
+  completedExerciseIds?: string[]
+  startedAt?: string
+  completedAt?: string
   actualDurationMinutes?: number
   perceivedEffort?: number
   athleteNotes?: string
@@ -31,6 +34,13 @@ export async function rescheduleAiTrainingSession(id: string, scheduledAt: Date,
   const response = await apiClient.patch<Envelope<AiTrainingScheduledSession>>(
     `/ai/training-programs/sessions/${id}/reschedule`,
     { scheduledAt: scheduledAt.toISOString(), timeZoneId },
+  )
+  return unwrap(response.data)
+}
+export async function updateAiTrainingProgress(id: string, completedExerciseIds: string[]) {
+  const response = await apiClient.patch<Envelope<AiTrainingScheduledSession>>(
+    `/ai/training-programs/sessions/${id}/progress`,
+    { completedExerciseIds },
   )
   return unwrap(response.data)
 }
