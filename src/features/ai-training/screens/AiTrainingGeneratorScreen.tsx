@@ -220,17 +220,18 @@ export default function AiTrainingGeneratorScreen() {
                         <Text style={styles.helperText}>Sono mostrate solo le abilità coperte dagli esercizi pubblici del catalogo.</Text>
                     </View>
                     <View style={styles.field}>
-                        <Text style={styles.label}>Obiettivo specifico *</Text>
+                        <Text style={styles.label}>Obiettivo specifico o misurabile *</Text>
                         <TextInput
                             style={styles.input}
                             value={goal}
                             onChangeText={setGoal}
-                            placeholder="es. Migliorare il tiro da 3 punti"
+                            placeholder="es. Portare i tiri liberi dal 60% al 70% in 4 settimane"
                             multiline
                             numberOfLines={3}
                             maxLength={160}
                             editable={!isGenerating}
                         />
+                        <Text style={styles.helperText}>Descrivi un risultato osservabile. Se non conosci il valore iniziale, non inventarlo: indica cosa vuoi migliorare.</Text>
                     </View>
 
                     <View style={styles.field}>
@@ -372,18 +373,18 @@ export default function AiTrainingGeneratorScreen() {
                     </View>
 
                     <View style={styles.field}>
-                        <Text style={styles.label}>Indicazioni aggiuntive (facoltative)</Text>
+                        <Text style={styles.label}>Attrezzatura, vincoli e preferenze (facoltativi)</Text>
                         <TextInput
                             style={[styles.input, styles.notesInput]}
                             value={additionalNotes}
                             onChangeText={setAdditionalNotes}
-                            placeholder="Es. Ho a disposizione solo un pallone e un canestro; voglio lavorare sulla mano debole."
+                            placeholder="Es. Ho un pallone e un canestro, non ho pesi e mi alleno in uno spazio ridotto."
                             placeholderTextColor="#888"
                             multiline
                             maxLength={500}
                             editable={!isGenerating}
                         />
-                        <Text style={styles.helperText}>{additionalNotes.length}/500 caratteri</Text>
+                        <Text style={styles.helperText}>{additionalNotes.length}/500 caratteri · Indica attrezzatura disponibile e vincoli pratici.</Text>
                     </View>
 
                     <TouchableOpacity
