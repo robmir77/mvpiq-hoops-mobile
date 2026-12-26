@@ -30,6 +30,7 @@ export interface ClipShotMetrics {
   truePositives: number
   falsePositives: number
   falseNegatives: number
+  ignoredPredictions: number
   absoluteCountError: number
   matches: ShotMatch[]
 }
@@ -162,20 +163,32 @@ export const evaluateShotBenchmark = (
   }
 
   const groundTruthByClip = new Map<string, GroundTruthShot[]>()
+  const ignoredGroundTruthByClip = new Map<string, GroundTruthShot[]>()
   const predictionsByClip = new Map<string, PredictedShot[]>()
 
-  groundTruthInput.filter((shot) => shot.eventVisible !== false).forEach((shot) => {
-    const current = groundTruthByClip.get(shot.clipId) ?? []
+  const attemptIdsByClip = new Map<string, Set<string>>()
+  groundTruthInput.forEach((shot) => {
+    const ids = attemptIdsByClip.get(shot.clipId) ?? new Set<string>()
+    if (ids.has(shot.attemptId)) throw new Error(`duplicate attemptId ${shot.attemptId} in clip ${shot.clipId}`)
+    ids.add(shot.attemptId)
+    attemptIdsByClip.set(shot.clipId, ids)
+    const target = shot.eventVisible === false ? ignoredGroundTruthByClip : groundTruthByClip
+    const current = target.get(shot.clipId) ?? []
     current.push(shot)
-    groundTruthByClip.set(shot.clipId, current)
+    target.set(shot.clipId, current)
   })
+  const eventIdsByClip = new Map<string, Set<string>>()
   predictionsInput.forEach((shot) => {
+    const ids = eventIdsByClip.get(shot.clipId) ?? new Set<string>()
+    if (ids.has(shot.eventId)) throw new Error(`duplicate eventId ${shot.eventId} in clip ${shot.clipId}`)
+    ids.add(shot.eventId)
+    eventIdsByClip.set(shot.clipId, ids)
     const current = predictionsByClip.get(shot.clipId) ?? []
     current.push(shot)
     predictionsByClip.set(shot.clipId, current)
   })
 
-  const observedClipIds = new Set([...groundTruthByClip.keys(), ...predictionsByClip.keys()])
+  const observedClipIds = new Set([...groundTruthByClip.keys(), ...ignoredGroundTruthByClip.keys(), ...predictionsByClip.keys()])
   if (clipIdsInput && [...observedClipIds].some((clipId) => !clipIdsInput.includes(clipId))) {
     throw new Error('benchmark events reference a clip outside clipIds')
   }
@@ -194,10 +207,17 @@ export const evaluateShotBenchmark = (
 
   const clips: ClipShotMetrics[] = clipIds.map((clipId) => {
     const gt = groundTruthByClip.get(clipId) ?? []
+    const ignoredGt = ignoredGroundTruthByClip.get(clipId) ?? []
     const pred = predictionsByClip.get(clipId) ?? []
     const pairs = matchEvents(gt, pred, toleranceMs)
+    const matchedPredictionIndexes = new Set(pairs.map(([, predictionIndex]) => predictionIndex))
+    const unmatchedPredictions = pred.filter((_, index) => !matchedPredictionIndexes.has(index))
+    // Events marked non-visible by human adjudication are outside the scoring
+    // universe. A nearby model event is ignored rather than counted as an FP.
+    const ignoredPairs = matchEvents(ignoredGt, unmatchedPredictions, toleranceMs)
+    const ignoredPredictionCount = ignoredPairs.length
     const clipTp = pairs.length
-    const clipFp = pred.length - clipTp
+    const clipFp = pred.length - clipTp - ignoredPredictionCount
     const clipFn = gt.length - clipTp
 
     const matches: ShotMatch[] = pairs.map(([gtIndex, predIndex]) => {
@@ -235,7 +255,8 @@ export const evaluateShotBenchmark = (
       truePositives: clipTp,
       falsePositives: clipFp,
       falseNegatives: clipFn,
-      absoluteCountError: Math.abs(pred.length - gt.length),
+      ignoredPredictions: ignoredPredictionCount,
+      absoluteCountError: Math.abs((pred.length - ignoredPredictionCount) - gt.length),
       matches,
     }
   })
