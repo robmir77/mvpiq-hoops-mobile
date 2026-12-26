@@ -26,9 +26,7 @@ export default function AiTrainingGeneratorScreen() {
     const navigation = useNavigation<any>()
     const auth = useContext(AuthContext)
     
-    if (!auth) return null
-
-    const { user } = auth
+    const user = auth?.user
     const generateMutation = useGenerateTrainingProgram()
     const { data: myPrograms = [], isLoading: loadingPrograms, isError: programsError, refetch: refetchPrograms } = useAthleteTrainingPrograms(user?.id)
     const { alert, showError, showSuccess } = useCustomAlert()
@@ -62,6 +60,10 @@ export default function AiTrainingGeneratorScreen() {
     }, [user?.mainPosition])
 
     const handleGenerate = () => {
+        if (!user?.id) {
+            showError('Sessione non disponibile', 'Accedi come Player per generare il tuo programma.')
+            return
+        }
         if (!goal.trim()) {
             showError('Errore', 'Inserisci un obiettivo valido')
             return
@@ -111,6 +113,9 @@ export default function AiTrainingGeneratorScreen() {
     }
 
     const isGenerating = generateMutation.isPending
+    const selfGeneratedPrograms = myPrograms.filter(program => program.generatedByAi)
+
+    if (!auth) return null
 
     return (
         <View style={styles.container}>
@@ -261,8 +266,8 @@ export default function AiTrainingGeneratorScreen() {
                         <TouchableOpacity onPress={() => void refetchPrograms()} accessibilityRole="button">
                             <Text style={styles.errorText}>Impossibile caricare i programmi. Tocca per riprovare.</Text>
                         </TouchableOpacity>
-                    ) : myPrograms.length ? (
-                        myPrograms.map(program => (
+                    ) : selfGeneratedPrograms.length ? (
+                        selfGeneratedPrograms.map(program => (
                             <TouchableOpacity
                                 key={program.id}
                                 style={styles.programCard}
