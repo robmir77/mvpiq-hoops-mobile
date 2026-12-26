@@ -122,7 +122,7 @@ describe('benchmark CSV interchange', () => {
       .replace('subject-001', 'subject-002')
       .replace('consent-001', 'consent-002')
       .replace('capture-001', 'capture-002')
-    const twoClipManifest = benchmarkManifestFromCsv(`${manifestHeader}\\n${manifestRow}\\n${secondClip}`, {
+    const twoClipManifest = benchmarkManifestFromCsv(`${manifestHeader}\n${manifestRow}\n${secondClip}`, {
       createdAt: '2026-12-26T07:00:00Z', exercise: 'FREE_THROW_STANDING',
     })
     const sourceCsv = [
@@ -131,7 +131,7 @@ describe('benchmark CSV interchange', () => {
       'pilot-1,clip-001,ann-b-1,annotator-b,INDEPENDENT,attempt-b-1,4250,MADE,true,',
       'pilot-1,clip-002,ann-a-2,annotator-a,INDEPENDENT,attempt-a-2,5200,MISS,true,',
       'pilot-1,clip-002,ann-b-2,annotator-b,INDEPENDENT,attempt-b-2,5250,MISS,true,',
-    ].join('\\n')
+    ].join('\n')
     const sources = independentAnnotationsFromCsv(sourceCsv, twoClipManifest, '2026-12-26T07:05:00Z')
     const firstSources = sources.filter((item) => item.clipId === 'clip-001').sort((a, b) => a.annotationId.localeCompare(b.annotationId))
     const secondSources = sources.filter((item) => item.clipId === 'clip-002').sort((a, b) => a.annotationId.localeCompare(b.annotationId))
@@ -139,7 +139,7 @@ describe('benchmark CSV interchange', () => {
       'benchmarkId,clipId,annotationId,adjudicatorId,revision,createdAt,sourceAnnotationAId,sourceAnnotationBId,sourceAttemptAId,sourceAttemptBId,finalAttemptId,finalTimestampMs,finalOutcome,finalEventVisible,decision,reason',
       `pilot-1,clip-001,ann-final-1,adjudicator-c,1,2026-12-26T07:10:00Z,${firstSources[0].annotationId},${firstSources[1].annotationId},attempt-a-1,attempt-b-1,final-001,4225,MADE,true,AGREED,`,
       `pilot-1,clip-002,ann-final-2,adjudicator-d,1,2026-12-26T07:10:00Z,${secondSources[0].annotationId},${secondSources[1].annotationId},attempt-a-2,attempt-b-2,final-002,5225,MISS,true,AGREED,`,
-    ].join('\\n')
+    ].join('\n')
     const finals = adjudicatedAnnotationsFromCsv(adjudicationCsv, twoClipManifest, sources)
     expect(finals.map((item) => item.clipId)).toEqual(['clip-001', 'clip-002'])
   })
