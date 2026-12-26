@@ -29,8 +29,7 @@ export default function AiTrainingProgramScreen() {
         regenerateMutation.mutate(programId, {
             onSuccess: (data) => {
                 if (data.program?.id) {
-                    showSuccess('Programma rigenerato', 'È stata creata una nuova versione del tuo programma.')
-                    void refetch()
+                    showSuccess('Programma rigenerato', 'È stata creata una nuova versione del tuo programma.', () => navigation.replace('AiTrainingProgram', { programId: data.program!.id }))
                 } else {
                     showError('Rigenerazione non completata', 'Non è stato restituito un nuovo programma.')
                 }
@@ -112,7 +111,7 @@ export default function AiTrainingProgramScreen() {
                         </View>
                     )}
 
-                    {program.generationStatus === GenerationStatus.FAILED && <Text style={styles.errorText}>La generazione non è riuscita. Puoi provare a rigenerare il programma.</Text>}
+                    {program.generationStatus === GenerationStatus.FAILED && <Text style={styles.generationErrorText}>La generazione non è riuscita. Puoi provare a rigenerare il programma.</Text>}
                     <TouchableOpacity
                         style={[styles.regenerateButton, regenerateMutation.isPending && styles.disabledButton]}
                         onPress={handleRegenerate}
@@ -212,7 +211,7 @@ const styles = StyleSheet.create({
         fontSize: 16,
         fontWeight: '600',
     },
-    errorText: { color: '#ff8b8b', fontSize: 13, fontWeight: '600' },
+    generationErrorText: { color: '#ff8b8b', fontSize: 13, fontWeight: '600' },
     programContent: {
         gap: 25,
     },
