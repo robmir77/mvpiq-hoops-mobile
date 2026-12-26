@@ -97,7 +97,14 @@ export const useFirebaseNotifications = () => {
                 })
                 break
             case 'TRAINING_REMINDER':
-                navigation.navigate('player_workouts')
+                if (data.programId) {
+                    navigation.navigate('ai_training_tools', {
+                        screen: 'AiTrainingProgram',
+                        params: { programId: data.programId }
+                    })
+                } else {
+                    navigation.navigate('player_workouts')
+                }
                 break
             case 'GOAL_ACHIEVED':
                 navigation.navigate('player_goals')
