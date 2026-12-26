@@ -283,16 +283,69 @@ export default function AiTrainingGeneratorScreen() {
                         )}
                     </View>
 
+                    <View style={styles.field}>
+                        <Text style={styles.label}>Giorni di allenamento</Text>
+                        <View style={styles.daySelector}>
+                            {TRAINING_DAYS.map(day => {
+                                const selected = selectedTrainingDays.includes(day.value)
+                                return (
+                                    <TouchableOpacity
+                                        key={day.value}
+                                        style={[styles.dayButton, selected && styles.activeDayButton]}
+                                        onPress={() => toggleTrainingDay(day.value)}
+                                        disabled={isGenerating}
+                                        accessibilityRole="button"
+                                        accessibilityState={{ selected }}
+                                    >
+                                        <Text style={[styles.dayButtonText, selected && styles.activeDayButtonText]}>{day.label}</Text>
+                                    </TouchableOpacity>
+                                )
+                            })}
+                        </View>
+                        <Text style={styles.helperText}>Seleziona un giorno per ogni sessione settimanale. Giorni selezionati: {sessionsPerWeek}.</Text>
+                    </View>
+
+                    <View style={styles.row}>
+                        <View style={[styles.field, styles.halfField]}>
+                            <Text style={styles.label}>Ora</Text>
+                            <View style={styles.pickerContainer}>
+                                <Picker
+                                    selectedValue={trainingHour}
+                                    onValueChange={value => setTrainingHour(String(value))}
+                                    enabled={!isGenerating}
+                                    style={styles.picker}
+                                    dropdownIconColor="#fff"
+                                >
+                                    {Array.from({ length: 24 }, (_, hour) => {
+                                        const value = String(hour).padStart(2, '0')
+                                        return <Picker.Item key={value} label={value} value={value} />
+                                    })}
+                                </Picker>
+                            </View>
+                        </View>
+                        <View style={[styles.field, styles.halfField]}>
+                            <Text style={styles.label}>Minuti</Text>
+                            <View style={styles.pickerContainer}>
+                                <Picker
+                                    selectedValue={trainingMinute}
+                                    onValueChange={value => setTrainingMinute(String(value))}
+                                    enabled={!isGenerating}
+                                    style={styles.picker}
+                                    dropdownIconColor="#fff"
+                                >
+                                    {Array.from({ length: 60 }, (_, minute) => {
+                                        const value = String(minute).padStart(2, '0')
+                                        return <Picker.Item key={value} label={value} value={value} />
+                                    })}
+                                </Picker>
+                            </View>
+                        </View>
+                    </View>
+
                     <View style={styles.row}>
                         <View style={[styles.field, styles.halfField]}>
                             <Text style={styles.label}>Sessioni/Settimana</Text>
-                            <TextInput
-                                style={[styles.input, styles.numberInput]}
-                                value={sessionsPerWeek.toString()}
-                                onChangeText={(text) => setSessionsPerWeek(parseInt(text) || 1)}
-                                keyboardType="numeric"
-                                editable={!isGenerating}
-                            />
+                            <Text style={styles.readOnlyValue}>{sessionsPerWeek}</Text>
                         </View>
 
                         <View style={[styles.field, styles.halfField]}>
