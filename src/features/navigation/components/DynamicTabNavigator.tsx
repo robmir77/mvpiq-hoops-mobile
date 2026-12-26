@@ -11,6 +11,7 @@ import { NavigationSection } from '@/features/auth/types/auth.types'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useFirebaseNotifications } from '@/features/notifications/hooks/useFirebaseNotifications'
 
 // ─── Schermate ───────────────────────────────────────────────
 import HomeScreen from '@/features/home/screens/HomeScreen'
@@ -307,6 +308,7 @@ export const DynamicTabNavigator: React.FC = () => {
     const insets = useSafeAreaInsets()
     const { accessibleSections, isLoading, isError, refetch } = useNavigationSections()
     const auth = React.useContext(AuthContext)
+    useFirebaseNotifications()
     const activeRole = auth?.activeRole ?? 'anonymous'
     const [previousTab, setPreviousTab] = useState('home')
 
