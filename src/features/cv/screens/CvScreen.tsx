@@ -73,7 +73,7 @@ export default function CvScreen() {
     const user = auth?.user
     const queryClient = useQueryClient()
     const { data: cv, isLoading, isError, refetch } = useCv(user?.id)
-    const { showInfo, showSuccess, showError } = useGlobalAlert()
+    const { showInfo, showSuccess, showError, showConfirm } = useGlobalAlert()
     const [isSharing, setIsSharing] = useState(false)
     const [isDisablingSharing, setIsDisablingSharing] = useState(false)
     const [isRefreshing, setIsRefreshing] = useState(false)
@@ -168,29 +168,25 @@ export default function CvScreen() {
     const handleDisableSharing = async () => {
         if (!user?.id) return
 
-        Alert.alert(
+        showConfirm(
             'Disabilita condivisione',
             'Sei sicuro di voler disabilitare la condivisione del tuo CV? Il link pubblico non sarà più accessibile.',
-            [
-                { text: 'Annulla', style: 'cancel' },
-                {
-                    text: 'Disabilita',
-                    style: 'destructive',
-                    onPress: async () => {
-                        try {
-                            setIsDisablingSharing(true)
-                            await disableCvSharing(user.id)
-                            await queryClient.invalidateQueries({ queryKey: ['cv', user.id] })
-                            await refetch()
-                            showInfo('Condivisione disabilitata', 'Il tuo CV non è più pubblico')
-                        } catch {
-                            showError('Impossibile disabilitare la condivisione', 'Controlla la connessione e riprova.')
-                        } finally {
-                            setIsDisablingSharing(false)
-                        }
-                    }
+            'Disabilita',
+            async () => {
+                try {
+                    setIsDisablingSharing(true)
+                    await disableCvSharing(user.id)
+                    await queryClient.invalidateQueries({ queryKey: ['cv', user.id] })
+                    await refetch()
+                    showInfo('Condivisione disabilitata', 'Il tuo CV non è più pubblico')
+                } catch {
+                    showError('Impossibile disabilitare la condivisione', 'Controlla la connessione e riprova.')
+                } finally {
+                    setIsDisablingSharing(false)
                 }
-            ]
+            },
+            'Annulla',
+            'error'
         )
     }
 
@@ -267,21 +263,9 @@ export default function CvScreen() {
             const { uri } = await Print.printToFileAsync({ html })
             
             // Ask if user wants to share the PDF using custom alert
-            showSuccess('PDF Generato', 'Il PDF è stato salvato', () => {
-                Alert.alert(
-                    'Condividi PDF',
-                    'Vuoi condividere il PDF?',
-                    [
-                        { text: 'No', style: 'cancel' },
-                        {
-                            text: 'Sì',
-                            onPress: async () => {
-                                await Sharing.shareAsync(uri)
-                            }
-                        }
-                    ]
-                )
-            })
+            showConfirm('PDF Generato', 'Il PDF è stato salvato. Vuoi condividerlo?', 'Condividi', async () => {
+                await Sharing.shareAsync(uri)
+            }, 'Non ora', 'success')
         } catch (error: any) {
             showError('Impossibile generare il PDF', 'Riprova tra qualche istante.')
         }

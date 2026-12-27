@@ -6,7 +6,6 @@ import {
     TextInput,
     ScrollView,
     TouchableOpacity,
-    Alert,
     Modal,
 } from 'react-native'
 import { useRoute } from '@react-navigation/native'
@@ -20,7 +19,7 @@ export default function EditCvScreen() {
     const route = useRoute<any>()
 
     const playerId = route.params?.playerId
-    const { showError, showSuccess } = useGlobalAlert()
+    const { showError, showSuccess, showConfirm } = useGlobalAlert()
 
 
     const queryClient = useQueryClient()
@@ -168,25 +167,21 @@ export default function EditCvScreen() {
     }
 
     const handleDeleteHighlight = (highlightId: string) => {
-        Alert.alert(
+        showConfirm(
             'Elimina highlight',
             'Sei sicuro di voler eliminare questo highlight?',
-            [
-                { text: 'Annulla', style: 'cancel' },
-                {
-                    text: 'Elimina',
-                    style: 'destructive',
-                    onPress: async () => {
-                        try {
-                            await deleteCvHighlight(playerId, highlightId)
-                            showSuccess('Successo', 'Highlight eliminato')
-                            await load()
-                        } catch (error: any) {
-                            showError('Errore', error.message || 'Impossibile eliminare highlight')
-                        }
-                    }
+            'Elimina',
+            async () => {
+                try {
+                    await deleteCvHighlight(playerId, highlightId)
+                    showSuccess('Successo', 'Highlight eliminato')
+                    await load()
+                } catch (error: any) {
+                    showError('Errore', error.message || 'Impossibile eliminare highlight')
                 }
-            ]
+            },
+            'Annulla',
+            'error'
         )
     }
 

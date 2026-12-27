@@ -22,6 +22,7 @@ interface AlertContextType {
     showSuccess: (title: string, message: string, onConfirm?: () => void) => void
     showError: (title: string, message: string, onConfirm?: () => void) => void
     showWarning: (title: string, message: string, onConfirm?: () => void, onCancel?: () => void) => void
+    showConfirm: (title: string, message: string, confirmText: string, onConfirm: () => void, cancelText?: string, type?: AlertState['type']) => void
     showInfo: (title: string, message: string, onConfirm?: () => void) => void
 }
 
@@ -96,6 +97,22 @@ export const AlertProvider: React.FC<AlertProviderProps> = ({ children }) => {
         })
     }
 
+    const showConfirm = (title: string, message: string, confirmText: string, onConfirm: () => void, cancelText = 'Annulla', type: AlertState['type'] = 'warning') => {
+        showAlert({
+            title,
+            message,
+            type,
+            showCancel: true,
+            confirmText,
+            cancelText,
+            onConfirm: () => {
+                onConfirm()
+                hideAlert()
+            },
+            onCancel: hideAlert,
+        })
+    }
+
     const showInfo = (title: string, message: string, onConfirm?: () => void) => {
         showAlert({
             title,
@@ -115,6 +132,7 @@ export const AlertProvider: React.FC<AlertProviderProps> = ({ children }) => {
         showSuccess,
         showError,
         showWarning,
+        showConfirm,
         showInfo,
     }
 
