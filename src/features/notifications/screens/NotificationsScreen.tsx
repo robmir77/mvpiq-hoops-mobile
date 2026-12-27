@@ -21,10 +21,11 @@ import {
     useDeleteAllNotifications
 } from '../hooks/useNotifications'
 import { Notification, NotificationType } from '../types/notifications.types'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 
 export default function NotificationsScreen() {
     const navigation = useNavigation<any>()
+    const { showWarning } = useGlobalAlert()
     const auth = useContext(AuthContext)
     
     if (!auth) return null
@@ -38,7 +39,7 @@ export default function NotificationsScreen() {
     const markAsReadMutation = useMarkNotificationAsRead()
     const markAllAsReadMutation = useMarkAllNotificationsAsRead()
     const deleteAllMutation = useDeleteAllNotifications()
-    const { alert, showWarning } = useCustomAlert()
+    
 
     const handleMarkAsRead = (notificationId: string) => {
         markAsReadMutation.mutate(notificationId)
@@ -324,7 +325,6 @@ export default function NotificationsScreen() {
                     Array.isArray(notifications) ? notifications.map(renderNotification) : []
                 )}
             </ScrollView>
-            <CustomAlert {...alert} />
         </View>
     )
 }

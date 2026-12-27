@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react'
 import {
-    ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet,
+    ActivityIndicator, RefreshControl, ScrollView, StyleSheet,
     Image, Text, TextInput, TouchableOpacity, View,
 } from 'react-native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -8,6 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import { createConversation } from '@/features/messaging/api/messaging.api'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import {
     acceptFriendRequest, blockUser, cancelFriendRequest, declineFriendRequest,
     discoverFriends, FriendRequest, FriendUser, getBlockedUsers,
@@ -51,6 +52,7 @@ function ActionButton({ label, onPress, secondary = false, danger = false, disab
 
 export default function FriendsScreen() {
     const auth = useContext(AuthContext)
+    const { showSuccess, showError, showConfirm } = useGlobalAlert()
     const navigation = useNavigation<any>()
     const userId = auth?.user?.id ?? ''
     const queryClient = useQueryClient()
@@ -95,9 +97,9 @@ export default function FriendsScreen() {
         try {
             await action()
             await invalidateAll()
-            if (successMessage) Alert.alert('Amici', successMessage)
+            if (successMessage) showSuccess('Amici', successMessage)
         } catch (error: any) {
-            Alert.alert('Operazione non riuscita', error?.message || 'Riprova tra poco.')
+            showError('Operazione non riuscita', error?.message || 'Riprova tra poco.')
         } finally {
             setBusyUserId(null)
         }
@@ -112,17 +114,14 @@ export default function FriendsScreen() {
             })
             navigation.getParent()?.navigate('ChatScreen', { conversationId: conversation.id })
         } catch (error: any) {
-            Alert.alert('Chat non disponibile', error?.message || 'Impossibile aprire la conversazione.')
+            showError('Chat non disponibile', error?.message || 'Impossibile aprire la conversazione.')
         } finally {
             setBusyUserId(null)
         }
     }
 
     const confirm = (title: string, message: string, action: () => void) =>
-        Alert.alert(title, message, [
-            { text: 'Annulla', style: 'cancel' },
-            { text: 'Conferma', style: 'destructive', onPress: action },
-        ])
+        showConfirm(title, message, 'Conferma', action, 'Annulla', 'error')
 
     const renderFriend = (friend: FriendUser) => (
         <View key={friend.id} style={styles.personCard}>

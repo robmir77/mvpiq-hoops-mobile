@@ -1,12 +1,12 @@
 import React, { useContext, useEffect, useState } from 'react'
-import { View, Text, Image, StyleSheet, FlatList, TouchableOpacity, TextInput, ActivityIndicator, RefreshControl, Linking, Alert } from 'react-native'
+import { View, Text, Image, StyleSheet, FlatList, TouchableOpacity, TextInput, ActivityIndicator, RefreshControl, Linking } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { UserRole } from '@/features/auth/types/auth.types'
 import { colors } from '@/shared/theme/colors'
 import { globalStyles } from '@/shared/theme/globalStyles'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { deleteMedia, fetchMyMedia, fetchPublicMedia, fetchVideosByAthlete, grantMediaPublicationConsent, revokeMediaPublicationConsent, MediaAsset, uploadMediaVideo } from '../api/media.api'
 import { getPublicTeams, PublicTeam } from '@/features/teams/api/organizationTeams.api'
 import { getPlayerByUserId } from '@/features/profile/api/profile.api'
@@ -17,7 +17,7 @@ export default function MediaScreen() {
     const userId = auth?.user?.id ?? ''
     const isGuest = auth?.activeRole === UserRole.GUEST
     const qc = useQueryClient()
-    const { alert, showError, showSuccess } = useCustomAlert()
+    const { showError, showSuccess, showConfirm } = useGlobalAlert()
     const [title, setTitle] = useState('')
     const [description, setDescription] = useState('')
     const [activeTab, setActiveTab] = useState<'MINE' | 'COMMUNITY'>(isGuest ? 'COMMUNITY' : 'MINE')
@@ -131,10 +131,7 @@ export default function MediaScreen() {
         }
     }
 
-    const confirmDelete = (item: MediaAsset) => Alert.alert('Elimina video', 'Vuoi eliminare definitivamente questo video?', [
-        { text: 'Annulla', style: 'cancel' },
-        { text: 'Elimina', style: 'destructive', onPress: () => deleteMutation.mutate(item.id) },
-    ])
+    const confirmDelete = (item: MediaAsset) => showConfirm('Elimina video', 'Vuoi eliminare definitivamente questo video?', 'Elimina', () => deleteMutation.mutate(item.id), 'Annulla', 'error')
 
     const renderItem = ({ item }: { item: MediaAsset }) => (
         <View style={styles.card}>
@@ -145,7 +142,7 @@ export default function MediaScreen() {
                 <Text style={styles.itemMeta}>{item.visibility || 'PRIVATE'} · {item.createdAt ? new Date(item.createdAt).toLocaleDateString('it-IT') : 'Caricato'}</Text>
                 <View style={styles.actions}>
                     <TouchableOpacity onPress={() => item.storageUrl ? Linking.openURL(item.storageUrl) : showError('Video non disponibile', 'Il contenuto privato non è accessibile da questo account.') } disabled={!item.storageUrl}><Text style={styles.action}>Apri video</Text></TouchableOpacity>
-                    {activeTab === 'MINE' ? <TouchableOpacity onPress={() => confirmDelete(item)} disabled={deleteMutation.isPending}><Text style={[styles.action, { color: '#ef4444' }]}>Elimina</Text></TouchableOpacity> : <Text style={styles.itemMeta}>{item.ownerDisplayName || 'Giocatore'}</Text>}
+                    {activeTab === 'MINE' ? <TouchableOpacity onPress={() => confirmDelete(item)} disabled={deleteMutation.isPending}><Text style={[styles.action, { color: colors.error }]}>Elimina</Text></TouchableOpacity> : <Text style={styles.itemMeta}>{item.ownerDisplayName || 'Giocatore'}</Text>}
                 </View>
             </View>
         </View>
@@ -153,7 +150,6 @@ export default function MediaScreen() {
 
     return (
         <View style={globalStyles.container}>
-            <CustomAlert {...alert} />
             <FlatList
                 data={visibleItems}
                 keyExtractor={item => item.id}
@@ -213,10 +209,7 @@ export default function MediaScreen() {
                                     <TouchableOpacity
                                         style={[styles.consentButton, revokePublicationMutation.isPending && styles.consentButtonDisabled]}
                                         disabled={revokePublicationMutation.isPending}
-                                        onPress={() => Alert.alert('Revocare il consenso?', 'Il video tornerà privato e non sarà più mostrato nella community.', [
-                                            { text: 'Annulla', style: 'cancel' },
-                                            { text: 'Revoca consenso', style: 'destructive', onPress: () => revokePublicationMutation.mutate(item.id) },
-                                        ])}
+                                        onPress={() => showConfirm('Revocare il consenso?', 'Il video tornerà privato e non sarà più mostrato nella community.', 'Revoca consenso', () => revokePublicationMutation.mutate(item.id), 'Annulla', 'error')}
                                         accessibilityRole="button"
                                     >
                                         <Text style={styles.consentButtonText}>Revoca consenso</Text>
@@ -269,10 +262,7 @@ export default function MediaScreen() {
                                         <TouchableOpacity
                                             style={[styles.consentButton, revokePublicationMutation.isPending && styles.consentButtonDisabled]}
                                             disabled={revokePublicationMutation.isPending}
-                                            onPress={() => Alert.alert('Revocare il consenso?', 'Il video tornerà privato e non sarà più mostrato nella community.', [
-                                                { text: 'Annulla', style: 'cancel' },
-                                                { text: 'Revoca consenso', style: 'destructive', onPress: () => revokePublicationMutation.mutate(asset.id) },
-                                            ])}
+                                            onPress={() => showConfirm('Revocare il consenso?', 'Il video tornerà privato e non sarà più mostrato nella community.', 'Revoca consenso', () => revokePublicationMutation.mutate(asset.id), 'Annulla', 'error')}
                                             accessibilityRole="button"
                                         >
                                             <Text style={styles.consentButtonText}>Revoca consenso del tutore</Text>
@@ -331,7 +321,7 @@ const styles = StyleSheet.create({
     limit: { color: colors.textSecondary, fontSize: 11, marginTop: 8 },
     sectionTitle: { color: colors.textPrimary, fontSize: 17, fontWeight: '700', marginBottom: 10 },
     card: { flexDirection: 'row', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 12, padding: 12, marginBottom: 10, gap: 12 },
-    videoIcon: { width: 58, height: 58, borderRadius: 10, backgroundColor: '#1a2540', alignItems: 'center', justifyContent: 'center' },
+    videoIcon: { width: 58, height: 58, borderRadius: 10, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
     itemTitle: { color: colors.textPrimary, fontSize: 15, fontWeight: '700' },
     itemDescription: { color: colors.textSecondary, fontSize: 12, marginTop: 3 },
     itemMeta: { color: colors.textSecondary, fontSize: 11, marginTop: 5 },
