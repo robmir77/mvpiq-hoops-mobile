@@ -92,7 +92,7 @@ export default function CvScreen() {
         try {
             if (cv?.sharing?.shareEnabled) {
                 // Already sharing, show options
-                const shareUrl = cv.sharing.publicUrl || (cv.sharing.shareToken ? `https://app.mvpiq-hoops.com/public/cv/${cv.sharing.shareToken}/view` : '')
+                const shareUrl = cv.sharing.publicUrl || ''
                 if (!shareUrl) { showInfo('Link non disponibile', 'Il CV risulta pubblicato ma il link non è disponibile. Aggiorna la schermata e riprova.'); return }
                 Alert.alert(
                     'Condividi CV',
