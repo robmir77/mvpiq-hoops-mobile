@@ -2,7 +2,6 @@ import React, { useState, useContext } from 'react'
 import {
   View,
   Text,
-  TextInput,
   FlatList,
   TouchableOpacity,
   StyleSheet,
@@ -97,7 +96,7 @@ export default function NewChatScreen() {
           ) : null}
         </View>
         {isCreating ? (
-          <ActivityIndicator size="small" color="#F97316" />
+          <ActivityIndicator size="small" color={colors.primary} />
         ) : (
           <Text style={styles.arrow}>›</Text>
         )}

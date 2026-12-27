@@ -1,9 +1,8 @@
 // src/shared/components/ErrorMessage.tsx
 
 import React from 'react'
-import { View, Text, StyleSheet } from 'react-native'
-import { AppButton } from '@/shared/components/AppButton'
-import { colors, spacing, typography } from '@/shared/theme/colors'
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { colors, spacing, radii, typography } from '@/shared/theme/colors'
 
 interface Props {
     message: string
@@ -23,7 +22,9 @@ export const ErrorMessage: React.FC<Props> = ({
             <Text style={styles.icon}>{icon}</Text>
             <Text style={styles.message}>{message}</Text>
             {onRetry && (
-                <AppButton label={retryText} onPress={onRetry} size="small" fullWidth={false} />
+                <TouchableOpacity style={styles.retryButton} onPress={onRetry}>
+                    <Text style={styles.retryText}>{retryText}</Text>
+                </TouchableOpacity>
             )}
         </View>
     )
@@ -47,5 +48,16 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         marginBottom: spacing.xl,
         lineHeight: typography.lineBody,
+    },
+    retryButton: {
+        backgroundColor: colors.primary,
+        paddingHorizontal: spacing.xl,
+        paddingVertical: spacing.sm + 2,
+        borderRadius: radii.sm,
+    },
+    retryText: {
+        color: colors.textPrimary,
+        fontWeight: 'bold',
+        fontSize: typography.body,
     },
 })

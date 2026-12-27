@@ -1,15 +1,12 @@
 import React, { useContext, useState, useEffect } from 'react'
 import {
-    View, Text, StyleSheet, ScrollView,
+    View, Text, StyleSheet, ScrollView, TextInput,
     TouchableOpacity, ActivityIndicator, Switch, Platform,
 } from 'react-native'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { Picker } from '@react-native-picker/picker'
 import { colors } from '@/shared/theme/colors'
 import { globalStyles } from '@/shared/theme/globalStyles'
-import { AppButton } from '@/shared/components/AppButton'
-import { AppTextField } from '@/shared/components/AppTextField'
-import { ScreenHeader } from '@/shared/components/ScreenHeader'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { useCreateEvent, useUpdateEvent, useLocations, useEvent, useCreateLocation } from '../hooks/useEvents'
 import { EventType, EventVisibility, CreateEventPayload } from '../types/events.types'
@@ -211,7 +208,7 @@ export default function EventCreateScreen({ route, navigation }: any) {
     return (
         <View style={globalStyles.container}>
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
-                <ScreenHeader title={isEdit ? 'Modifica evento' : 'Crea evento'} subtitle="Organizza una partita, un allenamento o un evento per la community." />
+                <Text style={styles.screenTitle} accessibilityRole="header">{isEdit ? 'Modifica evento' : 'Crea evento'}</Text>
 
                 {/* Tipo */}
                 <Text style={styles.label}>Tipo evento *</Text>
@@ -235,10 +232,27 @@ export default function EventCreateScreen({ route, navigation }: any) {
                 </View>
 
                 {/* Titolo */}
-                <AppTextField label="Titolo *" placeholder="Es. 5vs5 domenica mattina" value={title} onChangeText={setTitle} maxLength={200} />
+                <Text style={styles.label}>Titolo *</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="Es. 5vs5 domenica mattina"
+                    placeholderTextColor={colors.textSecondary}
+                    value={title}
+                    onChangeText={setTitle}
+                    maxLength={200}
+                />
 
                 {/* Descrizione */}
-                <AppTextField label="Descrizione" placeholder="Regole, livello richiesto, cosa portare..." value={description} onChangeText={setDescription} multiline inputStyle={{ minHeight: 92, textAlignVertical: 'top' }} />
+                <Text style={styles.label}>Descrizione</Text>
+                <TextInput
+                    style={[styles.input, styles.textArea]}
+                    placeholder="Regole, livello richiesto, cosa portare..."
+                    placeholderTextColor={colors.textSecondary}
+                    value={description}
+                    onChangeText={setDescription}
+                    multiline
+                    numberOfLines={3}
+                />
 
                 {/* Data inizio */}
                 <Text style={styles.label}>Data inizio *</Text>
@@ -309,11 +323,35 @@ export default function EventCreateScreen({ route, navigation }: any) {
                 )}
 
                 {/* Max partecipanti */}
-                <AppTextField label="Max partecipanti (lascia vuoto = nessun limite)" placeholder="Es. 10" value={maxParticipants} onChangeText={v => setMaxParticipants(v.replace(/\D/g, ''))} keyboardType="number-pad" />
+                <Text style={styles.label}>Max partecipanti (lascia vuoto = nessun limite)</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="Es. 10"
+                    placeholderTextColor={colors.textSecondary}
+                    value={maxParticipants}
+                    onChangeText={v => setMaxParticipants(v.replace(/\D/g, ''))}
+                    keyboardType="number-pad"
+                />
 
-                <AppTextField label="Quota di partecipazione (€) · facoltativa" placeholder="Es. 5,00" value={entryFee} onChangeText={setEntryFee} keyboardType="decimal-pad" />
+                <Text style={styles.label}>Quota di partecipazione (€) · facoltativa</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="Es. 5,00"
+                    placeholderTextColor={colors.textSecondary}
+                    value={entryFee}
+                    onChangeText={setEntryFee}
+                    keyboardType="decimal-pad"
+                />
 
-                <AppTextField label="Premi in palio · facoltativo" placeholder="Descrivi eventuali premi o riconoscimenti..." value={prizeDescription} onChangeText={setPrizeDescription} multiline inputStyle={{ minHeight: 84, textAlignVertical: 'top' }} />
+                <Text style={styles.label}>Premi in palio · facoltativo</Text>
+                <TextInput
+                    style={[styles.input, styles.textArea]}
+                    placeholder="Descrivi eventuali premi o riconoscimenti..."
+                    placeholderTextColor={colors.textSecondary}
+                    value={prizeDescription}
+                    onChangeText={setPrizeDescription}
+                    multiline
+                />
 
                 <View style={styles.switchRow}>
                     <View style={{ flex: 1 }}>
@@ -360,13 +398,27 @@ export default function EventCreateScreen({ route, navigation }: any) {
                     ))}
                 </ScrollView>
                 <Text style={styles.label}>Oppure aggiungi un nuovo campetto / struttura</Text>
-                <AppTextField label="Nome del luogo" placeholder="Nome del luogo" value={newLocationName} onChangeText={setNewLocationName} />
-                <AppTextField label="Indirizzo (facoltativo)" placeholder="Indirizzo" value={newLocationAddress} onChangeText={setNewLocationAddress} />
-                <AppTextField label="Città (facoltativa)" placeholder="Città" value={newLocationCity} onChangeText={setNewLocationCity} />
-                <AppButton label="＋ Crea e seleziona luogo" onPress={handleCreateLocation} loading={createLocationMutation.isPending} variant="secondary" />
+                <TextInput style={styles.input} placeholder="Nome del luogo" placeholderTextColor={colors.textSecondary} value={newLocationName} onChangeText={setNewLocationName} />
+                <TextInput style={styles.input} placeholder="Indirizzo (facoltativo)" placeholderTextColor={colors.textSecondary} value={newLocationAddress} onChangeText={setNewLocationAddress} />
+                <TextInput style={styles.input} placeholder="Città (facoltativa)" placeholderTextColor={colors.textSecondary} value={newLocationCity} onChangeText={setNewLocationCity} />
+                <TouchableOpacity style={styles.locationCreateButton} onPress={handleCreateLocation} disabled={createLocationMutation.isPending} accessibilityRole="button" accessibilityLabel="Crea e seleziona nuovo luogo">
+                    <Text style={styles.locationCreateButtonText}>{createLocationMutation.isPending ? 'Salvataggio...' : '＋ Crea e seleziona luogo'}</Text>
+                </TouchableOpacity>
 
                 {/* Save button */}
-                <AppButton label={isEdit ? 'Salva modifiche' : 'Crea evento'} accessibilityLabel={isEdit ? 'Salva modifiche evento' : 'Crea evento'} onPress={handleSave} loading={isSaving} />
+                <TouchableOpacity
+                    style={[styles.saveButton, isSaving && { opacity: 0.6 }]}
+                    onPress={handleSave}
+                    disabled={isSaving}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel={isEdit ? 'Salva modifiche evento' : 'Crea evento'}
+                >
+                    {isSaving
+                        ? <ActivityIndicator color="#fff" />
+                        : <Text style={styles.saveButtonText}>{isEdit ? 'Salva modifiche' : 'Crea evento'}</Text>
+                    }
+                </TouchableOpacity>
             </ScrollView>
         </View>
     )

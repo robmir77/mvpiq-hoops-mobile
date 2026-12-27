@@ -4,11 +4,13 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import {
     View,
     Text,
+    TextInput,
     StyleSheet,
     Image,
     KeyboardAvoidingView,
     Platform,
     TouchableOpacity,
+    ActivityIndicator,
     ScrollView,
 } from 'react-native';
 import { register } from '../api/auth';
@@ -17,10 +19,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext';
 import { useGlobalAlert } from '@/shared/context/AlertContext';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '@/app/navigation/types';
-import { AppButton } from '@/shared/components/AppButton'
-import { AppCard } from '@/shared/components/AppCard'
-import { AppTextField } from '@/shared/components/AppTextField'
-import { ScreenHeader } from '@/shared/components/ScreenHeader'
+import { globalStyles } from '@/shared/theme/globalStyles'
 import { colors } from '@/shared/theme/colors'
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
@@ -123,7 +122,7 @@ const RegisterScreen = ({ navigation }: Props) => {
 
     return (
         <KeyboardAvoidingView
-            style={{ flex: 1, backgroundColor: colors.background }}
+            style={{ flex: 1, backgroundColor: '#0F172A' }}
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
             <ScrollView
@@ -136,12 +135,33 @@ const RegisterScreen = ({ navigation }: Props) => {
                     resizeMode="contain"
                 />
 
-                <ScreenHeader title="Crea Account" subtitle="Unisciti per iniziare la tua crescita" align="center" />
+                <Text style={styles.title}>Crea Account</Text>
+                <Text style={styles.subtitle}>
+                    Unisciti per iniziare la tua crescita
+                </Text>
 
-                <AppCard variant="elevated" padding="xl">
-                    <AppTextField label="Username" placeholder="Scegli uno username" maxLength={30} value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
+                <View style={styles.card}>
+                    <TextInput
+                        style={styles.input}
+                        placeholder="Username"
+                        maxLength={30}
+                        placeholderTextColor="#94A3B8"
+                        value={username}
+                        onChangeText={setUsername}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                    />
 
-                    <AppTextField label="Email" placeholder="nome@esempio.it" maxLength={100} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" />
+                    <TextInput
+                        style={styles.input}
+                        placeholder="Email"
+                        maxLength={100}
+                        placeholderTextColor="#94A3B8"
+                        value={email}
+                        onChangeText={setEmail}
+                        autoCapitalize="none"
+                        keyboardType="email-address"
+                    />
 
                     <TouchableOpacity
                         style={styles.input}
@@ -149,7 +169,7 @@ const RegisterScreen = ({ navigation }: Props) => {
                         accessibilityRole="button"
                         accessibilityLabel="Seleziona data di nascita"
                     >
-                        <Text style={{ color: birthDate ? colors.textPrimary : colors.textMuted }}>
+                        <Text style={{ color: birthDate ? '#FFFFFF' : '#94A3B8' }}>
                             {birthDate ? new Date(birthDate + 'T12:00:00').toLocaleDateString('it-IT') : 'Data di nascita (obbligatoria)'}
                         </Text>
                     </TouchableOpacity>
@@ -172,20 +192,81 @@ const RegisterScreen = ({ navigation }: Props) => {
                             }}
                         />
                     )}
-                    <Text style={{ color: colors.textMuted, fontSize: 12, marginBottom: 14 }}>
+                    <Text style={{ color: '#94A3B8', fontSize: 12, marginBottom: 14 }}>
                         La data di nascita serve a determinare le tutele e i consensi applicabili agli utenti minorenni.
                     </Text>
 
-                    <AppTextField label="Nome visualizzato (opzionale)" placeholder="Come vuoi essere chiamato" maxLength={100} value={displayName} onChangeText={setDisplayName} autoCapitalize="words" />
+                    <TextInput
+                        style={styles.input}
+                        placeholder="Nome visualizzato (opzionale)"
+                        maxLength={100}
+                        placeholderTextColor="#94A3B8"
+                        value={displayName}
+                        onChangeText={setDisplayName}
+                        autoCapitalize="words"
+                    />
 
-                    <AppTextField label="Password" placeholder="Crea una password" maxLength={128} value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="new-password" rightAccessory={<TouchableOpacity accessibilityRole="button" accessibilityLabel={showPassword ? 'Nascondi password' : 'Mostra password'} onPress={() => setShowPassword(!showPassword)}><Text style={styles.eyeText}>{showPassword ? '🙈' : '👁️'}</Text></TouchableOpacity>} />
+                    <View style={styles.inputContainer}>
+                        <TextInput
+                            style={styles.inputWithIcon}
+                            placeholder="Password"
+                            maxLength={128}
+                            placeholderTextColor="#94A3B8"
+                            value={password}
+                            onChangeText={setPassword}
+                            secureTextEntry={!showPassword}
+                        />
+                        <TouchableOpacity
+                            style={styles.eyeIcon}
+                            onPress={() => setShowPassword(!showPassword)}
+                        >
+                            <Text style={styles.eyeText}>
+                                {showPassword ? '🙈' : '👁️'}
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
 
-                    <AppTextField label="Conferma password" placeholder="Ripeti la password" maxLength={128} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry={!showConfirmPassword} autoComplete="new-password" rightAccessory={<TouchableOpacity accessibilityRole="button" accessibilityLabel={showConfirmPassword ? 'Nascondi password' : 'Mostra password'} onPress={() => setShowConfirmPassword(!showConfirmPassword)}><Text style={styles.eyeText}>{showConfirmPassword ? '🙈' : '👁️'}</Text></TouchableOpacity>} />
+                    <View style={styles.inputContainer}>
+                        <TextInput
+                            style={styles.inputWithIcon}
+                            placeholder="Conferma Password"
+                            maxLength={128}
+                            placeholderTextColor="#94A3B8"
+                            value={confirmPassword}
+                            onChangeText={setConfirmPassword}
+                            secureTextEntry={!showConfirmPassword}
+                        />
+                        <TouchableOpacity
+                            style={styles.eyeIcon}
+                            onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                        >
+                            <Text style={styles.eyeText}>
+                                {showConfirmPassword ? '🙈' : '👁️'}
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
 
-                    <AppButton label="Crea Account" onPress={handleRegister} loading={loading} />
+                    <TouchableOpacity
+                        style={globalStyles.button}
+                        onPress={handleRegister}
+                        disabled={loading}
+                    >
+                        {loading ? (
+                            <ActivityIndicator color="#fff" />
+                        ) : (
+                            <Text style={globalStyles.buttonText}>Crea Account</Text>
+                        )}
+                    </TouchableOpacity>
 
-                    <AppButton label="Hai già un account? Accedi" onPress={() => navigation.navigate('Login')} variant="ghost" size="small" />
-                </AppCard>
+                    <TouchableOpacity
+                        style={styles.linkButton}
+                        onPress={() => navigation.navigate('Login')}
+                    >
+                        <Text style={styles.linkText}>
+                            Hai già un account? Accedi
+                        </Text>
+                    </TouchableOpacity>
+                </View>
             </ScrollView>
         </KeyboardAvoidingView>
     );
@@ -286,7 +367,7 @@ const styles = StyleSheet.create({
         borderBottomColor: colors.disabled,
     },
     roleOptionSelected: {
-        backgroundColor: colors.primary,
+        backgroundColor: '#F97316',
     },
     roleOptionText: {
         color: colors.textPrimary,
@@ -301,7 +382,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     linkText: {
-        color: colors.primary,
+        color: '#F97316',
         fontSize: 14,
         fontWeight: '500',
     },

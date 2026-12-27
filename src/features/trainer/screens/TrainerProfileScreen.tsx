@@ -15,6 +15,9 @@ import { SPECIALIZATION_LABELS } from '../api/trainer.api'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { colors } from '@/shared/theme/colors'
 import { AppTextField } from '@/shared/components/AppTextField'
+import { AppButton } from '@/shared/components/AppButton'
+import { AppCard } from '@/shared/components/AppCard'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
 
 const SPECIALIZATIONS = Object.keys(SPECIALIZATION_LABELS) as TrainerSpecialization[]
 
@@ -109,9 +112,7 @@ export default function TrainerProfileScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.body}>Non è stato possibile caricare il profilo Trainer. Controlla la connessione e riprova.</Text>
-        <TouchableOpacity style={styles.primaryButton} onPress={() => { void retry() }}>
-          <Text style={styles.primaryButtonText}>Riprova</Text>
-        </TouchableOpacity>
+        <AppButton label="Riprova" onPress={() => { void retry() }} fullWidth={false} />
       </View>
     )
   }
@@ -127,9 +128,11 @@ export default function TrainerProfileScreen() {
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{(profile?.displayName || auth?.user?.displayName || auth?.user?.username || 'T').trim().charAt(0).toUpperCase()}</Text>
           </View>
-          <Text style={styles.title}>{profile ? 'Profilo Allenatore' : 'Completa il profilo Trainer'}</Text>
-          {!profile ? <Text style={styles.hint}>Inserisci le informazioni professionali per presentarti ad atleti e società.</Text> : null}
-          <Text style={styles.subtitle}>{profile?.displayName || auth?.user?.displayName || auth?.user?.username || 'Il tuo profilo professionale'}</Text>
+          <ScreenHeader
+            title={profile ? 'Profilo Allenatore' : 'Completa il profilo Trainer'}
+            subtitle={!profile ? 'Inserisci le informazioni professionali per presentarti ad atleti e società.' : (profile?.displayName || auth?.user?.displayName || auth?.user?.username || 'Il tuo profilo professionale')}
+            align="center"
+          />
           {loadError && profile ? <Text style={styles.hint}>Non è stato possibile aggiornare i dati. Stai visualizzando l'ultima versione salvata; trascina verso il basso per riprovare.</Text> : null}
           <View style={[styles.visibility, formData.visibility === 'PUBLIC' ? styles.publicVisibility : styles.privateVisibility]}>
             <Text style={styles.visibilityText}>{formData.visibility === 'PUBLIC' ? 'Visibile pubblicamente' : 'Visibile solo a te'}</Text>
@@ -182,12 +185,11 @@ export default function TrainerProfileScreen() {
             </View>
             <Text style={styles.hint}>Se pubblico, la scheda professionale potrà essere trovata e consultata. I dati dell'account e le relazioni private restano separati.</Text>
 
-            <TouchableOpacity style={styles.primaryButton} onPress={save} disabled={saving}>
-              {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{profile ? 'Salva modifiche' : 'Crea profilo'}</Text>}
-            </TouchableOpacity>
+            <AppButton label={profile ? 'Salva modifiche' : 'Crea profilo'} onPress={save} loading={saving} />
             {profile ? (
-              <TouchableOpacity
-                style={styles.cancelButton}
+              <AppButton
+                label="Annulla modifiche"
+                variant="secondary"
                 onPress={() => {
                   if (!profile) return
                   setFormData({
@@ -202,20 +204,18 @@ export default function TrainerProfileScreen() {
                   setIsEditing(false)
                 }}
                 disabled={saving}
-              >
-                <Text style={styles.cancelButtonText}>Annulla modifiche</Text>
-              </TouchableOpacity>
+              />
             ) : null}
           </>
         ) : (
           <>
-            <View style={styles.section}>
+            <AppCard variant="outlined" padding="lg">
               <Text style={styles.sectionTitle}>Presentazione</Text>
               <Text style={styles.headline}>{profile.headline || 'Titolo non inserito'}</Text>
               <Text style={styles.body}>{profile.bio || 'Aggiungi una biografia per presentare il tuo percorso.'}</Text>
               <Text style={styles.meta}>Esperienza: {profile.experienceYears ?? 'Non indicata'} {profile.experienceYears === 1 ? 'anno' : 'anni'}</Text>
-            </View>
-            <View style={styles.section}>
+            </AppCard>
+            <AppCard variant="outlined" padding="lg">
               <Text style={styles.sectionTitle}>Specializzazioni</Text>
               <View style={styles.chips}>
                 {(profile.specializations || []).map(value => (
@@ -223,17 +223,15 @@ export default function TrainerProfileScreen() {
                 ))}
                 {!profile.specializations?.length && <Text style={styles.body}>Nessuna specializzazione indicata.</Text>}
               </View>
-            </View>
-            <View style={styles.section}>
+            </AppCard>
+            <AppCard variant="outlined" padding="lg">
               <Text style={styles.sectionTitle}>Qualifiche e metodo</Text>
               <Text style={styles.label}>Certificazioni</Text>
               <Text style={styles.body}>{profile.certificationSummary || 'Non indicate'}</Text>
               <Text style={styles.label}>Metodo di allenamento</Text>
               <Text style={styles.body}>{profile.methodology || 'Non indicato'}</Text>
-            </View>
-            <TouchableOpacity style={styles.primaryButton} onPress={() => setIsEditing(true)}>
-              <Text style={styles.primaryButtonText}>Modifica profilo</Text>
-            </TouchableOpacity>
+            </AppCard>
+            <AppButton label="Modifica profilo" onPress={() => setIsEditing(true)} />
           </>
         )}
       </ScrollView>
@@ -248,13 +246,10 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', paddingVertical: 18, marginBottom: 16 },
   avatar: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.cardElevated, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   avatarText: { color: colors.primary, fontSize: 30, fontWeight: '800' },
-  title: { color: colors.textPrimary, fontSize: 24, fontWeight: '800' },
-  subtitle: { color: colors.textSecondary, marginTop: 5 },
   visibility: { marginTop: 10, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 },
   publicVisibility: { backgroundColor: colors.successBorder },
   privateVisibility: { backgroundColor: colors.disabled },
   visibilityText: { color: colors.textPrimary, fontSize: 12, fontWeight: '600' },
-  section: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, marginBottom: 16 },
   sectionTitle: { color: colors.textPrimary, fontSize: 18, fontWeight: '700', marginTop: 16, marginBottom: 12 },
   label: { color: colors.textSecondary, fontSize: 13, marginTop: 12, marginBottom: 6 },
   input: { backgroundColor: colors.cardElevated, color: colors.textPrimary, borderRadius: 10, padding: 13, fontSize: 15 },
@@ -270,10 +265,6 @@ const styles = StyleSheet.create({
   choiceSelected: { borderColor: colors.primary, backgroundColor: colors.primaryPressed },
   choiceText: { color: colors.textPrimary, fontWeight: '600' },
   hint: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, marginTop: 10 },
-  primaryButton: { backgroundColor: colors.primary, borderRadius: 10, padding: 15, alignItems: 'center', marginTop: 16 },
-  primaryButtonText: { color: colors.textPrimary, fontWeight: '700', fontSize: 15 },
-  cancelButton: { borderWidth: 1, borderColor: colors.disabled, borderRadius: 10, padding: 13, alignItems: 'center', marginTop: 10 },
-  cancelButtonText: { color: colors.textSecondary, fontWeight: '600', fontSize: 14 },
   headline: { color: colors.textPrimary, fontSize: 16, fontWeight: '700', marginBottom: 8 },
   body: { color: colors.textSecondary, fontSize: 14, lineHeight: 21 },
   meta: { color: colors.textSecondary, fontSize: 13, marginTop: 12 },

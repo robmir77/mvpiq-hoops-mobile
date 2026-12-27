@@ -12,6 +12,7 @@ import {
     StyleSheet,
     Switch,
     Text,
+    TextInput,
     TouchableOpacity,
     View,
 } from 'react-native'
@@ -48,7 +49,6 @@ import {
 } from '../api/organizationTeams.api'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { colors } from '@/shared/theme/colors'
-import { AppTextField } from '@/shared/components/AppTextField'
 import { canConfirmTeamMatchReportForActiveRole, canManageOrganizationForActiveRole, canManageTeamForActiveRole } from '../utils/teamPermissions'
 import TeamMatchCallupPanel from './TeamMatchCallupPanel'
 import TeamMatchReportPanel from './TeamMatchReportPanel'
@@ -672,17 +672,17 @@ export default function TeamsHomeScreen() {
                         <ScrollView keyboardShouldPersistTaps="handled">
                             {modal === 'organization' ? (
                                 <>
-                                    <AppTextField label="Nome organizzazione" placeholder="Nome organizzazione" value={organizationName} onChangeText={setOrganizationName} />
-                                    <AppTextField label="Slug (opzionale)" placeholder="Slug" value={organizationSlug} onChangeText={setOrganizationSlug} autoCapitalize="none" />
-                                    <AppTextField label="Tipo organizzazione" placeholder="CLUB, ACADEMY, SCHOOL..." value={organizationType} onChangeText={setOrganizationType} autoCapitalize="characters" />
+                                    <TextInput style={styles.input} placeholder="Nome organizzazione" placeholderTextColor="#94A3B8" value={organizationName} onChangeText={setOrganizationName} />
+                                    <TextInput style={styles.input} placeholder="Slug (opzionale)" placeholderTextColor="#94A3B8" value={organizationSlug} onChangeText={setOrganizationSlug} autoCapitalize="none" />
+                                    <TextInput style={styles.input} placeholder="Tipo: CLUB, ACADEMY, SCHOOL..." placeholderTextColor="#94A3B8" value={organizationType} onChangeText={setOrganizationType} autoCapitalize="characters" />
                                 </>
                             ) : null}
                             {modal === 'team' ? (
                                 <>
-                                    <AppTextField label="Nome squadra" placeholder="Nome squadra" value={teamName} onChangeText={setTeamName} />
-                                    <AppTextField label="Codice sport" placeholder="BASKETBALL" value={sportCode} onChangeText={setSportCode} autoCapitalize="characters" />
-                                    <AppTextField label="Categoria / fascia d’età (opzionale)" placeholder="Es. Under 17" value={ageGroup} onChangeText={setAgeGroup} />
-                                    <AppTextField label="Categoria genere (opzionale)" placeholder="Maschile, Femminile, Mista" value={genderCategory} onChangeText={setGenderCategory} />
+                                    <TextInput style={styles.input} placeholder="Nome squadra" placeholderTextColor="#94A3B8" value={teamName} onChangeText={setTeamName} />
+                                    <TextInput style={styles.input} placeholder="Codice sport (BASKETBALL)" placeholderTextColor="#94A3B8" value={sportCode} onChangeText={setSportCode} autoCapitalize="characters" />
+                                    <TextInput style={styles.input} placeholder="Categoria / fascia d’età (opzionale)" placeholderTextColor="#94A3B8" value={ageGroup} onChangeText={setAgeGroup} />
+                                    <TextInput style={styles.input} placeholder="Categoria genere (opzionale)" placeholderTextColor="#94A3B8" value={genderCategory} onChangeText={setGenderCategory} />
                                     <Text style={styles.colorLabel}>Colore principale</Text>
                                     <View style={styles.colorRow}>
                                         {['#FF8C00', '#E53935', '#1565C0', '#2E7D32', '#6A1B9A', '#F5F5F5'].map(color => (
@@ -704,7 +704,7 @@ export default function TeamsHomeScreen() {
                             {modal === 'match' || modal === 'editMatch' ? (
                                 <>
                                     <Text style={styles.fieldLabel}>Avversario</Text>
-                                    <AppTextField label="Avversario" placeholder="Nome squadra avversaria" value={matchOpponent} onChangeText={setMatchOpponent} />
+                                    <TextInput style={styles.input} placeholder="Nome squadra avversaria" placeholderTextColor={colors.textSecondary} value={matchOpponent} onChangeText={setMatchOpponent} />
                                     <Text style={styles.fieldLabel}>Data della partita</Text>
                                     <TouchableOpacity style={styles.datePickerButton} onPress={() => setShowMatchDatePicker(true)} accessibilityRole="button" accessibilityLabel={`Seleziona data partita: ${matchDateValue.toLocaleDateString('it-IT')}`}>
                                         <Text style={styles.datePickerValue}>{matchDateValue.toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}</Text>
@@ -741,8 +741,8 @@ export default function TeamsHomeScreen() {
                                         </View>
                                     </View>
                                     <Text style={styles.searchHint}>Data e orario sono riferiti al fuso locale del dispositivo.</Text>
-                                    <AppTextField label="Impianto / luogo (opzionale)" placeholder="Nome del campo" value={matchVenue} onChangeText={setMatchVenue} />
-                                    <AppTextField label="Competizione (opzionale)" placeholder="Nome competizione" value={matchCompetition} onChangeText={setMatchCompetition} />
+                                    <TextInput style={styles.input} placeholder="Impianto / luogo (opzionale)" placeholderTextColor={colors.textSecondary} value={matchVenue} onChangeText={setMatchVenue} />
+                                    <TextInput style={styles.input} placeholder="Competizione (opzionale)" placeholderTextColor={colors.textSecondary} value={matchCompetition} onChangeText={setMatchCompetition} />
                                     <Text style={styles.fieldLabel}>Partita</Text>
                                     <View style={styles.roleRow}>
                                         {(['HOME', 'AWAY', 'NEUTRAL'] as const).map(value => (
@@ -756,11 +756,11 @@ export default function TeamsHomeScreen() {
                             {modal === 'editTeamProfile' ? (
                                 <>
                                     <Text style={styles.fieldLabel}>Nome squadra</Text>
-                                    <AppTextField label="Nome squadra" value={teamEditName} onChangeText={setTeamEditName} placeholder="Nome squadra" />
+                                    <TextInput style={styles.input} value={teamEditName} onChangeText={setTeamEditName} placeholder="Nome squadra" placeholderTextColor={colors.textSecondary} />
                                     <Text style={styles.fieldLabel}>Categoria / fascia d’età</Text>
-                                    <AppTextField label="Categoria / fascia d’età" value={teamEditAgeGroup} onChangeText={setTeamEditAgeGroup} placeholder="Es. Under 17" />
+                                    <TextInput style={styles.input} value={teamEditAgeGroup} onChangeText={setTeamEditAgeGroup} placeholder="Es. Under 17" placeholderTextColor={colors.textSecondary} />
                                     <Text style={styles.fieldLabel}>Categoria genere</Text>
-                                    <AppTextField label="Categoria genere" value={teamEditGenderCategory} onChangeText={setTeamEditGenderCategory} placeholder="Maschile, Femminile, Mista" />
+                                    <TextInput style={styles.input} value={teamEditGenderCategory} onChangeText={setTeamEditGenderCategory} placeholder="Es. Maschile, Femminile, Mista" placeholderTextColor={colors.textSecondary} />
                                     <Text style={styles.colorLabel}>Colore principale</Text>
                                     <View style={styles.colorRow}>
                                         {['#FF8C00', '#E53935', '#1565C0', '#2E7D32', '#6A1B9A', '#F5F5F5'].map(color => (
@@ -795,7 +795,15 @@ export default function TeamsHomeScreen() {
                             {modal === 'organizationMember' || modal === 'teamMember' || modal === 'editTeamMember' ? (
                                 <>
                                     {modal !== 'editTeamMember' ? <Text style={styles.fieldLabel}>Cerca una persona</Text> : null}
-                                    {modal !== 'editTeamMember' ? <AppTextField label="Cerca una persona" placeholder="Nome o username (almeno 2 caratteri)" value={memberSearch} onChangeText={value => { setMemberSearch(value); setSelectedMember(null) }} autoCapitalize="none" autoCorrect={false} /> : null}
+                                    {modal !== 'editTeamMember' ? <TextInput
+                                        style={styles.input}
+                                        placeholder="Nome o username (almeno 2 caratteri)"
+                                        placeholderTextColor="#94A3B8"
+                                        value={memberSearch}
+                                        onChangeText={value => { setMemberSearch(value); setSelectedMember(null) }}
+                                        autoCapitalize="none"
+                                        autoCorrect={false}
+                                    /> : null}
                                     {modal !== 'editTeamMember' && memberSearch.trim().length >= 2 && memberSearchQuery.isFetching ? <ActivityIndicator color={colors.primary} /> : null}
                                     {modal !== 'editTeamMember' && memberSearch.trim().length >= 2 && !memberSearchQuery.isFetching && (memberSearchQuery.data ?? []).length === 0 ? (
                                         <Text style={styles.searchHint}>Nessun profilo pubblico trovato. Controlla il nome o prova lo username.</Text>
@@ -815,7 +823,7 @@ export default function TeamsHomeScreen() {
                                     {selectedMember && modal !== 'editTeamMember' ? <Text style={styles.selectedPerson}>Selezionato: {selectedMember.displayName || selectedMember.username}</Text> : null}
                                     {editingMember && modal === 'editTeamMember' ? <Text style={styles.selectedPerson}>{editingMember.displayName || editingMember.username}</Text> : null}
                                     {modal === 'teamMember' ? <Text style={styles.searchHint}>La persona deve già appartenere a questa organizzazione. Se non è ancora presente, aggiungila prima all’organizzazione.</Text> : null}
-                                    {(modal === 'teamMember' || modal === 'editTeamMember') && teamMemberRole === 'PLAYER' ? <AppTextField label="Numero maglia (opzionale, 0–99)" placeholder="Es. 23" value={jerseyNumber} onChangeText={setJerseyNumber} keyboardType="number-pad" maxLength={2} /> : null}
+                                    {(modal === 'teamMember' || modal === 'editTeamMember') && teamMemberRole === 'PLAYER' ? <TextInput style={styles.input} placeholder="Numero maglia (opzionale, 0–99)" placeholderTextColor={colors.textSecondary} value={jerseyNumber} onChangeText={setJerseyNumber} keyboardType="number-pad" maxLength={2} /> : null}
                                     {modal === 'organizationMember' ? (
                                         <View style={styles.roleRow}>
                                             {(['MEMBER', 'PLAYER', 'TRAINER', 'ADMIN'] as OrganizationMembershipRole[]).map(role => (

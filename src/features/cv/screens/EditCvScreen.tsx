@@ -3,7 +3,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
     View,
     Text,
+    TextInput,
     ScrollView,
+    TouchableOpacity,
     Modal,
 } from 'react-native'
 import { useRoute } from '@react-navigation/native'
@@ -12,9 +14,6 @@ import { PlayerCv, PlayerCvTeam, PlayerCvHighlight } from '../types/cv.types'
 import { globalStyles } from '@/shared/theme/globalStyles'
 import { colors, spacing, radii, typography } from '@/shared/theme/colors'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
-import { AppButton } from '@/shared/components/AppButton'
-import { AppTextField } from '@/shared/components/AppTextField'
-import { ScreenHeader } from '@/shared/components/ScreenHeader'
 
 export default function EditCvScreen() {
     const route = useRoute<any>()
@@ -187,15 +186,38 @@ export default function EditCvScreen() {
     }
 
     if (isLoading) return <View style={[globalStyles.container, { flex: 1, justifyContent: 'center', alignItems: 'center' }]}><Text style={{ color: colors.textPrimary }}>Caricamento CV…</Text></View>
-    if (loadError) return <View style={[globalStyles.container, { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }]}><Text style={{ color: colors.textPrimary, textAlign: 'center', marginBottom: 14 }}>Impossibile caricare CV e highlights.</Text><AppButton label="Riprova" onPress={() => { void load() }} size="small" fullWidth={false} accessibilityLabel="Riprova a caricare il CV" /></View>
+    if (loadError) return <View style={[globalStyles.container, { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }]}><Text style={{ color: colors.textPrimary, textAlign: 'center', marginBottom: 14 }}>Impossibile caricare CV e highlights.</Text><TouchableOpacity onPress={() => { void load() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare il CV"><Text style={{ color: colors.primary, fontWeight: '700' }}>Riprova</Text></TouchableOpacity></View>
 
     return (
         <ScrollView style={globalStyles.container}>
-            <ScreenHeader title="Profilo CV" subtitle="Aggiorna presentazione, percorso sportivo e highlights." />
+            <Text style={globalStyles.sectionTitle} accessibilityRole="header">
+                Profilo CV
+            </Text>
 
-            <AppTextField label="Headline" placeholder="Titolo del profilo" accessibilityLabel="Titolo del CV sportivo" value={cv.headline} onChangeText={text => setCv({ ...cv, headline: text })} />
+            <Text style={globalStyles.label}>Headline</Text>
+            <TextInput
+                style={globalStyles.input}
+                placeholder="Titolo del profilo"
+                accessibilityLabel="Titolo del CV sportivo"
+                placeholderTextColor="#888"
+                value={cv.headline}
+                onChangeText={text =>
+                    setCv({ ...cv, headline: text })
+                }
+            />
 
-            <AppTextField label="Summary" multiline inputStyle={{ minHeight: 100, textAlignVertical: 'top' }} placeholder="Descrizione del profilo" accessibilityLabel="Descrizione del CV sportivo" value={cv.summary} onChangeText={text => setCv({ ...cv, summary: text })} />
+            <Text style={globalStyles.label}>Summary</Text>
+            <TextInput
+                style={[globalStyles.input, { height: 100 }]}
+                multiline
+                placeholder="Descrizione del profilo"
+                accessibilityLabel="Descrizione del CV sportivo"
+                placeholderTextColor="#888"
+                value={cv.summary}
+                onChangeText={text =>
+                    setCv({ ...cv, summary: text })
+                }
+            />
 
             <Text style={globalStyles.sectionTitle}>
                 Squadre
@@ -206,17 +228,81 @@ export default function EditCvScreen() {
                     key={index}
                     style={{ marginBottom: 20 }}
                 >
-                    <AppTextField label={`Nome squadra ${index + 1}`} placeholder="Nome squadra" value={team.teamName} onChangeText={text => updateTeam(index, 'teamName', text)} />
+                    <TextInput
+                        style={globalStyles.input}
+                        placeholder="Nome squadra"
+                        accessibilityLabel={`Nome squadra ${index + 1}`}
+                        placeholderTextColor="#888"
+                        value={team.teamName}
+                        onChangeText={text =>
+                            updateTeam(index, 'teamName', text)
+                        }
+                    />
 
-                    <AppTextField label={`Anno inizio squadra ${index + 1}`} placeholder="Anno inizio (es. 2020)" accessibilityLabel={`Anno inizio squadra ${index + 1}`} keyboardType="numeric" value={team.startYear ? String(team.startYear) : ''} onChangeText={text => { if (text === '') { updateTeam(index, 'startYear', undefined); return } const year = Number(text); if (text.length <= 4 && (text.length < 4 || (year >= 1900 && year <= new Date().getFullYear() + 10))) updateTeam(index, 'startYear', year) }} />
+                    <TextInput
+                        style={globalStyles.input}
+                        placeholder="Anno inizio (es. 2020)"
+                        accessibilityLabel={`Anno inizio squadra ${index + 1}`}
+                        keyboardType="numeric"
+                        placeholderTextColor="#888"
+                        value={
+                            team.startYear
+                                ? String(team.startYear)
+                                : ''
+                        }
+                        onChangeText={text => {
+                            // Allow empty or partial input during typing
+                            if (text === '') {
+                                updateTeam(index, 'startYear', undefined)
+                                return
+                            }
+                            const year = Number(text)
+                            // Only validate if input is complete (4 digits) or reasonable
+                            if (text.length <= 4 && (text.length < 4 || (year >= 1900 && year <= new Date().getFullYear() + 10))) {
+                                updateTeam(index, 'startYear', year)
+                            }
+                        }}
+                    />
 
-                    <AppTextField label={`Anno fine squadra ${index + 1}`} placeholder="Anno fine (es. 2023)" accessibilityLabel={`Anno fine squadra ${index + 1}`} keyboardType="numeric" value={team.endYear ? String(team.endYear) : ''} onChangeText={text => { if (text === '') { updateTeam(index, 'endYear', undefined); return } const year = Number(text); if (text.length <= 4 && (text.length < 4 || (year >= 1900 && year <= new Date().getFullYear() + 10))) updateTeam(index, 'endYear', year) }} />
+                    <TextInput
+                        style={globalStyles.input}
+                        placeholder="Anno fine (es. 2023)"
+                        accessibilityLabel={`Anno fine squadra ${index + 1}`}
+                        keyboardType="numeric"
+                        placeholderTextColor="#888"
+                        value={
+                            team.endYear
+                                ? String(team.endYear)
+                                : ''
+                        }
+                        onChangeText={text => {
+                            // Allow empty or partial input during typing
+                            if (text === '') {
+                                updateTeam(index, 'endYear', undefined)
+                                return
+                            }
+                            const year = Number(text)
+                            // Only validate if input is complete (4 digits) or reasonable
+                            if (text.length <= 4 && (text.length < 4 || (year >= 1900 && year <= new Date().getFullYear() + 10))) {
+                                updateTeam(index, 'endYear', year)
+                            }
+                        }}
+                    />
 
-                    <AppButton label="Rimuovi squadra" onPress={() => removeTeam(index)} variant="danger" size="small" accessibilityLabel={`Rimuovi squadra ${index + 1} dal CV`} />
+                    <TouchableOpacity
+                        style={globalStyles.button}
+                        onPress={() => removeTeam(index)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Rimuovi squadra ${index + 1} dal CV`}
+                    >
+                        <Text style={globalStyles.buttonText}>Rimuovi</Text>
+                    </TouchableOpacity>
                 </View>
             ))}
 
-            <AppButton label="Aggiungi squadra" onPress={addTeam} variant="secondary" accessibilityLabel="Aggiungi squadra al CV" />
+            <TouchableOpacity style={globalStyles.button} onPress={addTeam} accessibilityRole="button" accessibilityLabel="Aggiungi squadra al CV">
+                <Text style={globalStyles.buttonText}>Aggiungi squadra</Text>
+            </TouchableOpacity>
 
             <Text style={globalStyles.sectionTitle}>
                 Highlights
@@ -240,14 +326,30 @@ export default function EditCvScreen() {
                             {highlight.externalUrl}
                         </Text>
                     )}
-                    <AppButton label="Elimina highlight" onPress={() => handleDeleteHighlight(highlight.id || '')} variant="danger" size="small" accessibilityLabel={`Elimina highlight ${highlight.title || index + 1}`} />
+                    <TouchableOpacity
+                        style={[globalStyles.button, { backgroundColor: colors.error, marginTop: 8 }]}
+                        onPress={() => handleDeleteHighlight(highlight.id || '')}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Elimina highlight ${highlight.title || index + 1}`}
+                    >
+                        <Text style={globalStyles.buttonText}>Elimina</Text>
+                    </TouchableOpacity>
                 </View>
             ))}
 
-            <AppButton label="Aggiungi link esterno" onPress={() => setShowAddHighlightModal(true)} variant="outline" accessibilityLabel="Aggiungi link esterno agli highlights" />
+            <TouchableOpacity
+                style={[globalStyles.button, { backgroundColor: colors.cardElevated, borderWidth: 1, borderColor: colors.primary }]}
+                onPress={() => setShowAddHighlightModal(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Aggiungi link esterno agli highlights"
+            >
+                <Text style={globalStyles.buttonText}>Aggiungi link esterno</Text>
+            </TouchableOpacity>
 
             <View style={{ marginTop: 30 }}>
-                <AppButton label="Salva CV" onPress={save} loading={isSaving} accessibilityLabel="Salva CV" />
+                <TouchableOpacity style={globalStyles.button} onPress={save} disabled={isSaving} accessibilityRole="button" accessibilityLabel="Salva CV">
+                    <Text style={globalStyles.buttonText}>{isSaving ? 'Salvataggio…' : 'Salva CV'}</Text>
+                </TouchableOpacity>
             </View>
 
             {/* Add Highlight Modal */}
@@ -274,15 +376,57 @@ export default function EditCvScreen() {
                             Aggiungi Highlight
                         </Text>
 
-                        <AppTextField label="Titolo *" placeholder="Titolo del highlight" accessibilityLabel="Titolo highlight" value={newHighlightTitle} onChangeText={setNewHighlightTitle} />
+                        <Text style={{ color: colors.textPrimary, marginBottom: 5 }}>Titolo *</Text>
+                        <TextInput
+                            style={globalStyles.input}
+                            placeholder="Titolo del highlight"
+                            accessibilityLabel="Titolo highlight"
+                            placeholderTextColor="#888"
+                            value={newHighlightTitle}
+                            onChangeText={setNewHighlightTitle}
+                        />
 
-                        <AppTextField label="URL video *" placeholder="https://youtube.com/..." accessibilityLabel="URL video highlight" keyboardType="url" autoCapitalize="none" autoCorrect={false} value={newHighlightUrl} onChangeText={setNewHighlightUrl} />
+                        <Text style={{ color: colors.textPrimary, marginBottom: 5, marginTop: 10 }}>URL Video *</Text>
+                        <TextInput
+                            style={globalStyles.input}
+                            placeholder="https://youtube.com/..."
+                            accessibilityLabel="URL video highlight"
+                            keyboardType="url"
+                            autoCapitalize="none"
+                            placeholderTextColor="#888"
+                            value={newHighlightUrl}
+                            onChangeText={setNewHighlightUrl}
+                        />
 
-                        <AppTextField label="Descrizione" multiline inputStyle={{ minHeight: 80, textAlignVertical: 'top' }} placeholder="Descrizione opzionale" accessibilityLabel="Descrizione highlight" value={newHighlightDescription} onChangeText={setNewHighlightDescription} />
+                        <Text style={{ color: colors.textPrimary, marginBottom: 5, marginTop: 10 }}>Descrizione</Text>
+                        <TextInput
+                            style={[globalStyles.input, { height: 80 }]}
+                            multiline
+                            placeholder="Descrizione opzionale"
+                            accessibilityLabel="Descrizione highlight"
+                            placeholderTextColor="#888"
+                            value={newHighlightDescription}
+                            onChangeText={setNewHighlightDescription}
+                        />
 
                         <View style={{ flexDirection: 'row', gap: 10, marginTop: 20 }}>
-                            <AppButton label="Annulla" onPress={() => setShowAddHighlightModal(false)} variant="secondary" size="medium" fullWidth={false} style={{ flex: 1, marginBottom: 0 }} accessibilityLabel="Annulla aggiunta highlight" />
-                            <AppButton label="Aggiungi" onPress={handleAddExternalHighlight} loading={isAddingHighlight} size="medium" fullWidth={false} style={{ flex: 1, marginBottom: 0 }} accessibilityLabel="Aggiungi highlight esterno" />
+                            <TouchableOpacity
+                                style={[globalStyles.button, { flex: 1, backgroundColor: colors.cardElevated }]}
+                                onPress={() => setShowAddHighlightModal(false)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Annulla aggiunta highlight"
+                            >
+                                <Text style={globalStyles.buttonText}>Annulla</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                style={[globalStyles.button, { flex: 1 }]}
+                                onPress={handleAddExternalHighlight}
+                                disabled={isAddingHighlight}
+                                accessibilityRole="button"
+                                accessibilityLabel="Aggiungi highlight esterno"
+                            >
+                                <Text style={globalStyles.buttonText}>Aggiungi</Text>
+                            </TouchableOpacity>
                         </View>
                     </View>
                 </View>
