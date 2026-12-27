@@ -17,7 +17,7 @@ import { MainStackParamList } from '@/app/navigation/types'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Goal } from '@/features/goals/types/goals.types'
 import { useNavigationSections } from '@/features/navigation/hooks/useNavigationSections'
-import { RoleDashboard, RoleQuickActions, RoleScheduleWidget, RoleRecentNotifications, summarizeCallups } from '@/features/home/components/RoleDashboard'
+import { RoleDashboard, RoleQuickActions, RoleScheduleWidget, RoleRecentNotifications, summarizeCallups, canLoadAdminOnlineUsers } from '@/features/home/components/RoleDashboard'
 import { useUnreadNotificationsCount, useUserNotifications } from '@/features/notifications/hooks/useNotifications'
 import { getMyTeams, getMyOrganizations, getOrganizationTeams, getTeamMatches, getTeamMatchCallup } from '@/features/teams/api/organizationTeams.api'
 import { useGlobalRanking } from '@/features/ranking/hooks/useRanking'
@@ -50,6 +50,7 @@ export default function HomeScreen() {
     const isTrainer = auth?.activeRole === UserRole.TRAINER
     const isScout = auth?.activeRole === UserRole.SCOUT
     const { accessibleSections, isLoading: navigationLoading } = useNavigationSections()
+    const hasAdminUsersAccess = canLoadAdminOnlineUsers(auth?.activeRole, accessibleSections)
     const canReadNotifications = accessibleSections.some(section => section.id === 'notifications' || section.id === 'admin_notifications')
     const { data: unreadNotifications } = useUnreadNotificationsCount(canReadNotifications ? user?.id : undefined)
     const { data: userNotifications = [], isLoading: notificationsLoading, isError: notificationsError } = useUserNotifications(canReadNotifications ? user?.id : undefined)
@@ -131,7 +132,7 @@ export default function HomeScreen() {
         matchQueries.some(query => query.isFetching) || callupQueries.some(query => query.isFetching)
     const { data: profile, isLoading: profileLoading } = useProfile(isPlayer ? user?.id : undefined)
     const { data: goals = [], isLoading: goalsLoading, isError: goalsError, refetch, isRefetching } = useGoals(isPlayer ? user?.id : undefined)
-    const { data: onlineUsers = [], isLoading: onlineUsersLoading, isError: onlineUsersError, isFetching: onlineUsersFetching, refetch: refetchOnlineUsers } = useOnlineUsers(isAdmin ? 15 : undefined)
+    const { data: onlineUsers = [], isLoading: onlineUsersLoading, isError: onlineUsersError, isFetching: onlineUsersFetching, refetch: refetchOnlineUsers } = useOnlineUsers(hasAdminUsersAccess ? 15 : undefined)
     const hasTrainerClientsAccess = accessibleSections.some(section => section.id === 'trainer_clients')
     const { data: trainerClients = [], isLoading: trainerClientsLoading, isError: trainerClientsError, isFetching: trainerClientsFetching } = useQuery({
         queryKey: ['dashboard-trainer-clients', user?.id],
@@ -373,6 +374,7 @@ export default function HomeScreen() {
                 <>
                     <RoleQuickActions role={UserRole.ADMIN} sections={accessibleSections} unreadCount={unreadCount} onNavigate={(route) => navigation.navigate(route as never)} />
                     {canReadNotifications && <RoleRecentNotifications notifications={userNotifications} loading={notificationsLoading} error={notificationsError} onRetry={refresh} onNavigate={() => notificationRoute && navigation.navigate(notificationRoute as never)} />}
+{hasAdminUsersAccess && (
                     <View style={styles.adminCard}>
                         <View style={styles.adminHeader}>
                             <View style={{ flex: 1 }}>
@@ -418,6 +420,7 @@ export default function HomeScreen() {
                             </>
                         )}
                     </View>
+                    )}
                 </>
             ) : (
                 <RoleDashboard
