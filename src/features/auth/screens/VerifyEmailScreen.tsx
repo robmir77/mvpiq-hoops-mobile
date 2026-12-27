@@ -4,7 +4,9 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '@/app/navigation/types';
 import { resendVerification, verifyEmail } from '../api/auth';
 import { useGlobalAlert } from '@/shared/context/AlertContext';
-import { globalStyles } from '@/shared/theme/globalStyles';
+import { globalStyles } from '@/shared/theme/globalStyles'
+import { colors } from '@/shared/theme/colors';
+import { colors } from '@/shared/theme/colors';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'VerifyEmail'>;
 
@@ -76,12 +78,12 @@ export default function VerifyEmailScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
-    screen: { flex: 1, backgroundColor: '#0F172A' },
+    screen: { flex: 1, backgroundColor: colors.background },
     container: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-    title: { color: '#FFFFFF', fontSize: 26, fontWeight: '700', textAlign: 'center' },
-    subtitle: { color: '#94A3B8', fontSize: 14, textAlign: 'center', marginTop: 12, marginBottom: 24 },
-    card: { backgroundColor: '#1E293B', padding: 24, borderRadius: 20 },
-    input: { backgroundColor: '#334155', borderRadius: 12, padding: 14, color: '#FFFFFF', marginBottom: 16 },
+    title: { color: colors.textPrimary, fontSize: 26, fontWeight: '700', textAlign: 'center' },
+    subtitle: { color: colors.textSecondary, fontSize: 14, textAlign: 'center', marginTop: 12, marginBottom: 24 },
+    card: { backgroundColor: colors.cardElevated, padding: 24, borderRadius: 20 },
+    input: { backgroundColor: colors.cardBorder, borderRadius: 12, padding: 14, color: colors.textPrimary, marginBottom: 16 },
     link: { marginTop: 18, alignItems: 'center' },
     linkText: { color: '#F97316', fontSize: 14, fontWeight: '500' },
 });

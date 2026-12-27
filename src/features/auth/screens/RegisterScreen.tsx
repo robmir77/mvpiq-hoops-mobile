@@ -19,7 +19,9 @@ import { AuthContext } from '@/features/auth/context/AuthContext';
 import { useGlobalAlert } from '@/shared/context/AlertContext';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '@/app/navigation/types';
-import { globalStyles } from '@/shared/theme/globalStyles';
+import { globalStyles } from '@/shared/theme/globalStyles'
+import { colors } from '@/shared/theme/colors';
+import { colors } from '@/shared/theme/colors';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
@@ -286,25 +288,25 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 28,
         fontWeight: '700',
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         textAlign: 'center',
     },
     subtitle: {
         fontSize: 14,
-        color: '#94A3B8',
+        color: colors.textSecondary,
         textAlign: 'center',
         marginBottom: 30,
     },
     card: {
-        backgroundColor: '#1E293B',
+        backgroundColor: colors.cardElevated,
         padding: 24,
         borderRadius: 20,
     },
     input: {
-        backgroundColor: '#334155',
+        backgroundColor: colors.cardBorder,
         borderRadius: 12,
         padding: 14,
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         marginBottom: 16,
     },
     inputContainer: {
@@ -312,10 +314,10 @@ const styles = StyleSheet.create({
         marginBottom: 16,
     },
     inputWithIcon: {
-        backgroundColor: '#334155',
+        backgroundColor: colors.cardBorder,
         borderRadius: 12,
         padding: 14,
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         paddingRight: 45,
     },
     eyeIcon: {
@@ -326,19 +328,19 @@ const styles = StyleSheet.create({
     },
     eyeText: {
         fontSize: 16,
-        color: '#94A3B8',
+        color: colors.textSecondary,
     },
     roleContainer: {
         marginBottom: 16,
     },
     roleLabel: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontSize: 14,
         fontWeight: '600',
         marginBottom: 8,
     },
     roleSelector: {
-        backgroundColor: '#334155',
+        backgroundColor: colors.cardBorder,
         borderRadius: 12,
         padding: 14,
         flexDirection: 'row',
@@ -346,34 +348,34 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     roleText: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontSize: 16,
     },
     dropdownIcon: {
-        color: '#94A3B8',
+        color: colors.textSecondary,
         fontSize: 12,
     },
     roleDropdown: {
-        backgroundColor: '#334155',
+        backgroundColor: colors.cardBorder,
         borderRadius: 12,
         marginTop: 8,
         borderWidth: 1,
-        borderColor: '#475569',
+        borderColor: colors.disabled,
     },
     roleOption: {
         padding: 14,
         borderBottomWidth: 1,
-        borderBottomColor: '#475569',
+        borderBottomColor: colors.disabled,
     },
     roleOptionSelected: {
         backgroundColor: '#F97316',
     },
     roleOptionText: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontSize: 16,
     },
     roleOptionTextSelected: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontWeight: '600',
     },
         linkButton: {
