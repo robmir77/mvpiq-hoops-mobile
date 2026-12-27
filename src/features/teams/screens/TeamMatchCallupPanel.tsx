@@ -87,10 +87,27 @@ export default function TeamMatchCallupPanel({ teamId, matches, members, current
                 notes,
                 players: Object.entries(selected).map(([membershipId, lineupRole]) => ({ membershipId, lineupRole })),
             })
-            return publishTeamMatchCallup(teamId, expandedMatchId as string)
+            try {
+                return await publishTeamMatchCallup(teamId, expandedMatchId as string)
+            } catch (error) {
+                const original = error as any
+                const stagedError = new Error(original?.response?.data?.message || original?.message || 'Pubblicazione non riuscita.')
+                Object.assign(stagedError, { callupDraftSaved: true, response: original?.response })
+                throw stagedError
+            }
         },
         onSuccess: async () => { await refresh(); showSuccess('Convocazione pubblicata', 'I giocatori possono ora comunicare la propria disponibilità.') },
-        onError: error => showError('Pubblicazione non riuscita', (error as any)?.response?.data?.message || 'Non è stato possibile pubblicare la convocazione.'),
+        onError: async error => {
+            await queryClient.invalidateQueries({ queryKey: ['teams', teamId, 'matches', expandedMatchId, 'callup'] })
+            const saved = (error as any)?.callupDraftSaved === true
+            const detail = (error as any)?.response?.data?.message || (error as any)?.message || 'Non è stato possibile completare la pubblicazione.'
+            showError(
+                saved ? 'Bozza salvata, pubblicazione non riuscita' : 'Salvataggio o pubblicazione non riusciti',
+                saved
+                    ? detail + ' La bozza è stata conservata: puoi riprovare la pubblicazione senza reinserire i giocatori.'
+                    : detail
+            )
+        },
     })
     const cancelMutation = useMutation({
         mutationFn: () => cancelTeamMatchCallup(teamId, expandedMatchId as string),
