@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
-import { ActivityIndicator, Alert, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { colors } from '@/shared/theme/colors'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import {
     AdminUserDTO,
     getAdminAudit,
@@ -15,6 +16,7 @@ const MANAGED_ROLES = ['TRAINER', 'SCOUT', 'CREATOR', 'GUEST'] as const
 
 export default function AdminUserManagementSection() {
     const queryClient = useQueryClient()
+    const { showError, showConfirm } = useGlobalAlert()
     const [query, setQuery] = useState('')
     const [status, setStatus] = useState<'ACTIVE' | 'SUSPENDED'>('ACTIVE')
     const [reasons, setReasons] = useState<Record<string, string>>({})
@@ -40,7 +42,7 @@ export default function AdminUserManagementSection() {
         mutationFn: ({ user, nextStatus }: { user: AdminUserDTO; nextStatus: 'ACTIVE' | 'SUSPENDED' }) =>
             updateAdminUserStatus(user.id, nextStatus, (reasons[user.id] || '').trim()),
         onSuccess: refresh,
-        onError: (error: any) => Alert.alert('Operazione non riuscita', error?.response?.data?.message || error?.message || 'Impossibile aggiornare lo stato account'),
+        onError: (error: any) => showError('Operazione non riuscita', error?.response?.data?.message || error?.message || 'Impossibile aggiornare lo stato account'),
     })
     const roleMutation = useMutation({
         mutationFn: ({ user, role, revoke }: { user: AdminUserDTO; role: string; revoke: boolean }) =>
@@ -48,22 +50,22 @@ export default function AdminUserManagementSection() {
                 ? revokeAdminManagedRole(user.id, role, (reasons[user.id] || '').trim())
                 : assignAdminManagedRole(user.id, role, (reasons[user.id] || '').trim()),
         onSuccess: refresh,
-        onError: (error: any) => Alert.alert('Operazione non riuscita', error?.response?.data?.message || error?.message || 'Impossibile aggiornare il ruolo'),
+        onError: (error: any) => showError('Operazione non riuscita', error?.response?.data?.message || error?.message || 'Impossibile aggiornare il ruolo'),
     })
 
     const confirmStatus = (user: AdminUserDTO) => {
         if ((reasons[user.id] || '').trim().length < 5) {
-            Alert.alert('Motivazione richiesta', 'Inserisci una motivazione di almeno 5 caratteri.')
+            showError('Motivazione richiesta', 'Inserisci una motivazione di almeno 5 caratteri.')
             return
         }
         const nextStatus = user.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'
-        Alert.alert(
+        showConfirm(
             nextStatus === 'SUSPENDED' ? 'Sospendere account?' : 'Riattivare account?',
             `Confermi la modifica per ${user.displayName || user.username}?`,
-            [
-                { text: 'Annulla', style: 'cancel' },
-                { text: 'Conferma', style: nextStatus === 'SUSPENDED' ? 'destructive' : 'default', onPress: () => statusMutation.mutate({ user, nextStatus }) },
-            ],
+            'Conferma',
+            () => statusMutation.mutate({ user, nextStatus }),
+            'Annulla',
+            nextStatus === 'SUSPENDED' ? 'error' : 'success'
         )
     }
 
@@ -73,13 +75,13 @@ export default function AdminUserManagementSection() {
             return
         }
         const revoke = user.roles.includes(role)
-        Alert.alert(
+        showConfirm(
             revoke ? 'Revocare ruolo?' : 'Assegnare ruolo?',
             `${revoke ? 'Revocare' : 'Assegnare'} ${role} a ${user.displayName || user.username}?`,
-            [
-                { text: 'Annulla', style: 'cancel' },
-                { text: 'Conferma', onPress: () => roleMutation.mutate({ user, role, revoke }) },
-            ],
+            'Conferma',
+            () => roleMutation.mutate({ user, role, revoke }),
+            'Annulla',
+            revoke ? 'error' : 'success'
         )
     }
 

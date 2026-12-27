@@ -15,7 +15,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { UserRole } from '@/features/auth/types/auth.types'
 import { colors } from '@/shared/theme/colors'
 import { getScoutPlayerProfile, searchPlayers, ScoutPublicPlayer } from '../api/scouting.api'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 
 export default function ScoutingScreen() {
   const [loading, setLoading] = useState(false)
@@ -26,7 +26,7 @@ export default function ScoutingScreen() {
   const [selectedTrainer, setSelectedTrainer] = useState<PublicTrainerProfile | null>(null)
   const [profileLoading, setProfileLoading] = useState(false)
   const [searchType, setSearchType] = useState<'athletes' | 'trainers'>('athletes')
-  const { alert, showError, showSuccess } = useCustomAlert()
+  const { showError, showSuccess } = useGlobalAlert()
   const auth = useContext(AuthContext)
   const isTrainer = auth?.activeRole === UserRole.TRAINER && !!auth?.user?.id
   const [selectedPlayerFollowed, setSelectedPlayerFollowed] = useState(false)
@@ -398,7 +398,6 @@ export default function ScoutingScreen() {
           )}
         </View>
       </ScrollView>
-      <CustomAlert {...alert} />
     </View>
   )
 }

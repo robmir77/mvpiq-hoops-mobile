@@ -1,11 +1,11 @@
 import React, { useContext, useEffect, useState } from 'react'
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { colors } from '@/shared/theme/colors'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import TrainingAssignmentSessionsPanel from '@/features/training/components/TrainingAssignmentSessionsPanel'
 import TrainingSessionsCalendar from '@/features/training/components/TrainingSessionsCalendar'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import {
     getMyTrainingProgramAssignments,
     updateTrainingProgramAssignmentStatus,
@@ -39,7 +39,7 @@ function getProgramDays(assignment: TrainingProgramAssignment): any[] {
 
 export default function AssignedTrainingProgramsScreen() {
     const queryClient = useQueryClient()
-    const { alert, showError, showSuccess } = useCustomAlert()
+    const { showError, showSuccess, showConfirm } = useGlobalAlert()
     const auth = useContext(AuthContext)
     const [consentByTrainer, setConsentByTrainer] = useState<Record<string, TrainerDataAccessConsent | null | undefined>>({})
     const [consentLoadingByTrainer, setConsentLoadingByTrainer] = useState<Record<string, boolean>>({})
@@ -119,15 +119,15 @@ export default function AssignedTrainingProgramsScreen() {
 
     const confirmTrainerConsent = (requestId: string, trainerId: string, status: 'GRANTED' | 'REVOKED') => {
         const granting = status === 'GRANTED'
-        Alert.alert(
+        showConfirm(
             granting ? 'Autorizzare questo Trainer?' : 'Revocare il consenso?',
             granting
                 ? 'Autorizzi esclusivamente questo Trainer ad accedere ai dati privati previsti dal consenso TRAINER_DATA_ACCESS. La conferma attiverà l’incarico Trainer-atleta; non assegnerà automaticamente il programma e non autorizzerà altri Trainer.'
                 : 'La revoca blocca l’accesso di questo Trainer ai dati privati coperti dal consenso e termina l’incarico Trainer-atleta. Potrai concedere nuovamente il consenso in seguito.',
-            [
-                { text: 'Annulla', style: 'cancel' },
-                { text: granting ? 'Autorizza' : 'Revoca', style: granting ? 'default' : 'destructive', onPress: () => consentMutation.mutate({ trainerId, requestId, status }) },
-            ]
+            granting ? 'Autorizza' : 'Revoca',
+            () => consentMutation.mutate({ trainerId, requestId, status }),
+            'Annulla',
+            granting ? 'warning' : 'error'
         )
     }
 
@@ -339,7 +339,6 @@ export default function AssignedTrainingProgramsScreen() {
                     </View>
                 )}
             </ScrollView>
-            <CustomAlert {...alert} />
         </View>
     )
 }

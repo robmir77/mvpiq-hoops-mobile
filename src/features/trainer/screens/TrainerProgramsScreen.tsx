@@ -16,7 +16,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import {
     createTrainingProgram,
     getTrainerPrograms,
@@ -71,7 +71,7 @@ export default function TrainerProgramsScreen() {
     const auth = useContext(AuthContext)
     const userId = auth?.user?.id
     const queryClient = useQueryClient()
-    const { alert, showError, showSuccess } = useCustomAlert()
+    const { showError, showSuccess } = useGlobalAlert()
     const [editorVisible, setEditorVisible] = useState(false)
     const [editingProgram, setEditingProgram] = useState<TrainingProgram | null>(null)
     const [title, setTitle] = useState('')
@@ -598,7 +598,6 @@ export default function TrainerProgramsScreen() {
                     </View>
                 </View>
             </Modal>
-            <CustomAlert {...alert} />
         </View>
     )
 }
