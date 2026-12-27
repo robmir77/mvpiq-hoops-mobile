@@ -8,6 +8,7 @@ import {
     ActivityIndicator,
 } from 'react-native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
+import { colors } from '@/shared/theme/colors'
 import { useJournalEntry } from '../hooks/useJournalEntry'
 import { fetchChecklistTemplate } from '../api/journal.api'
 
@@ -195,11 +196,11 @@ export default function JournalDetailScreen({ route, navigation }: Props) {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0b0f1a',
+        backgroundColor: colors.background,
     },
     center: {
         flex: 1,
-        backgroundColor: '#0b0f1a',
+        backgroundColor: colors.background,
         justifyContent: 'center',
         alignItems: 'center',
     },
@@ -208,17 +209,17 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         padding: 16,
         borderBottomWidth: 1,
-        borderBottomColor: '#1a1a1a',
+        borderBottomColor: colors.cardBorder,
     },
     backButton: {
         marginRight: 16,
     },
     backButtonText: {
-        color: '#ff8c00',
+        color: colors.primary,
         fontSize: 16,
     },
     title: {
-        color: 'white',
+        color: colors.textPrimary,
         fontSize: 20,
         fontWeight: 'bold',
         flex: 1,
@@ -228,38 +229,38 @@ const styles = StyleSheet.create({
         padding: 16,
     },
     card: {
-        backgroundColor: '#121826',
+        backgroundColor: colors.card,
         borderRadius: 12,
         padding: 16,
         marginBottom: 16,
         borderWidth: 1,
-        borderColor: '#2a2a2a',
+        borderColor: colors.cardBorder,
     },
     date: {
-        color: '#94A3B8',
+        color: colors.textSecondary,
         fontSize: 14,
         marginBottom: 8,
     },
     opponent: {
-        color: 'white',
+        color: colors.textPrimary,
         fontSize: 16,
         fontWeight: 'bold',
     },
     location: {
-        color: '#94A3B8',
+        color: colors.textSecondary,
         fontSize: 14,
         marginTop: 4,
     },
     valuesCard: {
-        backgroundColor: '#121826',
+        backgroundColor: colors.card,
         borderRadius: 12,
         padding: 16,
         marginBottom: 16,
         borderWidth: 1,
-        borderColor: '#ff8c00',
+        borderColor: colors.primary,
     },
     valuesTitle: {
-        color: '#ff8c00',
+        color: colors.primary,
         fontSize: 16,
         fontWeight: 'bold',
         marginBottom: 12,
@@ -270,63 +271,63 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: 8,
         borderBottomWidth: 1,
-        borderBottomColor: '#2a2a2a',
+        borderBottomColor: colors.cardBorder,
     },
     valueLabel: {
-        color: '#94A3B8',
+        color: colors.textSecondary,
         fontSize: 14,
         flex: 1,
     },
     valueText: {
-        color: 'white',
+        color: colors.textPrimary,
         fontSize: 16,
         fontWeight: 'bold',
     },
     descriptionCard: {
-        backgroundColor: '#121826',
+        backgroundColor: colors.card,
         borderRadius: 12,
         padding: 16,
         marginBottom: 16,
         borderWidth: 1,
-        borderColor: '#2a2a2a',
+        borderColor: colors.cardBorder,
     },
     descriptionTitle: {
-        color: '#ff8c00',
+        color: colors.primary,
         fontSize: 16,
         fontWeight: 'bold',
         marginBottom: 8,
     },
     descriptionText: {
-        color: 'white',
+        color: colors.textPrimary,
         fontSize: 14,
         lineHeight: 20,
     },
     opponentMuted: {
-        color: '#64748B',
+        color: colors.textMuted,
         fontSize: 16,
         fontStyle: 'italic',
     },
     locationMuted: {
-        color: '#64748B',
+        color: colors.textMuted,
         fontSize: 14,
         marginTop: 4,
         fontStyle: 'italic',
     },
     duration: {
-        color: '#94A3B8',
+        color: colors.textSecondary,
         fontSize: 14,
         marginTop: 4,
     },
     ratingsCard: {
-        backgroundColor: '#121826',
+        backgroundColor: colors.card,
         borderRadius: 12,
         padding: 16,
         marginBottom: 16,
         borderWidth: 1,
-        borderColor: '#22c55e',
+        borderColor: colors.success,
     },
     ratingsTitle: {
-        color: '#22c55e',
+        color: colors.success,
         fontSize: 16,
         fontWeight: 'bold',
         marginBottom: 12,
@@ -339,12 +340,12 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     ratingLabel: {
-        color: '#94A3B8',
+        color: colors.textSecondary,
         fontSize: 14,
         marginBottom: 4,
     },
     ratingValue: {
-        color: '#22c55e',
+        color: colors.success,
         fontSize: 24,
         fontWeight: 'bold',
     },

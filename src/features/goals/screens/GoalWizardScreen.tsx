@@ -14,6 +14,7 @@ import { MainStackParamList } from '@/app/navigation/types'
 import { useCreateGoal } from '../hooks/useCreateGoal'
 import { useContext } from 'react'
 import { AuthContext } from '@/features/auth/context/AuthContext'
+import { colors } from '@/shared/theme/colors'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 
@@ -323,7 +324,7 @@ export default function GoalWizardScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0F172A',
+        backgroundColor: colors.background,
     },
     header: {
         paddingTop: 60,
@@ -333,12 +334,12 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 28,
         fontWeight: '700',
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         marginBottom: 8,
     },
     subtitle: {
         fontSize: 16,
-        color: '#94A3B8',
+        color: colors.textSecondary,
     },
     content: {
         flex: 1,
@@ -347,16 +348,16 @@ const styles = StyleSheet.create({
     stepTitle: {
         fontSize: 20,
         fontWeight: '600',
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         marginBottom: 8,
     },
     stepDescription: {
         fontSize: 14,
-        color: '#94A3B8',
+        color: colors.textSecondary,
         marginBottom: 24,
     },
     goalCard: {
-        backgroundColor: '#1E293B',
+        backgroundColor: colors.cardElevated,
         padding: 16,
         borderRadius: 12,
         marginBottom: 12,
@@ -364,8 +365,8 @@ const styles = StyleSheet.create({
         borderColor: 'transparent',
     },
     selectedGoalCard: {
-        borderColor: '#F97316',
-        backgroundColor: '#1E293B',
+        borderColor: colors.primary,
+        backgroundColor: colors.cardElevated,
     },
     goalHeader: {
         flexDirection: 'row',
@@ -376,16 +377,16 @@ const styles = StyleSheet.create({
     goalTitle: {
         fontSize: 16,
         fontWeight: '600',
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         flex: 1,
         marginRight: 12,
     },
     selectedGoalTitle: {
-        color: '#F97316',
+        color: colors.primary,
     },
     categoryBadge: {
-        backgroundColor: '#334155',
-        color: '#94A3B8',
+        backgroundColor: colors.cardBorder,
+        color: colors.textSecondary,
         fontSize: 12,
         paddingHorizontal: 8,
         paddingVertical: 4,
@@ -393,11 +394,11 @@ const styles = StyleSheet.create({
     },
     goalDescription: {
         fontSize: 14,
-        color: '#94A3B8',
+        color: colors.textSecondary,
         lineHeight: 20,
     },
     optionCard: {
-        backgroundColor: '#1E293B',
+        backgroundColor: colors.cardElevated,
         padding: 16,
         borderRadius: 12,
         marginBottom: 12,
@@ -405,40 +406,40 @@ const styles = StyleSheet.create({
         borderColor: 'transparent',
     },
     selectedOptionCard: {
-        borderColor: '#F97316',
-        backgroundColor: '#1E293B',
+        borderColor: colors.primary,
+        backgroundColor: colors.cardElevated,
     },
     optionTitle: {
         fontSize: 16,
         fontWeight: '600',
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         marginBottom: 4,
     },
     optionDescription: {
         fontSize: 14,
-        color: '#94A3B8',
+        color: colors.textSecondary,
     },
     customInputContainer: {
-        backgroundColor: '#1E293B',
+        backgroundColor: colors.cardElevated,
         padding: 16,
         borderRadius: 12,
         marginBottom: 12,
     },
     inputLabel: {
         fontSize: 14,
-        color: '#94A3B8',
+        color: colors.textSecondary,
         marginBottom: 8,
     },
     textInput: {
-        backgroundColor: '#334155',
-        color: '#FFFFFF',
+        backgroundColor: colors.cardBorder,
+        color: colors.textPrimary,
         padding: 12,
         borderRadius: 8,
         minHeight: 80,
         textAlignVertical: 'top',
     },
     summaryContainer: {
-        backgroundColor: '#1E293B',
+        backgroundColor: colors.cardElevated,
         padding: 16,
         borderRadius: 12,
     },
@@ -446,21 +447,21 @@ const styles = StyleSheet.create({
         marginBottom: 16,
         paddingBottom: 16,
         borderBottomWidth: 1,
-        borderBottomColor: '#334155',
+        borderBottomColor: colors.cardBorder,
     },
     summaryTitle: {
         fontSize: 16,
         fontWeight: '600',
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         marginBottom: 4,
     },
     summaryDescription: {
         fontSize: 14,
-        color: '#94A3B8',
+        color: colors.textSecondary,
     },
     emptyMessage: {
         fontSize: 14,
-        color: '#94A3B8',
+        color: colors.textSecondary,
         textAlign: 'center',
         fontStyle: 'italic',
     },
@@ -478,15 +479,15 @@ const styles = StyleSheet.create({
         width: 8,
         height: 8,
         borderRadius: 4,
-        backgroundColor: '#334155',
+        backgroundColor: colors.cardBorder,
         marginHorizontal: 4,
     },
     activeDot: {
-        backgroundColor: '#F97316',
+        backgroundColor: colors.primary,
         width: 24,
     },
     completedDot: {
-        backgroundColor: '#F97316',
+        backgroundColor: colors.primary,
     },
     buttonContainer: {
         flexDirection: 'row',
@@ -496,29 +497,29 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: 'transparent',
         borderWidth: 1,
-        borderColor: '#334155',
+        borderColor: colors.cardBorder,
         padding: 16,
         borderRadius: 12,
         alignItems: 'center',
     },
     skipButtonText: {
-        color: '#94A3B8',
+        color: colors.textSecondary,
         fontWeight: '600',
         fontSize: 16,
     },
     nextButton: {
         flex: 2,
-        backgroundColor: '#F97316',
+        backgroundColor: colors.primary,
         padding: 16,
         borderRadius: 12,
         alignItems: 'center',
     },
     disabledButton: {
-        backgroundColor: '#334155',
+        backgroundColor: colors.cardBorder,
         opacity: 0.5,
     },
     nextButtonText: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontWeight: '600',
         fontSize: 16,
     },

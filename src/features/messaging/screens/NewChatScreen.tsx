@@ -11,8 +11,10 @@ import {
 import { useNavigation } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { AuthContext } from '@/features/auth/context/AuthContext'
+import { colors } from '@/shared/theme/colors'
 import { searchUsers, createConversation } from '../api/messaging.api'
 import { MainStackParamList } from '@/app/navigation/types'
+import { colors } from '@/shared/theme/colors'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 
@@ -150,38 +152,38 @@ export default function NewChatScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0B0F1A' },
+  container: { flex: 1, backgroundColor: colors.background },
   searchContainer: { padding: 16 },
   searchInput: {
-    backgroundColor: '#1F2937',
-    color: 'white',
+    backgroundColor: colors.cardElevated,
+    color: colors.textPrimary,
     padding: 14,
     borderRadius: 12,
     fontSize: 16,
   },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 40 },
-  emptyText: { color: '#6B7280', fontSize: 16 },
-  hintText: { color: '#4B5563', fontSize: 14 },
+  emptyText: { color: colors.textMuted, fontSize: 16 },
+  hintText: { color: colors.disabled, fontSize: 14 },
   list: { paddingHorizontal: 16 },
   userItem: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1F2937',
+    borderBottomColor: colors.cardElevated,
   },
   avatar: {
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: '#374151',
+    backgroundColor: colors.cardBorder,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
   },
-  avatarText: { color: 'white', fontSize: 18, fontWeight: 'bold' },
+  avatarText: { color: colors.textPrimary, fontSize: 18, fontWeight: 'bold' },
   userInfo: { flex: 1 },
-  displayName: { color: 'white', fontSize: 16, fontWeight: '600' },
-  username: { color: '#6B7280', fontSize: 13, marginTop: 2 },
-  arrow: { color: '#F97316', fontSize: 22, fontWeight: 'bold' },
+  displayName: { color: colors.textPrimary, fontSize: 16, fontWeight: '600' },
+  username: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
+  arrow: { color: colors.primary, fontSize: 22, fontWeight: 'bold' },
 })
