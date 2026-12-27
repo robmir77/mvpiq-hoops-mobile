@@ -4,12 +4,14 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { colors } from '@/shared/theme/colors'
+import { AppTextField } from '@/shared/components/AppTextField'
+import { AppButton } from '@/shared/components/AppButton'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
 import {
   CreatorProfile,
   CreatorProfileInput,
@@ -117,9 +119,7 @@ export default function CreatorProfileScreen() {
   if (!profile) return (
     <View style={styles.center}>
       <Text style={styles.body}>Impossibile caricare il profilo Creator.</Text>
-      <TouchableOpacity style={styles.primaryButton} onPress={() => void loadProfile()}>
-        <Text style={styles.primaryButtonText}>Riprova</Text>
-      </TouchableOpacity>
+      <AppButton label="Riprova" onPress={() => void loadProfile()} variant="outline" size="small" fullWidth={false} />
     </View>
   )
 
@@ -130,8 +130,7 @@ export default function CreatorProfileScreen() {
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{(profile.displayName || 'C').trim().charAt(0).toUpperCase()}</Text>
           </View>
-          <Text style={styles.title}>Profilo Creator</Text>
-          <Text style={styles.subtitle}>{profile.displayName || 'Il tuo profilo professionale'}</Text>
+          <ScreenHeader title="Profilo Creator" subtitle={profile.displayName || 'Il tuo profilo professionale'} align="center" />
           <View style={[styles.visibility, form.visibility === 'PUBLIC' ? styles.publicVisibility : styles.privateVisibility]}>
             <Text style={styles.visibilityText}>{form.visibility === 'PUBLIC' ? 'Visibile pubblicamente' : 'Visibile solo a te'}</Text>
           </View>
@@ -140,14 +139,10 @@ export default function CreatorProfileScreen() {
         {editing ? (
           <>
             <Text style={styles.sectionTitle}>Presentazione editoriale</Text>
-            <Text style={styles.label}>Titolo / ruolo</Text>
-            <TextInput style={styles.input} value={form.headline || ''} onChangeText={headline => setForm(current => ({ ...current, headline }))} placeholder="Es. Video creator e formatore basket" placeholderTextColor="#6B7280" maxLength={120} />
-            <Text style={styles.label}>Biografia</Text>
-            <TextInput style={[styles.input, styles.multiline]} value={form.bio || ''} onChangeText={bio => setForm(current => ({ ...current, bio }))} placeholder="Descrivi il tuo progetto editoriale e i contenuti che realizzi..." placeholderTextColor="#6B7280" multiline maxLength={4000} />
-            <Text style={styles.label}>Società / organizzazione (facoltativo)</Text>
-            <TextInput style={styles.input} value={form.organizationName || ''} onChangeText={organizationName => setForm(current => ({ ...current, organizationName }))} placeholder="Nome organizzazione" placeholderTextColor="#6B7280" maxLength={160} />
-            <Text style={styles.label}>Sito web / portfolio (facoltativo)</Text>
-            <TextInput style={styles.input} value={form.websiteUrl || ''} onChangeText={websiteUrl => setForm(current => ({ ...current, websiteUrl }))} placeholder="https://..." placeholderTextColor="#6B7280" autoCapitalize="none" keyboardType="url" maxLength={500} />
+            <AppTextField label="Titolo / ruolo" value={form.headline || ''} onChangeText={headline => setForm(current => ({ ...current, headline }))} placeholder="Es. Video creator e formatore basket" maxLength={120} />
+            <AppTextField label="Biografia" value={form.bio || ''} onChangeText={bio => setForm(current => ({ ...current, bio }))} placeholder="Descrivi il tuo progetto editoriale e i contenuti che realizzi..." multiline inputStyle={styles.multiline} maxLength={4000} />
+            <AppTextField label="Società / organizzazione (facoltativo)" value={form.organizationName || ''} onChangeText={organizationName => setForm(current => ({ ...current, organizationName }))} placeholder="Nome organizzazione" maxLength={160} />
+            <AppTextField label="Sito web / portfolio (facoltativo)" value={form.websiteUrl || ''} onChangeText={websiteUrl => setForm(current => ({ ...current, websiteUrl }))} placeholder="https://..." autoCapitalize="none" keyboardType="url" maxLength={500} />
 
             <Text style={styles.sectionTitle}>Tipologie di contenuto</Text>
             <View style={styles.chips}>
@@ -161,8 +156,7 @@ export default function CreatorProfileScreen() {
               })}
             </View>
 
-            <Text style={styles.label}>Lingue dei contenuti</Text>
-            <TextInput style={styles.input} value={languagesText} onChangeText={setLanguagesText} placeholder="Es. Italiano, English (separate da virgola)" placeholderTextColor="#6B7280" maxLength={300} />
+            <AppTextField label="Lingue dei contenuti" value={languagesText} onChangeText={setLanguagesText} placeholder="Es. Italiano, English (separate da virgola)" maxLength={300} />
 
             <Text style={styles.sectionTitle}>Visibilità</Text>
             <View style={styles.visibilityChoices}>
@@ -173,9 +167,7 @@ export default function CreatorProfileScreen() {
                 <Text style={styles.choiceText}>Pubblico</Text>
               </TouchableOpacity>
             </View>
-            <TouchableOpacity style={styles.primaryButton} onPress={() => void save()} disabled={saving}>
-              <Text style={styles.primaryButtonText}>{saving ? 'Salvataggio...' : 'Salva profilo'}</Text>
-            </TouchableOpacity>
+            <AppButton label="Salva profilo" onPress={() => void save()} loading={saving} />
           </>
         ) : (
           <>
@@ -190,9 +182,7 @@ export default function CreatorProfileScreen() {
               <Text style={styles.sectionTitle}>Portfolio pubblico</Text>
               <Text style={styles.body}>{profile.portfolio?.length || 0} contenuti pubblici collegati al tuo account.</Text>
             </View>
-            <TouchableOpacity style={styles.primaryButton} onPress={() => setEditing(true)}>
-              <Text style={styles.primaryButtonText}>Modifica profilo</Text>
-            </TouchableOpacity>
+            <AppButton label="Modifica profilo" onPress={() => setEditing(true)} variant="outline" />
           </>
         )}
       </ScrollView>

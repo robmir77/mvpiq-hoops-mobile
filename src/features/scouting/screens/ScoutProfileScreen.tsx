@@ -4,12 +4,14 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { colors } from '@/shared/theme/colors'
+import { AppTextField } from '@/shared/components/AppTextField'
+import { AppButton } from '@/shared/components/AppButton'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
 import {
   getMyScoutProfile,
   ScoutProfile,
@@ -121,9 +123,7 @@ export default function ScoutProfileScreen() {
   if (!profile) return (
     <View style={styles.center}>
       <Text style={styles.body}>Impossibile caricare il profilo Scout.</Text>
-      <TouchableOpacity style={styles.primaryButton} onPress={() => void loadProfile()}>
-        <Text style={styles.primaryButtonText}>Riprova</Text>
-      </TouchableOpacity>
+      <AppButton label="Riprova" onPress={() => void loadProfile()} variant="outline" size="small" fullWidth={false} />
     </View>
   )
 
@@ -134,8 +134,7 @@ export default function ScoutProfileScreen() {
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{(profile.displayName || 'S').trim().charAt(0).toUpperCase()}</Text>
           </View>
-          <Text style={styles.title}>Profilo Scout</Text>
-          <Text style={styles.subtitle}>{profile.displayName || 'Il tuo profilo professionale'}</Text>
+          <ScreenHeader title="Profilo Scout" subtitle={profile.displayName || 'Il tuo profilo professionale'} align="center" />
           <View style={[styles.visibility, form.visibility === 'PUBLIC' ? styles.publicVisibility : styles.privateVisibility]}>
             <Text style={styles.visibilityText}>{form.visibility === 'PUBLIC' ? 'Visibile pubblicamente' : 'Visibile solo a te'}</Text>
           </View>
@@ -144,14 +143,10 @@ export default function ScoutProfileScreen() {
         {editing ? (
           <>
             <Text style={styles.sectionTitle}>Presentazione professionale</Text>
-            <Text style={styles.label}>Titolo / ruolo</Text>
-            <TextInput style={styles.input} value={form.headline || ''} onChangeText={headline => setForm(current => ({ ...current, headline }))} placeholder="Es. Scout settore giovanile" placeholderTextColor="#6B7280" maxLength={120} />
-            <Text style={styles.label}>Biografia</Text>
-            <TextInput style={[styles.input, styles.multiline]} value={form.bio || ''} onChangeText={bio => setForm(current => ({ ...current, bio }))} placeholder="Descrivi il tuo percorso e il tuo approccio allo scouting..." placeholderTextColor="#6B7280" multiline maxLength={4000} />
-            <Text style={styles.label}>Anni di esperienza</Text>
-            <TextInput style={styles.input} value={form.experienceYears == null ? '' : String(form.experienceYears)} onChangeText={value => setForm(current => ({ ...current, experienceYears: value.trim() === '' ? null : Math.max(0, Math.min(60, Number.parseInt(value, 10) || 0)) }))} keyboardType="number-pad" placeholder="Es. 5" placeholderTextColor="#6B7280" />
-            <Text style={styles.label}>Società / organizzazione (facoltativo)</Text>
-            <TextInput style={styles.input} value={form.organizationName || ''} onChangeText={organizationName => setForm(current => ({ ...current, organizationName }))} placeholder="Nome organizzazione" placeholderTextColor="#6B7280" maxLength={160} />
+            <AppTextField label="Titolo / ruolo" value={form.headline || ''} onChangeText={headline => setForm(current => ({ ...current, headline }))} placeholder="Es. Scout settore giovanile" maxLength={120} />
+            <AppTextField label="Biografia" value={form.bio || ''} onChangeText={bio => setForm(current => ({ ...current, bio }))} placeholder="Descrivi il tuo percorso e il tuo approccio allo scouting..." multiline inputStyle={styles.multiline} maxLength={4000} />
+            <AppTextField label="Anni di esperienza" value={form.experienceYears == null ? '' : String(form.experienceYears)} onChangeText={value => setForm(current => ({ ...current, experienceYears: value.trim() === '' ? null : Math.max(0, Math.min(60, Number.parseInt(value, 10) || 0)) }))} keyboardType="number-pad" placeholder="Es. 5" />
+            <AppTextField label="Società / organizzazione (facoltativo)" value={form.organizationName || ''} onChangeText={organizationName => setForm(current => ({ ...current, organizationName }))} placeholder="Nome organizzazione" maxLength={160} />
 
             <Text style={styles.sectionTitle}>Aree di specializzazione</Text>
             <View style={styles.chips}>
@@ -165,10 +160,8 @@ export default function ScoutProfileScreen() {
               })}
             </View>
 
-            <Text style={styles.label}>Categorie / livelli osservati</Text>
-            <TextInput style={styles.input} value={levelsText} onChangeText={setLevelsText} placeholder="Es. U15, U17, Serie B (separati da virgola)" placeholderTextColor="#6B7280" maxLength={500} />
-            <Text style={styles.label}>Aree geografiche di interesse</Text>
-            <TextInput style={styles.input} value={areasText} onChangeText={setAreasText} placeholder="Es. Lombardia, Nord Italia (separate da virgola)" placeholderTextColor="#6B7280" maxLength={500} />
+            <AppTextField label="Categorie / livelli osservati" value={levelsText} onChangeText={setLevelsText} placeholder="Es. U15, U17, Serie B (separati da virgola)" maxLength={500} />
+            <AppTextField label="Aree geografiche di interesse" value={areasText} onChangeText={setAreasText} placeholder="Es. Lombardia, Nord Italia (separate da virgola)" maxLength={500} />
 
             <Text style={styles.sectionTitle}>Visibilità</Text>
             <View style={styles.visibilityChoices}>
@@ -180,9 +173,7 @@ export default function ScoutProfileScreen() {
               </TouchableOpacity>
             </View>
             <Text style={styles.hint}>Se pubblico, saranno visibili solo queste informazioni professionali. Note scouting, filtri salvati, ricerche e dati dell'account non vengono pubblicati.</Text>
-            <TouchableOpacity style={styles.primaryButton} onPress={() => void save()} disabled={saving}>
-              {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>Salva profilo</Text>}
-            </TouchableOpacity>
+            <AppButton label="Salva profilo" onPress={() => void save()} loading={saving} />
           </>
         ) : (
           <>
@@ -204,9 +195,7 @@ export default function ScoutProfileScreen() {
               <Text style={styles.label}>Aree geografiche</Text>
               <Text style={styles.body}>{(profile.geographicAreas || []).join(', ') || 'Non indicate'}</Text>
             </View>
-            <TouchableOpacity style={styles.primaryButton} onPress={() => setEditing(true)}>
-              <Text style={styles.primaryButtonText}>Modifica profilo</Text>
-            </TouchableOpacity>
+            <AppButton label="Modifica profilo" onPress={() => setEditing(true)} variant="outline" />
           </>
         )}
       </ScrollView>
