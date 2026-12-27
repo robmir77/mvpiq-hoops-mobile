@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { View, ActivityIndicator, Text, StyleSheet } from 'react-native'
+import { colors, spacing, typography } from '@/shared/theme/colors'
 
 interface Props {
     size?: 'small' | 'large'
@@ -12,7 +13,7 @@ interface Props {
 
 export const LoadingSpinner: React.FC<Props> = ({
     size = 'large',
-    color = '#ff8c00',
+    color = colors.primary,
     text,
     fullscreen = false,
 }) => {
@@ -31,17 +32,17 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 16,
+        padding: spacing.lg,
     },
     fullscreenContainer: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#1a1a1a',
+        backgroundColor: colors.background,
     },
     text: {
-        marginLeft: 12,
-        color: '#fff',
-        fontSize: 16,
+        marginLeft: spacing.md,
+        color: colors.textPrimary,
+        fontSize: typography.body
     },
 })

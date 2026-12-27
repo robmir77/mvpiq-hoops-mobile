@@ -38,7 +38,7 @@ export const globalStyles = StyleSheet.create({
     },
 
     buttonText: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontWeight: '600',
         fontSize: typography.body,
     },
