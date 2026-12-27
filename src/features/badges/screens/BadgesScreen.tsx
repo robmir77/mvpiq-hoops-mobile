@@ -12,6 +12,7 @@ import { useBadges } from '../hooks/useBadges'
 import { BadgeCard } from '../components/BadgeCard'
 import { UserBadge } from '../types/badges.types'
 import { colors } from '@/shared/theme/colors'
+import { EmptyState } from '@/shared/components/EmptyState'
 
 export default function BadgesScreen() {
   const { badges, loading, error, totalPoints, unlockedCount, refetch: loadBadges } = useBadges()
@@ -108,13 +109,12 @@ export default function BadgesScreen() {
       </View>
 
       {filteredBadges.length === 0 && (
-        <View style={styles.empty}>
-          <Text style={styles.emptyText}>
-            {filter === 'locked' ? 'Nessuna medaglia da sbloccare' :
-             filter === 'unlocked' ? 'Nessuna medaglia sbloccata' :
-             'Nessuna medaglia disponibile'}
-          </Text>
-        </View>
+        <EmptyState
+          variant="screen"
+          icon="🏅"
+          text={filter === 'locked' ? 'Nessuna medaglia da sbloccare' :
+            filter === 'unlocked' ? 'Nessuna medaglia sbloccata' : 'Nessuna medaglia disponibile'}
+        />
       )}
     </ScrollView>
   )

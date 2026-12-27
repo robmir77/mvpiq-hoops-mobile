@@ -8,6 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import { createConversation } from '@/features/messaging/api/messaging.api'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
+import { EmptyState } from '@/shared/components/EmptyState'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import {
     acceptFriendRequest, blockUser, cancelFriendRequest, declineFriendRequest,
@@ -251,7 +252,7 @@ export default function FriendsScreen() {
                 ) : hasError ? (
                     <View style={styles.center}><Text style={styles.error}>Non riesco a caricare questa sezione.</Text><ActionButton label="Riprova" secondary onPress={() => void refreshCurrent()} /></View>
                 ) : tab === 'friends' ? (
-                    friends.data?.length ? friends.data.map(renderFriend) : <EmptyState text={emptyText} />
+                    friends.data?.length ? friends.data.map(renderFriend) : <EmptyState text={emptyText} icon="🏀" />
                 ) : tab === 'requests' ? (
                     <>
                         {!!incoming.data?.length && <Text style={styles.sectionTitle}>Da accettare ({incoming.data.length})</Text>}
@@ -261,7 +262,7 @@ export default function FriendsScreen() {
                         {!incoming.data?.length && !outgoing.data?.length && <EmptyState text={emptyText} />}
                     </>
                 ) : tab === 'discover' ? (
-                    debouncedSearch.length > 0 && debouncedSearch.length < 2 ? <EmptyState text="Inserisci almeno 2 caratteri per cercare." />
+                    debouncedSearch.length > 0 && debouncedSearch.length < 2 ? <EmptyState text="Inserisci almeno 2 caratteri per cercare." icon="🔎" />
                     : suggestions.data?.length ? suggestions.data.map(renderSuggestion) : <EmptyState text={emptyText} />
                 ) : (
                     blocked.data?.length ? blocked.data.map(renderBlocked) : <EmptyState text={emptyText} />
@@ -269,10 +270,6 @@ export default function FriendsScreen() {
             </ScrollView>
         </View>
     )
-}
-
-function EmptyState({ text }: { text: string }) {
-    return <View style={styles.empty}><Text style={styles.emptyIcon}>🏀</Text><Text style={styles.emptyText}>{text}</Text></View>
 }
 
 const styles = StyleSheet.create({

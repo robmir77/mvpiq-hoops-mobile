@@ -22,6 +22,7 @@ import {
 } from '../hooks/useNotifications'
 import { Notification, NotificationType } from '../types/notifications.types'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
+import { EmptyState } from '@/shared/components/EmptyState'
 
 export default function NotificationsScreen() {
     const navigation = useNavigation<any>()
@@ -317,10 +318,7 @@ export default function NotificationsScreen() {
                         </TouchableOpacity>
                     </View>
                 ) : !notifications || notifications.length === 0 ? (
-                    <View style={styles.emptyState}>
-                        <Text style={styles.emptyText}>Nessuna notifica</Text>
-                        <Text style={styles.emptySubtext}>Le tue notifiche appariranno qui</Text>
-                    </View>
+                    <EmptyState variant="screen" icon="🔔" title="Nessuna notifica" description="Le tue notifiche appariranno qui" />
                 ) : (
                     Array.isArray(notifications) ? notifications.map(renderNotification) : []
                 )}
