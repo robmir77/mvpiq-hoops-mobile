@@ -1,12 +1,12 @@
 import React from 'react'
-import { StyleProp, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native'
+import { StyleProp, StyleSheet, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle } from 'react-native'
 import { colors, radii, spacing, typography } from '@/shared/theme/colors'
-interface AppTextFieldProps extends Omit<TextInputProps,'style'> { label?:string; hint?:string; error?:string; rightAccessory?:React.ReactNode; containerStyle?:StyleProp<ViewStyle> }
-export const AppTextField:React.FC<AppTextFieldProps>=({label,hint,error,rightAccessory,containerStyle,...inputProps})=>(
+interface AppTextFieldProps extends Omit<TextInputProps,'style'> { label?:string; hint?:string; error?:string; rightAccessory?:React.ReactNode; containerStyle?:StyleProp<ViewStyle>; inputStyle?:StyleProp<TextStyle> }
+export const AppTextField:React.FC<AppTextFieldProps>=({label,hint,error,rightAccessory,containerStyle,inputStyle,...inputProps})=>(
  <View style={[styles.container,containerStyle]}>
   {label?<Text style={styles.label}>{label}</Text>:null}
   <View style={[styles.inputShell,error?styles.inputError:null,inputProps.editable===false?styles.inputDisabled:null]}>
-   <TextInput {...inputProps} placeholderTextColor={inputProps.placeholderTextColor||colors.textMuted} selectionColor={colors.primary} style={[styles.input,rightAccessory?styles.inputWithAccessory:null]}/>
+   <TextInput {...inputProps} placeholderTextColor={inputProps.placeholderTextColor||colors.textMuted} selectionColor={colors.primary} style={[styles.input,inputStyle,rightAccessory?styles.inputWithAccessory:null]}/>
    {rightAccessory?<View style={styles.accessory}>{rightAccessory}</View>:null}
   </View>
   {error?<Text accessibilityRole="alert" style={styles.error}>{error}</Text>:null}

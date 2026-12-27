@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react'
 import {
     View,
     Text,
-    TextInput,
     StyleSheet,
     ScrollView,
     TouchableOpacity, Modal,
