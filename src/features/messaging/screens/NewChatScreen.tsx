@@ -13,6 +13,10 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
 import { searchUsers, createConversation } from '../api/messaging.api'
 import { MainStackParamList } from '@/app/navigation/types'
+import { AppTextField } from '@/shared/components/AppTextField'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
+import { EmptyState } from '@/shared/components/EmptyState'
+import { ErrorMessage } from '@/shared/components/ErrorMessage'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 
@@ -106,36 +110,36 @@ export default function NewChatScreen() {
 
   return (
     <View style={styles.container}>
-      {createError && <Text style={styles.emptyText} accessibilityRole="alert">Non è stato possibile creare la conversazione. Seleziona nuovamente l'utente per riprovare.</Text>}
+      <View style={styles.pageHeader}>
+        <ScreenHeader title="Nuova conversazione" subtitle="Cerca un atleta, allenatore o professionista per iniziare una chat." />
+      </View>
+      {createError && <Text style={styles.createError} accessibilityRole="alert">Non è stato possibile creare la conversazione. Seleziona nuovamente l'utente per riprovare.</Text>}
       <View style={styles.searchContainer}>
-        <TextInput
-          style={styles.searchInput}
+        <AppTextField
+          containerStyle={styles.searchField}
           placeholder="Cerca per nome o username..."
-          placeholderTextColor="#6B7280"
           value={query}
           onChangeText={handleSearch}
           autoFocus
           autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
         />
       </View>
 
       {loading && (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#F97316" />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       )}
 
-      {!loading && searchError && <View style={styles.center} accessibilityRole="alert"><Text style={styles.emptyText}>Ricerca non disponibile.</Text><TouchableOpacity onPress={() => { void handleSearch(query) }} accessibilityRole="button" accessibilityLabel="Riprova la ricerca"><Text style={styles.arrow}>Riprova</Text></TouchableOpacity></View>}
+      {!loading && searchError && <ErrorMessage message="Ricerca non disponibile." onRetry={() => { void handleSearch(query) }} />}
       {!loading && !searchError && query.length >= 2 && results.length === 0 && (
-        <View style={styles.center}>
-          <Text style={styles.emptyText}>Nessun utente trovato</Text>
-        </View>
+        <EmptyState variant="card" icon="🔎" title="Nessun utente trovato" description="Prova con un altro nome o username." />
       )}
 
       {!loading && query.length < 2 && (
-        <View style={styles.center}>
-          <Text style={styles.hintText}>Digita almeno 2 caratteri per cercare</Text>
-        </View>
+        <EmptyState variant="inline" icon="💬" description="Digita almeno 2 caratteri per cercare." />
       )}
 
       <FlatList
@@ -151,17 +155,11 @@ export default function NewChatScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  searchContainer: { padding: 16 },
-  searchInput: {
-    backgroundColor: colors.cardElevated,
-    color: colors.textPrimary,
-    padding: 14,
-    borderRadius: 12,
-    fontSize: 16,
-  },
+  pageHeader: { paddingHorizontal: 16, paddingTop: 16 },
+  searchContainer: { paddingHorizontal: 16, paddingBottom: 8 },
+  searchField: { marginBottom: 0 },
+  createError: { color: colors.error, fontSize: 13, paddingHorizontal: 16, paddingBottom: 8 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 40 },
-  emptyText: { color: colors.textMuted, fontSize: 16 },
-  hintText: { color: colors.disabled, fontSize: 14 },
   list: { paddingHorizontal: 16 },
   userItem: {
     flexDirection: 'row',
