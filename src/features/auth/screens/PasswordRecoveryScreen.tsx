@@ -5,8 +5,7 @@ import { AuthStackParamList } from '@/app/navigation/types';
 import { requestPasswordReset, resetPassword } from '../api/auth';
 import { useGlobalAlert } from '@/shared/context/AlertContext';
 import { globalStyles } from '@/shared/theme/globalStyles'
-import { colors } from '@/shared/theme/colors';
-import { colors } from '@/shared/theme/colors';
+import { colors } from '@/shared/theme/colors'
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'PasswordRecovery'>;
 

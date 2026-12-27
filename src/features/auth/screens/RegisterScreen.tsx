@@ -20,8 +20,7 @@ import { useGlobalAlert } from '@/shared/context/AlertContext';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '@/app/navigation/types';
 import { globalStyles } from '@/shared/theme/globalStyles'
-import { colors } from '@/shared/theme/colors';
-import { colors } from '@/shared/theme/colors';
+import { colors } from '@/shared/theme/colors'
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
