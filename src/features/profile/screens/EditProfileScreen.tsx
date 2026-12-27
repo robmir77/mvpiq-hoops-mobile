@@ -257,7 +257,8 @@ export default function EditProfileScreen() {
 
     return (
         <>
-            <ScrollView style={globalStyles.container}>
+            <ScrollView style={globalStyles.container} keyboardShouldPersistTaps="handled">
+            <ScreenHeader title="Modifica profilo" subtitle="Aggiorna le informazioni del tuo profilo atleta." />
             <Text style={globalStyles.sectionTitle}>
                 Foto Profilo
             </Text>
@@ -399,26 +400,12 @@ export default function EditProfileScreen() {
             </View>
 
             <View style={{ marginTop: 30, marginBottom: 40 }}>
-                <TouchableOpacity
-                    style={{
-                        backgroundColor: isSaving ? '#94A3B8' : '#F97316',
-                        padding: 16,
-                        borderRadius: 12,
-                        alignItems: 'center',
-                    }}
+                <AppButton
+                    label="Salva modifiche"
                     onPress={handleSave}
-                    disabled={isSaving}
-                    accessibilityRole="button"
+                    loading={isSaving}
                     accessibilityLabel="Salva modifiche del profilo"
-                >
-                    <Text style={{
-                        color: '#FFFFFF',
-                        fontWeight: '600',
-                        fontSize: 16,
-                    }}>
-                        {isSaving ? 'Salvataggio...' : 'Salva modifiche'}
-                    </Text>
-                </TouchableOpacity>
+                />
             </View>
         </ScrollView>
 
