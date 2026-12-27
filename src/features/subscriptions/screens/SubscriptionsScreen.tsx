@@ -14,6 +14,8 @@ import {
     upgradeToPremium,
 } from '@/features/subscriptions/api/subscriptions.api'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
+import { AppCard } from '@/shared/components/AppCard'
 import { ShieldCheck, Zap, Check, Star, Award } from 'lucide-react-native'
 
 export default function SubscriptionsScreen() {
@@ -60,10 +62,7 @@ export default function SubscriptionsScreen() {
     return (
         <View style={styles.container}>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-                <View style={styles.header}>
-                    <Text style={styles.title}>Piano & Abbonamento</Text>
-                    <Text style={styles.subtitle}>Gestisci le tue funzionalità e il livello di accesso</Text>
-                </View>
+                <ScreenHeader title="Piano & Abbonamento" subtitle="Gestisci le tue funzionalità e il livello di accesso." />
 
                 {loading ? (
                     <View style={styles.centerContainer}>
@@ -72,7 +71,7 @@ export default function SubscriptionsScreen() {
                 ) : (
                     <>
                         {/* Current Plan Badge */}
-                        <View style={styles.currentPlanCard}>
+                        <AppCard variant="elevated" padding={18} style={styles.currentPlanCard}>
                             <View style={styles.planHeader}>
                                 <ShieldCheck size={28} color={colors.primary} />
                                 <View style={styles.planTitleBox}>
@@ -86,7 +85,7 @@ export default function SubscriptionsScreen() {
                                 )}
                             </View>
 
-                        </View>
+                        </AppCard>
 
                         {/* Upgrade Banner */}
                         {currentPlan === 'FREE' && (
@@ -113,7 +112,7 @@ export default function SubscriptionsScreen() {
                         <Text style={styles.sectionTitle}>Piani Disponibili</Text>
 
                         {/* Free Tier */}
-                        <View style={styles.tierCard}>
+                        <AppCard variant="elevated" padding={18} style={styles.tierCard}>
                             <View style={styles.tierHeader}>
                                 <Text style={styles.tierTitle}>Basic (Free)</Text>
                                 <Text style={styles.tierPrice}>€0 / mese</Text>
@@ -130,10 +129,10 @@ export default function SubscriptionsScreen() {
                                 <Check size={16} color="#10B981" />
                                 <Text style={styles.featureText}>Profilo atletico standard</Text>
                             </View>
-                        </View>
+                        </AppCard>
 
                         {/* Pro Tier */}
-                        <View style={[styles.tierCard, styles.tierCardPro]}>
+                        <AppCard variant="elevated" padding={18} style={[styles.tierCardPro, styles.tierCard]}>
                             <View style={styles.proTag}>
                                 <Star size={12} color="#FFF" />
                                 <Text style={styles.proTagText}>CONSIGLIATO</Text>
@@ -158,7 +157,7 @@ export default function SubscriptionsScreen() {
                                 <Check size={16} color={colors.primary} />
                                 <Text style={styles.featureText}>Analisi delle posizioni (Pose landmarking)</Text>
                             </View>
-                        </View>
+                        </AppCard>
                     </>
                 )}
             </ScrollView>
@@ -175,31 +174,11 @@ const styles = StyleSheet.create({
     scrollContent: {
         paddingBottom: 40,
     },
-    header: {
-        marginBottom: 20,
-    },
-    title: {
-        fontSize: 26,
-        fontWeight: 'bold',
-        color: colors.textPrimary,
-    },
-    subtitle: {
-        fontSize: 14,
-        color: colors.textSecondary,
-        marginTop: 4,
-    },
     centerContainer: {
         paddingVertical: 50,
         alignItems: 'center',
     },
-    currentPlanCard: {
-        backgroundColor: colors.cardElevated,
-        borderRadius: 16,
-        padding: 18,
-        marginBottom: 18,
-        borderWidth: 1,
-        borderColor: colors.cardBorder,
-    },
+    currentPlanCard: { marginBottom: 18 },
     planHeader: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -278,14 +257,7 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         marginBottom: 14,
     },
-    tierCard: {
-        backgroundColor: colors.cardElevated,
-        borderRadius: 16,
-        padding: 18,
-        marginBottom: 14,
-        borderWidth: 1,
-        borderColor: colors.cardBorder,
-    },
+    tierCard: { marginBottom: 14 },
     tierCardPro: {
         borderColor: colors.primary,
         borderWidth: 2,
