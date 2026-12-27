@@ -2,12 +2,12 @@ import React, { useContext, useMemo } from 'react'
 import {
     View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator,
     RefreshControl,
-    Alert,
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { UserRole } from '@/features/auth/types/auth.types'
 import { useRolePermissions } from '@/features/auth/hooks/useRolePermissions'
 import { useProfile } from '@/features/profile/hooks/useProfile'
@@ -38,6 +38,7 @@ const roleNames: Record<UserRole, string> = {
 
 export default function HomeScreen() {
     const auth = useContext(AuthContext)
+    const { showError, showConfirm } = useGlobalAlert()
     const navigation = useNavigation<NavigationProp>()
     const { getRoleLabel, getRoleColor } = useRolePermissions()
     const queryClient = useQueryClient()
@@ -173,7 +174,7 @@ export default function HomeScreen() {
                 status: next >= 100 ? 'COMPLETED' : 'ACTIVE',
             } })
         } catch {
-            Alert.alert('Aggiornamento non riuscito', 'Non è stato possibile aggiornare il progresso.')
+            showError('Aggiornamento non riuscito', 'Non è stato possibile aggiornare il progresso.')
         }
     }
 
@@ -186,16 +187,17 @@ export default function HomeScreen() {
                 progressPercentage: 100, status: 'COMPLETED',
             } })
         } catch {
-            Alert.alert('Operazione non riuscita', 'Non è stato possibile completare il goal.')
+            showError('Operazione non riuscita', 'Non è stato possibile completare il goal.')
         }
     }
 
-    const removeGoal = (goal: Goal) => Alert.alert(
-        'Eliminare questo obiettivo?', 'Il goal verrà eliminato definitivamente.',
-        [
-            { text: 'Annulla', style: 'cancel' },
-            { text: 'Elimina', style: 'destructive', onPress: () => deleteGoalMutation.mutate(goal.id) },
-        ],
+    const removeGoal = (goal: Goal) => showConfirm(
+        'Eliminare questo obiettivo?',
+        'Il goal verrà eliminato definitivamente.',
+        'Elimina',
+        () => deleteGoalMutation.mutate(goal.id),
+        'Annulla',
+        'error'
     )
 
     const refresh = async () => {
@@ -254,7 +256,7 @@ export default function HomeScreen() {
                         </View>
                     )}
                 </View>
-                <TouchableOpacity style={styles.logout} onPress={() => Alert.alert('Uscire da MVPiQ Hoops?', 'Vuoi davvero terminare la sessione?', [{ text: 'Annulla', style: 'cancel' }, { text: 'Esci', style: 'destructive', onPress: () => auth.logout() }])}>
+                <TouchableOpacity style={styles.logout} onPress={() => showConfirm('Uscire da MVPiQ Hoops?', 'Vuoi davvero terminare la sessione?', 'Esci', () => auth.logout(), 'Annulla', 'warning')}>
                     <Text style={styles.logoutText}>Esci</Text>
                 </TouchableOpacity>
             </View>
@@ -464,13 +466,13 @@ const styles = StyleSheet.create({
     username: { color: colors.textPrimary, fontSize: 28, fontWeight: '800', marginTop: 1 },
     role: { fontSize: 12, fontWeight: '700', marginTop: 5 },
     roleSwitcher: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-    roleChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 9, backgroundColor: '#1b2638', borderWidth: 1, borderColor: colors.cardBorder },
+    roleChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 9, backgroundColor: colors.cardElevated, borderWidth: 1, borderColor: colors.cardBorder },
     roleChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
     roleChipText: { color: colors.textPrimary, fontSize: 10, fontWeight: '700' },
     roleChipTextActive: { color: colors.background },
-    logout: { backgroundColor: '#1b2638', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: colors.cardBorder },
+    logout: { backgroundColor: colors.cardElevated, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: colors.cardBorder },
     logoutText: { color: colors.textPrimary, fontWeight: '700', fontSize: 12 },
-    hero: { backgroundColor: '#17243a', borderRadius: 22, padding: 20, marginBottom: 27, borderWidth: 1, borderColor: colors.cardBorder },
+    hero: { backgroundColor: colors.surface, borderRadius: 22, padding: 20, marginBottom: 27, borderWidth: 1, borderColor: colors.cardBorder },
     heroTop: { flexDirection: 'row', alignItems: 'center' },
     heroEyebrow: { color: colors.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.8, marginBottom: 9 },
     heroTitle: { color: colors.textPrimary, fontSize: 22, fontWeight: '800', lineHeight: 28 },
@@ -485,47 +487,47 @@ const styles = StyleSheet.create({
     sectionTitle: { color: colors.textPrimary, fontSize: 19, fontWeight: '800' },
     sectionSubtitle: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
     link: { color: colors.primary, fontSize: 13, fontWeight: '800' },
-    progressSummary: { backgroundColor: '#121c2c', borderRadius: 16, padding: 17, marginBottom: 25, borderWidth: 1, borderColor: colors.cardBorder },
+    progressSummary: { backgroundColor: colors.surface, borderRadius: 16, padding: 17, marginBottom: 25, borderWidth: 1, borderColor: colors.cardBorder },
     progressSummaryTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
     progressSummaryTitle: { color: colors.textPrimary, fontSize: 13, fontWeight: '700' },
     progressSummaryValue: { color: colors.primary, fontSize: 22, fontWeight: '800' },
-    track: { height: 8, backgroundColor: '#29364a', borderRadius: 10, overflow: 'hidden' },
+    track: { height: 8, backgroundColor: colors.cardBorder, borderRadius: 10, overflow: 'hidden' },
     fill: { height: 8, backgroundColor: colors.primary, borderRadius: 10 },
     progressHint: { color: colors.textMuted, fontSize: 11, marginTop: 10, lineHeight: 16 },
     addSmall: { backgroundColor: colors.primary, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
     addSmallText: { color: colors.background, fontWeight: '800', fontSize: 12 },
-    goalCard: { backgroundColor: '#121c2c', borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 16, padding: 16, marginBottom: 11 },
+    goalCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 16, padding: 16, marginBottom: 11 },
     goalTop: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
     goalTitleWrap: { flex: 1, paddingRight: 10 },
     goalTitle: { color: colors.textPrimary, fontSize: 14, fontWeight: '800' },
     goalMeta: { color: colors.textMuted, fontSize: 11, marginTop: 5 },
     goalPercent: { color: colors.primary, fontSize: 18, fontWeight: '800' },
-    goalDescription: { color: '#9aa8bb', fontSize: 12, lineHeight: 18, marginTop: 10 },
+    goalDescription: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, marginTop: 10 },
     goalActions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7, marginTop: 13 },
     goalAction: { paddingHorizontal: 10, paddingVertical: 8, backgroundColor: colors.cardBorder, borderRadius: 9 },
     goalActionText: { color: colors.textPrimary, fontWeight: '800', fontSize: 11 },
-    goalComplete: { paddingHorizontal: 10, paddingVertical: 8, backgroundColor: '#164e3d', borderRadius: 9 },
-    goalCompleteText: { color: '#a7f3d0', fontWeight: '800', fontSize: 11 },
+    goalComplete: { paddingHorizontal: 10, paddingVertical: 8, backgroundColor: colors.successBorder, borderRadius: 9 },
+    goalCompleteText: { color: colors.textPrimary, fontWeight: '800', fontSize: 11 },
     goalDelete: { paddingHorizontal: 8, paddingVertical: 8 },
-    goalDeleteText: { color: '#fca5a5', fontWeight: '700', fontSize: 11 },
-    emptyCard: { backgroundColor: '#121c2c', borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 18, padding: 22, alignItems: 'center', marginBottom: 16 },
+    goalDeleteText: { color: colors.error, fontWeight: '700', fontSize: 11 },
+    emptyCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 18, padding: 22, alignItems: 'center', marginBottom: 16 },
     emptyEmoji: { fontSize: 34, marginBottom: 9 },
     emptyTitle: { color: colors.textPrimary, fontSize: 16, fontWeight: '800', textAlign: 'center' },
     emptyText: { color: colors.textMuted, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 8, marginBottom: 16 },
     primaryButton: { backgroundColor: colors.primary, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 12 },
     primaryButtonText: { color: colors.background, fontWeight: '800', fontSize: 13 },
-    completedBanner: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#172b2a', borderColor: '#28524a', borderWidth: 1, borderRadius: 15, padding: 14, marginTop: 14 },
+    completedBanner: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderColor: colors.successBorder, borderWidth: 1, borderRadius: 15, padding: 14, marginTop: 14 },
     completedIcon: { fontSize: 27, marginRight: 12 },
-    completedTitle: { color: '#d6f5e9', fontSize: 13, fontWeight: '800' },
-    completedText: { color: '#8bb6a8', fontSize: 11, marginTop: 4 },
-    adminCard: { backgroundColor: '#121c2c', borderRadius: 18, padding: 18, borderWidth: 1, borderColor: colors.cardBorder },
+    completedTitle: { color: colors.textPrimary, fontSize: 13, fontWeight: '800' },
+    completedText: { color: colors.textSecondary, fontSize: 11, marginTop: 4 },
+    adminCard: { backgroundColor: colors.surface, borderRadius: 18, padding: 18, borderWidth: 1, borderColor: colors.cardBorder },
     adminHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
     adminMetrics: { flexDirection: 'row', gap: 10, marginBottom: 14 },
-    adminMetric: { flex: 1, backgroundColor: '#0b1422', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: colors.cardBorder },
+    adminMetric: { flex: 1, backgroundColor: colors.background, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: colors.cardBorder },
     adminMetricValue: { color: colors.primary, fontSize: 28, fontWeight: '900' },
     adminMetricLabel: { color: colors.textSecondary, fontSize: 11, marginTop: 4 },
     adminListTitle: { color: colors.textPrimary, fontSize: 13, fontWeight: '800', marginBottom: 4 },
     adminEmpty: { paddingVertical: 12 },
     onlineRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.cardBorder },
-    onlineStatus: { color: '#65d6a5', fontSize: 11, fontWeight: '700' },
+    onlineStatus: { color: colors.success, fontSize: 11, fontWeight: '700' },
 })

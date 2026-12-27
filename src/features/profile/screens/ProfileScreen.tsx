@@ -275,13 +275,13 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0b0f1a',
+        backgroundColor: colors.background,
     },
     center: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#0b0f1a',
+        backgroundColor: colors.background,
     },
     header: {
         alignItems: 'center',
@@ -292,35 +292,35 @@ const styles = StyleSheet.create({
         height: 140,
         borderRadius: 70,
         borderWidth: 3,
-        borderColor: '#ff8c00',
+        borderColor: colors.primary,
     },
     name: {
         marginTop: 15,
         fontSize: 24,
         fontWeight: 'bold',
-        color: 'white',
+        color: colors.textPrimary,
     },
     position: {
         marginTop: 5,
         fontSize: 16,
-        color: '#aaa',
+        color: colors.textSecondary,
     },
     actionButtons: {
         marginTop: 20,
         gap: 10,
     },
     editButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         paddingVertical: 10,
         paddingHorizontal: 20,
         borderRadius: 20,
         alignItems: 'center',
     },
     cvButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
     },
     editButtonText: {
-        color: '#0b0f1a',
+        color: colors.background,
         fontWeight: 'bold',
     },
     section: {
@@ -330,13 +330,13 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 20,
         fontWeight: 'bold',
-        color: 'white',
+        color: colors.textPrimary,
         marginBottom: 15,
     },
     subsectionTitle: {
         fontSize: 16,
         fontWeight: '600',
-        color: '#ff8c00',
+        color: colors.primary,
         marginTop: 20,
         marginBottom: 10,
     },
@@ -346,16 +346,16 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: 12,
         borderBottomWidth: 1,
-        borderBottomColor: '#2a2a2a',
+        borderBottomColor: colors.cardBorder,
     },
     infoLabel: {
         fontSize: 16,
-        color: '#ccc',
+        color: colors.textSecondary,
         flex: 1,
     },
     infoValue: {
         fontSize: 16,
-        color: 'white',
+        color: colors.textPrimary,
         fontWeight: '500',
     },
     teamEmpty: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, backgroundColor: colors.card, borderRadius: 12, padding: 14 },
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
     statsGrid: {
         flexDirection: 'row',
         justifyContent: 'space-around',
-        backgroundColor: '#121826',
+        backgroundColor: colors.card,
         borderRadius: 15,
         paddingVertical: 20,
     },
@@ -380,11 +380,11 @@ const styles = StyleSheet.create({
     statValue: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#ff8c00',
+        color: colors.primary,
     },
     statLabel: {
         fontSize: 12,
-        color: '#aaa',
+        color: colors.textSecondary,
         marginTop: 5,
     },
     positionsGrid: {
@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
         marginTop: 10,
     },
     loadingText: {
-        color: '#aaa',
+        color: colors.textSecondary,
         fontSize: 14,
         fontStyle: 'italic',
     },

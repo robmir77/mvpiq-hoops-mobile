@@ -2,6 +2,7 @@ import React, { useContext } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { UserRole } from '@/features/auth/types/auth.types'
+import { colors } from '@/shared/theme/colors'
 import ProfileScreen from './ProfileScreen'
 import TrainerProfileScreen from '@/features/trainer/screens/TrainerProfileScreen'
 import ScoutProfileScreen from '@/features/scouting/screens/ScoutProfileScreen'
@@ -72,7 +73,7 @@ export default function RoleProfileScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0B0F1A',
+        backgroundColor: colors.background,
         padding: 20,
     },
     header: {
@@ -83,63 +84,63 @@ const styles = StyleSheet.create({
         width: 88,
         height: 88,
         borderRadius: 44,
-        backgroundColor: '#1F2937',
+        backgroundColor: colors.cardElevated,
         alignItems: 'center',
         justifyContent: 'center',
         marginBottom: 14,
     },
     avatarText: {
-        color: '#F97316',
+        color: colors.primary,
         fontSize: 36,
         fontWeight: '800',
     },
     name: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontSize: 23,
         fontWeight: '700',
     },
     role: {
-        color: '#F97316',
+        color: colors.primary,
         fontSize: 14,
         fontWeight: '600',
         marginTop: 6,
     },
     section: {
-        backgroundColor: '#111827',
+        backgroundColor: colors.surface,
         borderRadius: 14,
         padding: 18,
         marginBottom: 16,
     },
     sectionTitle: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontSize: 18,
         fontWeight: '700',
         marginBottom: 16,
     },
     label: {
-        color: '#9CA3AF',
+        color: colors.textSecondary,
         fontSize: 12,
         marginTop: 10,
     },
     value: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontSize: 15,
         marginTop: 4,
     },
     notice: {
         borderWidth: 1,
-        borderColor: '#374151',
+        borderColor: colors.cardBorder,
         borderRadius: 14,
         padding: 16,
     },
     noticeTitle: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontSize: 15,
         fontWeight: '700',
         marginBottom: 8,
     },
     noticeText: {
-        color: '#9CA3AF',
+        color: colors.textSecondary,
         fontSize: 13,
         lineHeight: 20,
     },
