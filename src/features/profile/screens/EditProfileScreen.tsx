@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react'
 import {
     View,
     Text,
-    TextInput,
     StyleSheet,
     ScrollView,
     TouchableOpacity, Modal,
@@ -21,6 +20,9 @@ import { globalStyles } from '@/shared/theme/globalStyles'
 import { PositionCard } from '@/shared/components/PositionCard'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { colors } from '@/shared/theme/colors'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
+import { AppButton } from '@/shared/components/AppButton'
+import { AppTextField } from '@/shared/components/AppTextField'
 
 export default function EditProfileScreen() {
     const navigation = useNavigation<any>()
@@ -285,26 +287,11 @@ export default function EditProfileScreen() {
                 Informazioni Base
             </Text>
 
-            <Text style={globalStyles.label}>Nome</Text>
-            <TextInput
-                style={globalStyles.input}
-                value={displayName}
-                onChangeText={setDisplayName}
-            />
+            <AppTextField label="Nome" value={displayName} onChangeText={setDisplayName} placeholder="Nome visualizzato" autoCapitalize="words" />
 
-            <Text style={globalStyles.label}>Città</Text>
-            <TextInput
-                style={globalStyles.input}
-                value={city}
-                onChangeText={setCity}
-            />
+            <AppTextField label="Città" value={city} onChangeText={setCity} placeholder="La tua città" autoCapitalize="words" />
 
-            <Text style={globalStyles.label}>Paese</Text>
-            <TextInput
-                style={globalStyles.input}
-                value={country}
-                onChangeText={setCountry}
-            />
+            <AppTextField label="Paese" value={country} onChangeText={setCountry} placeholder="Il tuo paese" autoCapitalize="words" />
 
             <Text style={globalStyles.label}>Data di nascita</Text>
             <TouchableOpacity
@@ -316,21 +303,9 @@ export default function EditProfileScreen() {
                 </Text>
             </TouchableOpacity>
 
-            <Text style={globalStyles.label}>Altezza (cm)</Text>
-            <TextInput
-                style={globalStyles.input}
-                value={heightCm}
-                onChangeText={setHeightCm}
-                keyboardType="numeric"
-            />
+            <AppTextField label="Altezza (cm)" value={heightCm} onChangeText={setHeightCm} keyboardType="number-pad" placeholder="Es. 185" />
 
-            <Text style={globalStyles.label}>Peso (kg)</Text>
-            <TextInput
-                style={globalStyles.input}
-                value={weightKg}
-                onChangeText={setWeightKg}
-                keyboardType="numeric"
-            />
+            <AppTextField label="Peso (kg)" value={weightKg} onChangeText={setWeightKg} keyboardType="decimal-pad" placeholder="Es. 78" />
 
             <Text style={globalStyles.sectionTitle}>
                 Posizioni di gioco
