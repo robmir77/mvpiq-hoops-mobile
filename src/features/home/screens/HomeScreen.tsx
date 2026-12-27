@@ -390,10 +390,12 @@ export default function HomeScreen() {
                                 <Text style={styles.adminMetricValue}>{onlineUsersLoading ? '—' : onlineUsers.length}</Text>
                                 <Text style={styles.adminMetricLabel}>Utenti attivi</Text>
                             </View>
-                            <View style={styles.adminMetric}>
-                                <Text style={styles.adminMetricValue}>{unreadCount}</Text>
-                                <Text style={styles.adminMetricLabel}>Notifiche da leggere</Text>
-                            </View>
+                            {canReadNotifications && (
+                                <View style={styles.adminMetric}>
+                                    <Text style={styles.adminMetricValue}>{unreadCount}</Text>
+                                    <Text style={styles.adminMetricLabel}>Notifiche da leggere</Text>
+                                </View>
+                            )}
                         </View>
                         {onlineUsersLoading ? <ActivityIndicator color={colors.primary} /> : onlineUsersError ? (
                             <View style={styles.adminEmpty}>
