@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { useRoute } from '@react-navigation/native'
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker'
 import { Picker } from '@react-native-picker/picker'
 import { useAiTrainingCalendar, useAiTrainingSessionActions } from '../hooks/useAiTrainingCalendar'
 import { AiTrainingScheduledSession } from '../api/ai-training-calendar.api'
 import { colors } from '@/shared/theme/colors'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
@@ -14,6 +15,7 @@ const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Rome'
 
 export default function AiTrainingCalendarScreen() {
   const route = useRoute<any>()
+  const { showSuccess, showError, showConfirm } = useGlobalAlert()
   const navigation = useNavigation<any>()
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()))
   const [editing, setEditing] = useState<AiTrainingScheduledSession | null>(null)
@@ -50,14 +52,14 @@ export default function AiTrainingCalendarScreen() {
     try {
       await actions.reschedule.mutateAsync({ id: editing.id, date: editDate, timeZoneId: zone })
       setEditing(null); setPicker(null)
-      Alert.alert('Allenamento riprogrammato', 'Il nuovo orario è stato salvato.')
-    } catch (error: any) { Alert.alert('Errore', error?.message || 'Impossibile riprogrammare la sessione.') }
+      showSuccess('Allenamento riprogrammato', 'Il nuovo orario è stato salvato.')
+    } catch (error: any) { showError('Errore', error?.message || 'Impossibile riprogrammare la sessione.') }
   }
   const update = async (session: AiTrainingScheduledSession, action: 'skip' | 'start' | 'complete') => {
     try {
       await actions.update.mutateAsync({ id: session.id, action })
-      Alert.alert('Calendario aggiornato', action === 'skip' ? 'Sessione saltata.' : action === 'start' ? 'Allenamento avviato.' : 'Allenamento completato.')
-    } catch (error: any) { Alert.alert('Errore', error?.message || 'Operazione non riuscita.') }
+      showSuccess('Calendario aggiornato', action === 'skip' ? 'Sessione saltata.' : action === 'start' ? 'Allenamento avviato.' : 'Allenamento completato.')
+    } catch (error: any) { showError('Errore', error?.message || 'Operazione non riuscita.') }
   }
   const busy = actions.reschedule.isPending || actions.update.isPending
 
@@ -90,7 +92,7 @@ export default function AiTrainingCalendarScreen() {
         {session.exercises?.map((exercise,index) => <Text key={index} style={styles.exercise}>• {exercise.name || 'Esercizio'} · {exercise.durationMinutes ?? '—'} min {exercise.sets ? `· ${exercise.sets} serie` : ''}</Text>)}
         {session.status === 'PLANNED' && <View style={styles.actions}>
           <TouchableOpacity disabled={busy} style={styles.actionButton} onPress={() => openReschedule(session)}><Text style={styles.actionText}>Sposta</Text></TouchableOpacity>
-          <TouchableOpacity disabled={busy} style={styles.actionButton} onPress={() => Alert.alert('Saltare la sessione?', 'La sessione non verrà più ricordata.', [{text:'Annulla',style:'cancel'},{text:'Salta',style:'destructive',onPress:()=>void update(session,'skip')}])}><Text style={styles.actionText}>Salta</Text></TouchableOpacity>
+          <TouchableOpacity disabled={busy} style={styles.actionButton} onPress={() => showConfirm('Saltare la sessione?', 'La sessione non verrà più ricordata.', 'Salta', () => void update(session,'skip'), 'Annulla', 'warning')}><Text style={styles.actionText}>Salta</Text></TouchableOpacity>
           <TouchableOpacity disabled={busy} style={styles.primaryButton} onPress={() => navigation.navigate('AiTrainingWorkout', { sessionId: session.id, scheduledAt: session.scheduledAt })}><Text style={styles.primaryText}>Inizia</Text></TouchableOpacity>
         </View>}
         {session.status === 'IN_PROGRESS' && <TouchableOpacity disabled={busy} style={styles.primaryButton} onPress={() => navigation.navigate('AiTrainingWorkout', { sessionId: session.id })}><Text style={styles.primaryText}>Continua allenamento</Text></TouchableOpacity>}

@@ -13,7 +13,8 @@ import {
 import { useNavigation, useRoute } from '@react-navigation/native'
 import { useTrainingProgram, useRegenerateTrainingProgram } from '../hooks/useAiTraining'
 import { TrainingWeek, TrainingDay, TrainingExercise, GenerationStatus } from '../types/ai-training.types'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
+import { colors } from '@/shared/theme/colors'
 
 const TRAINING_DAY_LABELS: Record<number, string> = {
     1: 'Lun',
@@ -28,7 +29,7 @@ const TRAINING_DAY_LABELS: Record<number, string> = {
 export default function AiTrainingProgramScreen() {
     const navigation = useNavigation<any>()
     const route = useRoute<any>()
-    const { alert, showError, showSuccess } = useCustomAlert()
+    const { showError, showSuccess } = useGlobalAlert()
 
     const { programId } = route.params || {}
     const { data: program, isLoading, refetch } = useTrainingProgram(programId)
@@ -167,7 +168,6 @@ export default function AiTrainingProgramScreen() {
                     {(program.weeks || []).map(renderWeek)}
                 </View>
             </ScrollView>
-            <CustomAlert {...alert} />
         </View>
     )
 }
@@ -175,26 +175,26 @@ export default function AiTrainingProgramScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#1a1a1a',
+        backgroundColor: colors.background,
     },
     loadingContainer: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#1a1a1a',
+        backgroundColor: colors.background,
     },
     loadingText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 18,
     },
     errorContainer: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#1a1a1a',
+        backgroundColor: colors.background,
     },
     errorText: {
-        color: '#ff6b6b',
+        color: colors.error,
         fontSize: 18,
         textAlign: 'center',
     },
@@ -205,12 +205,12 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 24,
         fontWeight: '700',
-        color: '#fff',
+        color: colors.textPrimary,
         marginBottom: 5,
     },
     goal: {
         fontSize: 16,
-        color: '#ff8c00',
+        color: colors.primary,
         fontWeight: '600',
     },
     metaInfo: {
@@ -220,34 +220,34 @@ const styles = StyleSheet.create({
     },
     metaText: {
         fontSize: 14,
-        color: '#ccc',
+        color: colors.textSecondary,
     },
     scheduleInfo: {
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.surface,
         borderRadius: 9,
         padding: 12,
         gap: 4,
         borderLeftWidth: 3,
-        borderLeftColor: '#ff8c00',
+        borderLeftColor: colors.primary,
     },
     scheduleTitle: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 13,
         fontWeight: '700',
     },
     scheduleText: {
-        color: '#ffb347',
+        color: colors.warning,
         fontSize: 15,
         fontWeight: '600',
     },
     scheduleTimeZone: {
-        color: '#999',
+        color: colors.textMuted,
         fontSize: 11,
     },
-    calendarButton: { backgroundColor: '#26384a', borderWidth: 1, borderColor: '#3e5b75', padding: 13, borderRadius: 9, alignItems: 'center', marginTop: 8 },
-    calendarButtonText: { color: '#dcecff', fontSize: 13, fontWeight: '700' },
+    calendarButton: { backgroundColor: colors.cardElevated, borderWidth: 1, borderColor: colors.cardBorder, padding: 13, borderRadius: 9, alignItems: 'center', marginTop: 8 },
+    calendarButtonText: { color: colors.textPrimary, fontSize: 13, fontWeight: '700' },
     aiBadge: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         paddingHorizontal: 12,
         paddingVertical: 6,
         borderRadius: 8,
@@ -255,32 +255,32 @@ const styles = StyleSheet.create({
         marginTop: 10,
     },
     aiBadgeText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 12,
         fontWeight: '600',
     },
     regenerateButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         padding: 12,
         borderRadius: 8,
         alignItems: 'center',
         marginTop: 15,
     },
     disabledButton: {
-        backgroundColor: '#666',
+        backgroundColor: colors.disabled,
         opacity: 0.6,
     },
     regenerateButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 16,
         fontWeight: '600',
     },
-    generationErrorText: { color: '#ff8b8b', fontSize: 13, fontWeight: '600' },
+    generationErrorText: { color: colors.error, fontSize: 13, fontWeight: '600' },
     programContent: {
         gap: 25,
     },
     week: {
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.surface,
         borderRadius: 12,
         padding: 20,
         marginBottom: 20,
@@ -288,39 +288,39 @@ const styles = StyleSheet.create({
     weekTitle: {
         fontSize: 18,
         fontWeight: '700',
-        color: '#ff8c00',
+        color: colors.primary,
         marginBottom: 15,
     },
     daysContainer: {
         gap: 15,
     },
     progressionNote: {
-        color: '#d8d8d8',
+        color: colors.textSecondary,
         fontSize: 13,
         lineHeight: 19,
         marginBottom: 14,
         fontStyle: 'italic',
     },
     day: {
-        backgroundColor: '#333',
+        backgroundColor: colors.cardElevated,
         borderRadius: 8,
         padding: 15,
     },
     dayTitle: {
         fontSize: 16,
         fontWeight: '600',
-        color: '#fff',
+        color: colors.textPrimary,
         marginBottom: 10,
     },
     exercisesContainer: {
         gap: 10,
     },
     exercise: {
-        backgroundColor: '#1a1a1a',
+        backgroundColor: colors.background,
         borderRadius: 6,
         padding: 12,
         borderLeftWidth: 3,
-        borderLeftColor: '#ff8c00',
+        borderLeftColor: colors.primary,
     },
     exerciseHeader: {
         flexDirection: 'row',
@@ -329,23 +329,23 @@ const styles = StyleSheet.create({
         marginBottom: 8,
     },
     exerciseName: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: '600',
         fontSize: 14,
         flex: 1,
     },
     exerciseDuration: {
-        color: '#ff8c00',
+        color: colors.primary,
         fontSize: 12,
         fontWeight: '600',
     },
     exerciseReps: {
-        color: '#ccc',
+        color: colors.textSecondary,
         fontSize: 12,
         marginTop: 5,
     },
     exerciseNotes: {
-        color: '#aaa',
+        color: colors.textSecondary,
         fontSize: 12,
         marginTop: 5,
         fontStyle: 'italic',

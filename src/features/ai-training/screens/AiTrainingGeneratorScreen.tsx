@@ -23,7 +23,8 @@ import {
 import { PositionCard } from '@/shared/components/PositionCard'
 import { getAllPositions } from '@/features/positions/api/positions.api'
 import { PositionMetadata } from '@/features/positions/types/positions.types'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
+import { colors } from '@/shared/theme/colors'
 import { getPublicExercises } from '@/features/exercises/api/exercises.api'
 import { getAvailableSkillFocuses, SKILL_FOCUS_OPTIONS } from '../utils/skillFocusCatalog'
 
@@ -45,7 +46,7 @@ export default function AiTrainingGeneratorScreen() {
     const isPlayerRole = auth?.activeRole === UserRole.PLAYER
     const generateMutation = useGenerateTrainingProgram()
     const { data: myPrograms = [], isLoading: loadingPrograms, isError: programsError, refetch: refetchPrograms } = useAthleteTrainingPrograms(isPlayerRole ? user?.id : undefined)
-    const { alert, showError, showSuccess } = useCustomAlert()
+    const { showError, showSuccess } = useGlobalAlert()
 
     const [goal, setGoal] = useState('')
     const [skillFocus, setSkillFocus] = useState<SkillFocus>(SkillFocus.DRIBBLING)
@@ -440,7 +441,6 @@ export default function AiTrainingGeneratorScreen() {
                     </View>
                 )}
             </ScrollView>
-            <CustomAlert {...alert} />
         </View>
     )
 }
@@ -448,27 +448,27 @@ export default function AiTrainingGeneratorScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#1a1a1a',
+        backgroundColor: colors.background,
     },
     assignedProgramsButton: {
         alignSelf: 'stretch',
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.surface,
         borderWidth: 1,
-        borderColor: '#ff8c00',
+        borderColor: colors.primary,
         borderRadius: 10,
         padding: 12,
         alignItems: 'center',
         marginBottom: 18,
     },
     assignedProgramsButtonText: {
-        color: '#ff8c00',
+        color: colors.primary,
         fontSize: 13,
         fontWeight: '700',
     },
     title: {
         fontSize: 28,
         fontWeight: '700',
-        color: '#fff',
+        color: colors.textPrimary,
         marginBottom: 30,
         textAlign: 'center',
     },
@@ -488,17 +488,17 @@ const styles = StyleSheet.create({
     label: {
         fontSize: 16,
         fontWeight: '600',
-        color: '#fff',
+        color: colors.textPrimary,
         marginBottom: 8,
     },
     input: {
-        backgroundColor: '#2a2a2a',
-        color: '#fff',
+        backgroundColor: colors.surface,
+        color: colors.textPrimary,
         borderRadius: 12,
         padding: 15,
         fontSize: 16,
         borderWidth: 1,
-        borderColor: '#333',
+        borderColor: colors.cardElevated,
     },
     numberInput: {
         textAlign: 'center',
@@ -517,37 +517,37 @@ const styles = StyleSheet.create({
         paddingVertical: 11,
         paddingHorizontal: 10,
         borderRadius: 9,
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.surface,
         borderWidth: 1,
-        borderColor: '#444',
+        borderColor: colors.cardBorder,
         alignItems: 'center',
     },
     activeDayButton: {
-        backgroundColor: '#4a2d0b',
-        borderColor: '#ff8c00',
+        backgroundColor: colors.primaryPressed,
+        borderColor: colors.primary,
     },
     dayButtonText: {
-        color: '#ddd',
+        color: colors.textPrimary,
         fontSize: 13,
         fontWeight: '600',
     },
     activeDayButtonText: {
-        color: '#ffb347',
+        color: colors.warning,
     },
     pickerContainer: {
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.surface,
         borderWidth: 1,
-        borderColor: '#444',
+        borderColor: colors.cardBorder,
         borderRadius: 9,
         overflow: 'hidden',
     },
     picker: {
-        color: '#fff',
+        color: colors.textPrimary,
         height: 48,
     },
     readOnlyValue: {
-        color: '#fff',
-        backgroundColor: '#2a2a2a',
+        color: colors.textPrimary,
+        backgroundColor: colors.surface,
         borderRadius: 9,
         padding: 13,
         fontSize: 15,
@@ -561,54 +561,54 @@ const styles = StyleSheet.create({
         width: '48%',
         padding: 12,
         borderRadius: 9,
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.surface,
         borderWidth: 1,
-        borderColor: '#444',
+        borderColor: colors.cardBorder,
         alignItems: 'center',
     },
     activeSkillFocusButton: {
-        backgroundColor: '#4a2d0b',
-        borderColor: '#ff8c00',
+        backgroundColor: colors.primaryPressed,
+        borderColor: colors.primary,
     },
     skillFocusText: {
-        color: '#ddd',
+        color: colors.textPrimary,
         fontSize: 13,
         fontWeight: '600',
     },
     activeSkillFocusText: {
-        color: '#ffb347',
+        color: colors.warning,
     },
     switchButton: {
         flex: 1,
         padding: 12,
         borderRadius: 8,
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.surface,
         alignItems: 'center',
         borderWidth: 1,
-        borderColor: '#333',
+        borderColor: colors.cardElevated,
     },
     activeSwitch: {
-        backgroundColor: '#ff8c00',
-        borderColor: '#ff8c00',
+        backgroundColor: colors.primary,
+        borderColor: colors.primary,
     },
     switchText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: '600',
         fontSize: 14,
     },
     generateButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         padding: 18,
         borderRadius: 12,
         alignItems: 'center',
         marginTop: 20,
     },
     disabledButton: {
-        backgroundColor: '#666',
+        backgroundColor: colors.disabled,
         opacity: 0.6,
     },
     generateButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 18,
         fontWeight: '700',
     },
@@ -624,29 +624,29 @@ const styles = StyleSheet.create({
         zIndex: 1000,
     },
     loadingText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 18,
         fontWeight: '600',
         textAlign: 'center',
         marginBottom: 10,
     },
     loadingSubtext: {
-        color: '#ccc',
+        color: colors.textSecondary,
         fontSize: 14,
         textAlign: 'center',
     },
-    roleNotice: { margin: 20, padding: 18, borderRadius: 12, backgroundColor: '#2a2a2a', gap: 10 },
+    roleNotice: { margin: 20, padding: 18, borderRadius: 12, backgroundColor: colors.surface, gap: 10 },
     notesInput: { minHeight: 92, textAlignVertical: 'top' },
-    helperText: { color: '#aaa', fontSize: 12, lineHeight: 18 },
-    errorText: { color: '#ff8b8b', fontSize: 13 },
+    helperText: { color: colors.textSecondary, fontSize: 12, lineHeight: 18 },
+    errorText: { color: colors.error, fontSize: 13 },
     myProgramsSection: { marginTop: 28, gap: 12 },
     myProgramsHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    sectionTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
-    refreshText: { color: '#ff8c00', fontWeight: '700' },
-    programCard: { backgroundColor: '#2a2a2a', borderRadius: 12, borderWidth: 1, borderColor: '#444', padding: 14, gap: 6 },
-    programTitle: { color: '#fff', fontSize: 15, fontWeight: '700' },
-    programMeta: { color: '#bbb', fontSize: 12 },
-    openProgram: { color: '#ff8c00', fontSize: 12, fontWeight: '700', marginTop: 4 },
+    sectionTitle: { color: colors.textPrimary, fontSize: 18, fontWeight: '700' },
+    refreshText: { color: colors.primary, fontWeight: '700' },
+    programCard: { backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.cardBorder, padding: 14, gap: 6 },
+    programTitle: { color: colors.textPrimary, fontSize: 15, fontWeight: '700' },
+    programMeta: { color: colors.textSecondary, fontSize: 12 },
+    openProgram: { color: colors.primary, fontSize: 12, fontWeight: '700', marginTop: 4 },
     positionsGrid: {
         flexDirection: 'row',
         flexWrap: 'wrap',

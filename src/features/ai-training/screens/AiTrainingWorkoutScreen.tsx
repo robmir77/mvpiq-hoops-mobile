@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import { colors } from '@/shared/theme/colors'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { useAiTrainingCalendar, useAiTrainingSessionActions } from '../hooks/useAiTrainingCalendar'
 import { AiTrainingScheduledSession } from '../api/ai-training-calendar.api'
 
@@ -15,6 +16,7 @@ const formatDuration = (seconds: number) => {
 
 export default function AiTrainingWorkoutScreen() {
   const route = useRoute<any>()
+  const { showSuccess, showError, showConfirm } = useGlobalAlert()
   const navigation = useNavigation<any>()
   const sessionId = route.params?.sessionId as string | undefined
   const [now, setNow] = useState(Date.now())
@@ -48,7 +50,7 @@ export default function AiTrainingWorkoutScreen() {
     if (!session) return
     setBusy(true)
     try { await actions.update.mutateAsync({ id: session.id, action: 'start' }) }
-    catch (error: any) { Alert.alert('Errore', error?.message || 'Impossibile avviare l’allenamento.') }
+    catch (error: any) { showError('Errore', error?.message || 'Impossibile avviare l’allenamento.') }
     finally { setBusy(false) }
   }
   const toggleExercise = async (key: string) => {
@@ -60,16 +62,13 @@ export default function AiTrainingWorkoutScreen() {
     try { await actions.progress.mutateAsync({ id: session.id, completedExerciseIds: next }) }
     catch (error: any) {
       setCompletedExercises(completedExercises)
-      Alert.alert('Progressi non salvati', error?.message || 'Controlla la connessione e riprova.')
+      showError('Progressi non salvati', error?.message || 'Controlla la connessione e riprova.')
     }
   }
   const complete = async () => {
     if (!session) return
     if (exercises.length && completedExercises.length < exercises.length) {
-      Alert.alert('Allenamento non terminato', 'Hai ancora esercizi da completare. Vuoi comunque chiudere la sessione?', [
-        { text: 'Continua', style: 'cancel' },
-        { text: 'Completa', onPress: () => void finish() },
-      ])
+      showConfirm('Allenamento non terminato', 'Hai ancora esercizi da completare. Vuoi comunque chiudere la sessione?', 'Completa', () => void finish(), 'Continua', 'warning')
       return
     }
     await finish()
@@ -87,10 +86,8 @@ export default function AiTrainingWorkoutScreen() {
           athleteNotes: notes.trim() || undefined,
         },
       })
-      Alert.alert('Allenamento completato', 'Sessione registrata nel tuo diario.', [
-        { text: 'Continua', onPress: () => navigation.goBack() },
-      ])
-    } catch (error: any) { Alert.alert('Errore', error?.message || 'Impossibile completare la sessione.') }
+      showSuccess('Allenamento completato', 'Sessione registrata nel tuo diario.', () => navigation.goBack())
+    } catch (error: any) { showError('Errore', error?.message || 'Impossibile completare la sessione.') }
     finally { setBusy(false) }
   }
 
