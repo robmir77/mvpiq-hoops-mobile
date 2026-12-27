@@ -7,7 +7,6 @@ import {
     Text,
     StyleSheet,
     ScrollView,
-    TouchableOpacity,
     ActivityIndicator,
     RefreshControl,
     Alert,
@@ -25,6 +24,7 @@ import { PlayerCv, PlayerCvHighlight } from '../types/cv.types'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { enableCvSharing, disableCvSharing } from '../api/cv.api'
 import { colors, spacing, radii, typography } from '@/shared/theme/colors'
+import { AppButton } from '@/shared/components/AppButton'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 
@@ -286,9 +286,7 @@ export default function CvScreen() {
         return (
             <View style={styles.center}>
                 <Text style={styles.errorText}>Errore caricamento CV</Text>
-                <TouchableOpacity style={styles.retryButton} onPress={handleRefresh} accessibilityRole="button" accessibilityLabel="Riprova a caricare il CV">
-                    <Text style={styles.retryText}>Riprova</Text>
-                </TouchableOpacity>
+                <AppButton label="Riprova" onPress={handleRefresh} size="small" fullWidth={false} accessibilityLabel="Riprova a caricare il CV" />
             </View>
         )
     }
@@ -298,20 +296,8 @@ export default function CvScreen() {
             <View style={styles.header}>
                 <Text style={styles.headerTitle} accessibilityRole="header">Il Mio CV</Text>
                 <View style={styles.headerButtons}>
-                    <TouchableOpacity style={styles.editButton} onPress={handleEditCv} accessibilityRole="button" accessibilityLabel="Modifica CV sportivo">
-                        <Text style={styles.editButtonText}>Modifica</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={[styles.shareButton, cv?.sharing?.shareEnabled && styles.shareButtonActive]}
-                        onPress={handleShareCv}
-                        disabled={isSharing}
-                        accessibilityRole="button"
-                        accessibilityLabel={cv?.sharing?.shareEnabled ? 'Condividi CV pubblico' : 'Pubblica CV'}
-                    >
-                        <Text style={styles.shareButtonText}>
-                            {isSharing ? '...' : cv?.sharing?.shareEnabled ? 'Condividi' : 'Pubblica'}
-                        </Text>
-                    </TouchableOpacity>
+                    <AppButton label="Modifica" onPress={handleEditCv} variant="outline" size="small" fullWidth={false} style={{ marginBottom: 0 }} accessibilityLabel="Modifica CV sportivo" />
+                    <AppButton label={cv?.sharing?.shareEnabled ? 'Condividi' : 'Pubblica'} onPress={handleShareCv} loading={isSharing} size="small" fullWidth={false} style={{ marginBottom: 0 }} accessibilityLabel={cv?.sharing?.shareEnabled ? 'Condividi CV pubblico' : 'Pubblica CV'} />
                 </View>
             </View>
 
@@ -389,39 +375,15 @@ export default function CvScreen() {
                         <Text style={styles.sharingStatus}>
                             CV pubblico attivo dal {new Date(cv.sharing.publicUpdatedAt || '').toLocaleDateString()}
                         </Text>
-                        <TouchableOpacity
-                            style={[styles.actionButton, styles.dangerButton]}
-                            onPress={handleDisableSharing}
-                            disabled={isDisablingSharing}
-                            accessibilityRole="button"
-                            accessibilityLabel="Disabilita condivisione pubblica del CV"
-                        >
-                            <Text style={styles.actionButtonText}>Disabilita condivisione</Text>
-                        </TouchableOpacity>
+                        <AppButton label="Disabilita condivisione" onPress={handleDisableSharing} loading={isDisablingSharing} variant="danger" accessibilityLabel="Disabilita condivisione pubblica del CV" />
                     </View>
                 )}
 
                 {/* Action Buttons */}
                 <View style={styles.actionButtons}>
-                    <TouchableOpacity 
-                        style={[styles.actionButton, styles.primaryButton]} 
-                        onPress={handleEditCv}
-                        accessibilityRole="button"
-                        accessibilityLabel="Modifica CV sportivo"
-                    >
-                        <Text style={styles.actionButtonText}>Modifica CV</Text>
-                    </TouchableOpacity>
+                    <AppButton label="Modifica CV" onPress={handleEditCv} accessibilityLabel="Modifica CV sportivo" />
                     
-                    <TouchableOpacity
-                        style={[styles.actionButton, styles.secondaryButton]}
-                        onPress={handlePrintPdf}
-                        accessibilityRole="button"
-                        accessibilityLabel="Genera anteprima PDF del CV"
-                    >
-                        <Text style={[styles.actionButtonText, styles.secondaryButtonText]}>
-                            Anteprima PDF
-                        </Text>
-                    </TouchableOpacity>
+                    <AppButton label="Anteprima PDF" onPress={handlePrintPdf} variant="outline" accessibilityLabel="Genera anteprima PDF del CV" />
                 </View>
             </ScrollView>
         </View>
@@ -449,33 +411,6 @@ const styles = StyleSheet.create({
     headerButtons: {
         flexDirection: 'row',
         gap: 8,
-    },
-    editButton: {
-        backgroundColor: colors.primary,
-        paddingHorizontal: 16,
-        paddingVertical: 8,
-        borderRadius: 20,
-    },
-    editButtonText: {
-        color: colors.textPrimary,
-        fontWeight: 'bold',
-        fontSize: typography.bodySmall,
-    },
-    shareButton: {
-        backgroundColor: colors.cardElevated,
-        paddingHorizontal: 16,
-        paddingVertical: 8,
-        borderRadius: 20,
-        borderWidth: 1,
-        borderColor: colors.primary,
-    },
-    shareButtonActive: {
-        backgroundColor: colors.primary,
-    },
-    shareButtonText: {
-        color: colors.textPrimary,
-        fontWeight: 'bold',
-        fontSize: 14,
     },
     scrollView: {
         flex: 1,
@@ -570,9 +505,6 @@ const styles = StyleSheet.create({
         fontSize: 14,
         marginBottom: 12,
     },
-    dangerButton: {
-        backgroundColor: colors.error,
-    },
     emptyText: {
         color: colors.textMuted,
         fontStyle: 'italic',
@@ -660,39 +592,8 @@ const styles = StyleSheet.create({
         fontSize: 16,
         marginBottom: 20,
     },
-    retryButton: {
-        backgroundColor: colors.primary,
-        paddingHorizontal: 20,
-        paddingVertical: 10,
-        borderRadius: 8,
-    },
-    retryText: {
-        color: colors.textPrimary,
-        fontWeight: 'bold',
-    },
     actionButtons: {
         padding: 16,
         gap: 12,
-    },
-    actionButton: {
-        paddingVertical: 12,
-        borderRadius: 8,
-        alignItems: 'center',
-    },
-    primaryButton: {
-        backgroundColor: colors.primary,
-    },
-    secondaryButton: {
-        backgroundColor: 'transparent',
-        borderWidth: 1,
-        borderColor: colors.primary,
-    },
-    actionButtonText: {
-        color: colors.textPrimary,
-        fontWeight: 'bold',
-        fontSize: 16,
-    },
-    secondaryButtonText: {
-        color: colors.primary,
     },
 })
