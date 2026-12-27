@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  TextInput,
   ActivityIndicator,
   Linking,
 } from 'react-native'
@@ -16,6 +15,9 @@ import { UserRole } from '@/features/auth/types/auth.types'
 import { colors } from '@/shared/theme/colors'
 import { getScoutPlayerProfile, searchPlayers, ScoutPublicPlayer } from '../api/scouting.api'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
+import { AppTextField } from '@/shared/components/AppTextField'
+import { AppButton } from '@/shared/components/AppButton'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
 
 export default function ScoutingScreen() {
   const [loading, setLoading] = useState(false)
@@ -230,7 +232,7 @@ export default function ScoutingScreen() {
     <View style={styles.container}>
       <ScrollView>
         <View style={styles.header}>
-          <Text style={styles.title} accessibilityRole="header">Scouting</Text>
+          <ScreenHeader title="Scouting" subtitle="Esplora i profili pubblici di atleti e allenatori." />
           <View style={styles.searchTypeToggle}>
             <TouchableOpacity
               accessibilityRole="tab"
@@ -270,19 +272,18 @@ export default function ScoutingScreen() {
         </View>
 
         <View style={styles.searchSection}>
-          <TextInput
-            style={styles.searchInput}
+          <AppTextField
+            containerStyle={styles.searchField}
             placeholder={searchType === 'athletes' ? 'Cerca tra i profili atleta pubblici...' : 'Cerca tra i trainer pubblici...'}
-            placeholderTextColor="#6B7280"
             value={searchQuery}
             onChangeText={setSearchQuery}
             accessibilityLabel={searchType === 'athletes' ? 'Cerca tra i profili atleta pubblici' : 'Cerca tra i trainer pubblici'}
+            autoCapitalize="none"
+            autoCorrect={false}
           />
           
           <View style={styles.searchActions}>
-              <TouchableOpacity style={styles.searchButton} onPress={handleSearch} accessibilityRole="button" accessibilityLabel="Avvia ricerca">
-              <Text style={styles.searchButtonText}>Cerca</Text>
-            </TouchableOpacity>
+              <AppButton label="Cerca" onPress={handleSearch} fullWidth={false} style={{ marginBottom: 0 }} accessibilityLabel="Avvia ricerca" />
           </View>
         </View>
 
@@ -439,16 +440,9 @@ const styles = StyleSheet.create({
   typeButtonTextActive: {
     color: 'white',
   },
+  searchField: { marginBottom: 0 },
   searchSection: {
     marginBottom: 24,
-  },
-  searchInput: {
-    backgroundColor: colors.cardElevated,
-    color: 'white',
-    padding: 16,
-    borderRadius: 12,
-    fontSize: 16,
-    marginBottom: 12,
   },
   searchActions: {
     flexDirection: 'row',
