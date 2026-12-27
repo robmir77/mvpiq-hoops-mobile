@@ -142,6 +142,10 @@ export const getAvailableActions = (role: UserRole, sections: NavigationSection[
         return match ? [{ ...action, route: match.id }] : []
     })
 
+/** Prevent Admin-only dashboard requests when the backend has not granted the section. */
+export const canLoadAdminOnlineUsers = (role: UserRole | null | undefined, sections: NavigationSection[]) =>
+    role === UserRole.ADMIN && sections.some(section => section.id === 'admin_users' && section.accessible)
+
 
 const RetryAction: React.FC<{ onRetry?: () => void }> = ({ onRetry }) => onRetry ? (
     <TouchableOpacity onPress={onRetry} style={styles.scheduleLink} activeOpacity={0.75} accessibilityRole="button">
