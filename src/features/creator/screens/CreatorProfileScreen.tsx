@@ -8,7 +8,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
+import { colors } from '@/shared/theme/colors'
 import {
   CreatorProfile,
   CreatorProfileInput,
@@ -45,7 +46,7 @@ export default function CreatorProfileScreen() {
   const [editing, setEditing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const { alert, showError, showSuccess } = useCustomAlert()
+  const { showError, showSuccess } = useGlobalAlert()
 
   const loadProfile = async () => {
     setLoading(true)
@@ -119,7 +120,6 @@ export default function CreatorProfileScreen() {
       <TouchableOpacity style={styles.primaryButton} onPress={() => void loadProfile()}>
         <Text style={styles.primaryButtonText}>Riprova</Text>
       </TouchableOpacity>
-      <CustomAlert {...alert} />
     </View>
   )
 
@@ -196,40 +196,40 @@ export default function CreatorProfileScreen() {
           </>
         )}
       </ScrollView>
-      <CustomAlert {...alert} />
+
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0B0F1A' },
+  container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 20, paddingBottom: 40 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0F1A' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
   header: { alignItems: 'center', paddingVertical: 24 },
-  avatar: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#1F2937', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  avatarText: { color: '#F97316', fontSize: 34, fontWeight: '800' },
-  title: { color: '#FFFFFF', fontSize: 22, fontWeight: '700' },
-  subtitle: { color: '#9CA3AF', fontSize: 14, marginTop: 6 },
+  avatar: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.cardElevated, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  avatarText: { color: colors.primary, fontSize: 34, fontWeight: '800' },
+  title: { color: colors.textPrimary, fontSize: 22, fontWeight: '700' },
+  subtitle: { color: colors.textSecondary, fontSize: 14, marginTop: 6 },
   visibility: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6, marginTop: 12 },
-  publicVisibility: { backgroundColor: '#14532D' },
-  privateVisibility: { backgroundColor: '#374151' },
-  visibilityText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
-  section: { backgroundColor: '#111827', borderRadius: 14, padding: 18, marginBottom: 16 },
-  sectionTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '700', marginTop: 12, marginBottom: 12 },
-  label: { color: '#D1D5DB', fontSize: 13, marginTop: 12, marginBottom: 6 },
-  input: { backgroundColor: '#111827', borderWidth: 1, borderColor: '#374151', borderRadius: 10, padding: 12, color: '#FFFFFF', fontSize: 14 },
+  publicVisibility: { backgroundColor: colors.successBorder },
+  privateVisibility: { backgroundColor: colors.disabled },
+  visibilityText: { color: colors.textPrimary, fontSize: 12, fontWeight: '600' },
+  section: { backgroundColor: colors.surface, borderRadius: 14, padding: 18, marginBottom: 16 },
+  sectionTitle: { color: colors.textPrimary, fontSize: 17, fontWeight: '700', marginTop: 12, marginBottom: 12 },
+  label: { color: colors.textSecondary, fontSize: 13, marginTop: 12, marginBottom: 6 },
+  input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.disabled, borderRadius: 10, padding: 12, color: colors.textPrimary, fontSize: 14 },
   multiline: { minHeight: 110, textAlignVertical: 'top' },
-  body: { color: '#D1D5DB', fontSize: 14, lineHeight: 21 },
-  meta: { color: '#9CA3AF', fontSize: 13, marginTop: 8 },
+  body: { color: colors.textSecondary, fontSize: 14, lineHeight: 21 },
+  meta: { color: colors.textSecondary, fontSize: 13, marginTop: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  chip: { borderWidth: 1, borderColor: '#4B5563', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },
-  chipSelected: { backgroundColor: '#7C2D12', borderColor: '#F97316' },
-  chipText: { color: '#D1D5DB', fontSize: 12 },
-  chipTextSelected: { color: '#FFFFFF', fontWeight: '700' },
+  chip: { borderWidth: 1, borderColor: colors.disabled, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },
+  chipSelected: { backgroundColor: colors.primaryPressed, borderColor: colors.primary },
+  chipText: { color: colors.textSecondary, fontSize: 12 },
+  chipTextSelected: { color: colors.textPrimary, fontWeight: '700' },
   visibilityChoices: { flexDirection: 'row', gap: 10, marginTop: 8 },
-  choice: { flex: 1, borderWidth: 1, borderColor: '#4B5563', borderRadius: 10, padding: 12, alignItems: 'center' },
-  choiceSelected: { borderColor: '#F97316', backgroundColor: '#7C2D12' },
-  choiceText: { color: '#FFFFFF', fontWeight: '600' },
-  primaryButton: { backgroundColor: '#EA580C', borderRadius: 12, padding: 15, alignItems: 'center', marginTop: 16 },
-  primaryButtonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  choice: { flex: 1, borderWidth: 1, borderColor: colors.disabled, borderRadius: 10, padding: 12, alignItems: 'center' },
+  choiceSelected: { borderColor: colors.primary, backgroundColor: colors.primaryPressed },
+  choiceText: { color: colors.textPrimary, fontWeight: '600' },
+  primaryButton: { backgroundColor: colors.primaryPressed, borderRadius: 12, padding: 15, alignItems: 'center', marginTop: 16 },
+  primaryButtonText: { color: colors.textPrimary, fontWeight: '700', fontSize: 15 },
 })
