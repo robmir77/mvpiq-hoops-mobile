@@ -20,6 +20,9 @@ import { PositionCard } from '@/shared/components/PositionCard'
 import { useQuery } from '@tanstack/react-query'
 import { getMyTeams } from '@/features/teams/api/organizationTeams.api'
 import { colors } from '@/shared/theme/colors'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
+import { AppButton } from '@/shared/components/AppButton'
+import { ErrorMessage } from '@/shared/components/ErrorMessage'
 
 export default function ProfileScreen() {
     const navigation = useNavigation<any>()
@@ -74,12 +77,7 @@ export default function ProfileScreen() {
 
     if (isError || !data) {
         return (
-            <View style={styles.center} accessibilityRole="alert">
-                <Text style={{ color: 'white' }}>Errore caricamento profilo</Text>
-                <TouchableOpacity onPress={() => { void refetch() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare il profilo" style={styles.editButton}>
-                    <Text style={styles.editButtonText}>Riprova</Text>
-                </TouchableOpacity>
-            </View>
+            <ErrorMessage message="Errore caricamento profilo" onRetry={() => { void refetch() }} />
         )
     }
 
@@ -100,33 +98,18 @@ export default function ProfileScreen() {
                     </View>
                 )}
 
-                <Text accessibilityRole="header" style={styles.name}>{data?.displayName || data?.username || 'Profilo'}</Text>
-
-                <Text style={styles.position}>
-                    {data.mainPositionLabel
+                <ScreenHeader
+                    title={data?.displayName || data?.username || 'Profilo'}
+                    subtitle={data.mainPositionLabel
                         ? `${data.mainPositionLabel}${data.level ? ` • ${data.level}` : ''}`
                         : data.level ?? ''}
-                </Text>
+                    align="center"
+                />
 
                 {/* Pulsanti Azione */}
                 <View style={styles.actionButtons}>
-                    <TouchableOpacity
-                        style={styles.editButton}
-                        onPress={() => navigation.navigate('EditProfile', { playerId: data.id })}
-                        accessibilityRole="button"
-                        accessibilityLabel="Modifica profilo atleta"
-                    >
-                        <Text style={styles.editButtonText}>Modifica Profilo</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[styles.editButton, styles.cvButton]}
-                        onPress={() => navigation.navigate('EditCv', { playerId: data.id })}
-                        accessibilityRole="button"
-                        accessibilityLabel="Modifica CV sportivo"
-                    >
-                        <Text style={styles.editButtonText}>Modifica CV sportivo</Text>
-                    </TouchableOpacity>
+                    <AppButton label="Modifica profilo" onPress={() => navigation.navigate('EditProfile', { playerId: data.id })} size="small" />
+                    <AppButton label="Modifica CV sportivo" onPress={() => navigation.navigate('EditCv', { playerId: data.id })} variant="outline" size="small" />
                 </View>
             </View>
 
@@ -163,9 +146,7 @@ export default function ProfileScreen() {
                 ) : teamsQuery.isError ? (
                     <View>
                         <Text style={styles.teamEmpty}>Impossibile caricare le squadre.</Text>
-                        <TouchableOpacity onPress={() => { void teamsQuery.refetch() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare le squadre">
-                            <Text style={styles.teamEmpty}>Riprova</Text>
-                        </TouchableOpacity>
+                        <AppButton label="Riprova" onPress={() => { void teamsQuery.refetch() }} variant="outline" size="small" fullWidth={false} />
                     </View>
                 ) : (teamsQuery.data ?? []).length === 0 ? (
                     <Text style={styles.teamEmpty}>Non hai ancora una squadra associata al tuo profilo.</Text>
