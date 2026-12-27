@@ -2,11 +2,11 @@
 
 import React from 'react'
 import { colors as themeColors, spacing, radii, typography } from '@/shared/theme/colors'
+import { AppButton } from '@/shared/components/AppButton'
 import {
     View,
     Text,
     Modal,
-    TouchableOpacity,
     StyleSheet,
     Dimensions,
 } from 'react-native'
@@ -90,19 +90,9 @@ export const CustomAlert: React.FC<CustomAlertProps> = ({
                     {/* Actions */}
                     <View style={styles.actions}>
                         {showCancel && (
-                            <TouchableOpacity
-                                style={[styles.button, styles.cancelButton]}
-                                onPress={onCancel}
-                            >
-                                <Text style={styles.cancelButtonText}>{cancelText}</Text>
-                            </TouchableOpacity>
+                            <AppButton label={cancelText} onPress={onCancel || (() => undefined)} variant="secondary" size="medium" fullWidth={false} style={[styles.actionButton, { marginBottom: 0 }]} />
                         )}
-                        <TouchableOpacity
-                            style={[styles.button, styles.confirmButton, { backgroundColor: colors.background }]}
-                            onPress={onConfirm}
-                        >
-                            <Text style={styles.confirmButtonText}>{confirmText}</Text>
-                        </TouchableOpacity>
+                        <AppButton label={confirmText} onPress={onConfirm || (() => undefined)} size="medium" fullWidth={false} style={[styles.actionButton, styles.confirmButton, { backgroundColor: colors.background, marginBottom: 0 }]} textStyle={styles.confirmButtonText} />
                     </View>
                 </View>
             </View>
@@ -261,35 +251,13 @@ const styles = StyleSheet.create({
         gap: 12,
         backgroundColor: themeColors.surface,
     },
-    button: {
-        flex: 1,
-        paddingVertical: spacing.lg,
-        paddingHorizontal: spacing.xl,
-        borderRadius: radii.md,
-        alignItems: 'center',
-        minHeight: 52,
-    },
+    actionButton: { flex: 1, minHeight: 52 },
     confirmButton: {
-        // backgroundColor viene impostato dinamicamente
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.2,
         shadowRadius: 4,
         elevation: 4,
     },
-    cancelButton: {
-        backgroundColor: themeColors.cardElevated,
-        borderWidth: 2,
-        borderColor: themeColors.cardBorder,
-    },
-    confirmButtonText: {
-        fontSize: typography.body,
-        fontWeight: '700',
-        color: '#ffffff',
-    },
-    cancelButtonText: {
-        fontSize: typography.body,
-        fontWeight: '700',
-        color: '#ffffff',
-    },
+    confirmButtonText: { color: '#ffffff' },
 })
