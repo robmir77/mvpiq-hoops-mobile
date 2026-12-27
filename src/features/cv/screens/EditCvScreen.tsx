@@ -13,13 +13,13 @@ import { useRoute } from '@react-navigation/native'
 import { getPlayerCv, updatePlayerCv, getCvHighlights, addExternalCvHighlight, deleteCvHighlight } from '../api/cv.api'
 import { PlayerCv, PlayerCvTeam, PlayerCvHighlight } from '../types/cv.types'
 import { globalStyles } from '@/shared/theme/globalStyles'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 
 export default function EditCvScreen() {
     const route = useRoute<any>()
 
     const playerId = route.params?.playerId
-    const { alert, showError, showSuccess } = useCustomAlert()
+    const { showError, showSuccess } = useGlobalAlert()
 
 
     const queryClient = useQueryClient()
@@ -355,7 +355,6 @@ export default function EditCvScreen() {
                     <Text style={globalStyles.buttonText}>{isSaving ? 'Salvataggio…' : 'Salva CV'}</Text>
                 </TouchableOpacity>
             </View>
-            <CustomAlert {...alert} />
 
             {/* Add Highlight Modal */}
             <Modal

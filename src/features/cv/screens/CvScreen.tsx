@@ -22,7 +22,7 @@ import { MainStackParamList } from '@/app/navigation/types'
 import { useCv } from '../hooks/useCv'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { PlayerCv, PlayerCvHighlight } from '../types/cv.types'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { enableCvSharing, disableCvSharing } from '../api/cv.api'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
@@ -72,7 +72,7 @@ export default function CvScreen() {
     const user = auth?.user
     const queryClient = useQueryClient()
     const { data: cv, isLoading, isError, refetch } = useCv(user?.id)
-    const { alert, showInfo, showSuccess } = useCustomAlert()
+    const { showInfo, showSuccess, showError } = useGlobalAlert()
     const [isSharing, setIsSharing] = useState(false)
     const [isDisablingSharing, setIsDisablingSharing] = useState(false)
     const [isRefreshing, setIsRefreshing] = useState(false)
@@ -160,7 +160,7 @@ export default function CvScreen() {
             }
         } catch (error: any) {
             setIsSharing(false)
-            showInfo('Errore', 'Impossibile condividere il CV')
+            showError('Impossibile condividere il CV', 'Controlla la connessione e riprova.')
         }
     }
 
@@ -183,7 +183,7 @@ export default function CvScreen() {
                             await refetch()
                             showInfo('Condivisione disabilitata', 'Il tuo CV non è più pubblico')
                         } catch {
-                            showInfo('Errore', 'Impossibile disabilitare la condivisione')
+                            showError('Impossibile disabilitare la condivisione', 'Controlla la connessione e riprova.')
                         } finally {
                             setIsDisablingSharing(false)
                         }
@@ -282,7 +282,7 @@ export default function CvScreen() {
                 )
             })
         } catch (error: any) {
-            showInfo('Errore', 'Impossibile generare il PDF')
+            showError('Impossibile generare il PDF', 'Riprova tra qualche istante.')
         }
     }
 
@@ -439,7 +439,6 @@ export default function CvScreen() {
                     </TouchableOpacity>
                 </View>
             </ScrollView>
-            <CustomAlert {...alert} />
         </View>
     )
 }
