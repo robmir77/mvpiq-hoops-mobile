@@ -608,6 +608,8 @@ const styles = StyleSheet.create({
     refreshText: { color: colors.primary, fontWeight: '700' },
     programCard: { backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.cardBorder, padding: 14, gap: 6 },
     programTitle: { color: colors.textPrimary, fontSize: 15, fontWeight: '700' },
+    programActiveStatus: { color: colors.success, fontSize: 12, fontWeight: '700', marginTop: 4 },
+    programArchivedStatus: { color: colors.textMuted, fontSize: 12, fontWeight: '600', marginTop: 4 },
     programMeta: { color: colors.textSecondary, fontSize: 12 },
     openProgram: { color: colors.primary, fontSize: 12, fontWeight: '700', marginTop: 4 },
     positionsGrid: {
