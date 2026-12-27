@@ -17,7 +17,7 @@ import {
     getExercisesByCategory,
     Exercise,
 } from '@/features/exercises/api/exercises.api'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { Dumbbell, Search, Flame, Tag, Filter } from 'lucide-react-native'
 
 const CATEGORIES = ['Tutti', 'SHOOTING', 'BALL_HANDLING', 'PHYSICAL', 'DEFENSE', 'TACTICS']
@@ -33,7 +33,7 @@ export default function ExercisesScreen() {
     const [exercises, setExercises] = useState<Exercise[]>([])
     const [searchQuery, setSearchQuery] = useState('')
     const [selectedCategory, setSelectedCategory] = useState('Tutti')
-    const { alert, showError } = useCustomAlert()
+    const { showError  } = useGlobalAlert()
 
     useEffect(() => {
         loadExercises()
@@ -190,8 +190,6 @@ export default function ExercisesScreen() {
                     }
                 />
             )}
-
-            <CustomAlert {...alert} />
         </View>
     )
 }

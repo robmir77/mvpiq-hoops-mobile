@@ -13,7 +13,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useChecklistTemplates, useDeleteChecklistTemplate } from '../hooks/useChecklistTemplates'
 import { ChecklistTemplate } from '../types/checklist-templates.types'
 import { AuthContext } from '@/features/auth/context/AuthContext'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 
 type NavigationProp = NativeStackNavigationProp<any>
 
@@ -59,7 +59,7 @@ export default function ChecklistTemplatesAdminScreen() {
     const auth = useContext(AuthContext)
     const { data: templates, isLoading, isError, refetch } = useChecklistTemplates()
     const deleteMutation = useDeleteChecklistTemplate()
-    const { alert, showWarning, showError, showSuccess } = useCustomAlert()
+    const { showWarning, showError, showSuccess  } = useGlobalAlert()
 
     const handleCreateTemplate = () => {
         navigation.navigate('ChecklistTemplateEdit' as any)
@@ -142,7 +142,6 @@ export default function ChecklistTemplatesAdminScreen() {
                     ))
                 )}
             </ScrollView>
-            <CustomAlert {...alert} />
         </View>
     )
 }

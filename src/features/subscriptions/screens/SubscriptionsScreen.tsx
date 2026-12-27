@@ -13,13 +13,13 @@ import {
     getSubscriptionPlan,
     upgradeToPremium,
 } from '@/features/subscriptions/api/subscriptions.api'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { ShieldCheck, Zap, Check, Star, Award } from 'lucide-react-native'
 
 export default function SubscriptionsScreen() {
     const auth = useContext(AuthContext)
     const user = auth?.user
-    const { alert, showError, showSuccess } = useCustomAlert()
+    const { showError, showSuccess  } = useGlobalAlert()
 
     const [loading, setLoading] = useState(true)
     const [currentPlan, setCurrentPlan] = useState<string>('FREE')
@@ -162,8 +162,6 @@ export default function SubscriptionsScreen() {
                     </>
                 )}
             </ScrollView>
-
-            <CustomAlert {...alert} />
         </View>
     )
 }

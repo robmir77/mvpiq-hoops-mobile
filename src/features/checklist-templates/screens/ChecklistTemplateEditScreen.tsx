@@ -12,7 +12,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useChecklistTemplate, useCreateChecklistTemplate, useUpdateChecklistTemplate } from '../hooks/useChecklistTemplates'
 import { ChecklistTemplate, ChecklistTemplateItem, DataType, SelectSource, EntryType } from '../types/checklist-templates.types'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 
 type NavigationProp = NativeStackNavigationProp<any>
 type RouteProp = any
@@ -97,7 +97,7 @@ export default function ChecklistTemplateEditScreen() {
     const { data: existingTemplate, isLoading: isLoadingTemplate } = useChecklistTemplate(templateId || '')
     const createMutation = useCreateChecklistTemplate()
     const updateMutation = useUpdateChecklistTemplate()
-    const { alert, showError, showSuccess } = useCustomAlert()
+    const { showError, showSuccess  } = useGlobalAlert()
 
     const [code, setCode] = useState('')
     const [name, setName] = useState('')
@@ -284,7 +284,6 @@ export default function ChecklistTemplateEditScreen() {
                     )}
                 </TouchableOpacity>
             </ScrollView>
-            <CustomAlert {...alert} />
         </View>
     )
 }

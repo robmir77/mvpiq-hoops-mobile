@@ -12,14 +12,14 @@ import {
 import { useSocial } from '../hooks/useSocial'
 import { Activity, CommunityPost } from '../types/social.types'
 import { ACTIVITY_TYPE_LABELS, POST_TYPE_LABELS, POST_TYPE_ICONS } from '../api/social.api'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 
 export default function SocialFeedScreen() {
   const { feed, loading, error, createPost, loadMore, likeActivity, unlikeActivity, likePost, unlikePost, refresh } = useSocial()
   const [refreshing, setRefreshing] = useState(false)
   const [newPost, setNewPost] = useState({ title: '', content: '', type: 'DISCUSSION' as const })
   const [showNewPost, setShowNewPost] = useState(false)
-  const { alert, showError, showSuccess } = useCustomAlert()
+  const { showError, showSuccess  } = useGlobalAlert()
 
   const handleRefresh = async () => {
     setRefreshing(true)
@@ -276,7 +276,6 @@ export default function SocialFeedScreen() {
           )}
         </View>
       </ScrollView>
-      <CustomAlert {...alert} />
     </View>
   )
 }

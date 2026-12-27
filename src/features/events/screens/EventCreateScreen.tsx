@@ -10,7 +10,7 @@ import { globalStyles } from '@/shared/theme/globalStyles'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { useCreateEvent, useUpdateEvent, useLocations, useEvent, useCreateLocation } from '../hooks/useEvents'
 import { EventType, EventVisibility, CreateEventPayload } from '../types/events.types'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 
 const EVENT_TYPES: { value: EventType; label: string; emoji: string }[] = [
     { value: 'PICKUP',     label: 'Partita al campetto', emoji: '🏀' },
@@ -62,7 +62,7 @@ export default function EventCreateScreen({ route, navigation }: any) {
 
     const auth = useContext(AuthContext)
     const userId = auth?.user?.id ?? ''
-    const { alert, showError, showSuccess } = useCustomAlert()
+    const { showError, showSuccess  } = useGlobalAlert()
 
     // Form state
     const [type, setType]                     = useState<EventType>('PICKUP')
@@ -207,7 +207,6 @@ export default function EventCreateScreen({ route, navigation }: any) {
 
     return (
         <View style={globalStyles.container}>
-            <CustomAlert {...alert} />
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
                 <Text style={styles.screenTitle} accessibilityRole="header">{isEdit ? 'Modifica evento' : 'Crea evento'}</Text>
 

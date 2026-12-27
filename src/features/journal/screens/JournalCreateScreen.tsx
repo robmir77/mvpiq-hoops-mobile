@@ -18,7 +18,7 @@ import { ChecklistField } from '../components/ChecklistField'
 import { useDynamicChecklistOptions } from '../hooks/useDynamicChecklistOptions'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { globalStyles } from '@/shared/theme/globalStyles'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { useQueryClient } from '@tanstack/react-query'
 
 type Props = {
@@ -36,7 +36,7 @@ export default function JournalCreateScreen({ route, navigation }: Props) {
     const auth = useContext(AuthContext)
     const playerId = auth?.user?.id
     const queryClient = useQueryClient()
-    const { alert, showError, showSuccess } = useCustomAlert()
+    const { showError, showSuccess  } = useGlobalAlert()
 
     const [template, setTemplate] = useState<ChecklistTemplate | null>(null)
     const [loading, setLoading] = useState(true)
@@ -263,8 +263,6 @@ export default function JournalCreateScreen({ route, navigation }: Props) {
                     <Text style={globalStyles.buttonText}>Salva Journal</Text>
                 </TouchableOpacity>
             </View>
-
-            <CustomAlert {...alert} />
         </ScrollView>
     )
 }

@@ -10,7 +10,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { UserRole } from '@/features/auth/types/auth.types'
 import { useEvent, useJoinEvent, useLeaveEvent, useDeleteEvent, useUpdateRsvp } from '../hooks/useEvents'
 import { RsvpStatus, EventParticipant } from '../types/events.types'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { inviteUserToEvent } from '../api/events.api'
 import { getFriends } from '@/features/friends/api/friends.api'
 
@@ -49,7 +49,7 @@ export default function EventDetailScreen({ route, navigation }: any) {
     const leaveMutation = useLeaveEvent(userId)
     const deleteMutation = useDeleteEvent(userId)
     const updateRsvpMutation = useUpdateRsvp(userId, eventId)
-    const { alert, showWarning, showError, showSuccess } = useCustomAlert()
+    const { showWarning, showError, showSuccess  } = useGlobalAlert()
     const queryClient = useQueryClient()
 
     const [rsvpLoading, setRsvpLoading] = useState(false)
@@ -179,7 +179,6 @@ export default function EventDetailScreen({ route, navigation }: any) {
 
     return (
         <View style={globalStyles.container}>
-            <CustomAlert {...alert} />
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
 
                 {/* Tipo + stato */}

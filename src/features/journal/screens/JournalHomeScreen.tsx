@@ -5,7 +5,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { useJournalEntries } from '../hooks/useJournalEntries'
 import { useQueryClient } from '@tanstack/react-query'
 import { deleteJournalEntry } from '../api/journal.api'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 
 type FilterType = 'ALL' | 'MATCH' | 'TRAINING'
 
@@ -21,7 +21,7 @@ export default function JournalHomeScreen({ navigation }: any) {
 
     const [refreshing, setRefreshing] = useState(false)
     const [deletingId, setDeletingId] = useState<string | null>(null)
-    const { alert, showWarning, showError, showSuccess } = useCustomAlert()
+    const { showWarning, showError, showSuccess  } = useGlobalAlert()
 
     const onRefresh = async () => {
         setRefreshing(true)
@@ -209,7 +209,6 @@ export default function JournalHomeScreen({ navigation }: any) {
                     }
                 />
             )}
-            <CustomAlert {...alert} />
         </View>
     )
 }

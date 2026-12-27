@@ -21,13 +21,13 @@ import {
     unfollowPlayer,
     TrainerFollow,
 } from '@/features/trainerFollow/api/trainerFollow.api'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { Users, Activity, Award, MessageSquare, X, Send, ChevronRight } from 'lucide-react-native'
 
 export default function TrainerClientsScreen() {
     const auth = useContext(AuthContext)
     const user = auth?.user
-    const { alert, showError, showSuccess } = useCustomAlert()
+    const { showError, showSuccess  } = useGlobalAlert()
 
     const [loading, setLoading] = useState(true)
     const [refreshing, setRefreshing] = useState(false)
@@ -377,8 +377,6 @@ export default function TrainerClientsScreen() {
                     </View>
                 </View>
             </Modal>
-
-            <CustomAlert {...alert} />
         </View>
     )
 }
