@@ -6,7 +6,7 @@ import Svg, { Circle, Line, Rect, Path, Text as SvgText } from 'react-native-svg
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { ShotChartResponse, CourtZone, ShotEvent } from '../types/workouts.types'
 import { getShotChart, getSessionShots } from '../api/workouts.api'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { COURT_CONFIG } from '@/config/appConfig'
 import { calculatePoseScore } from '../utils/poseScoring'
 
@@ -170,7 +170,7 @@ export default function ShotChartScreen({ navigation, route }: any) {
     const [releaseAngles, setReleaseAngles] = useState<Map<string, number>>(new Map())
     const [isLoading, setIsLoading] = useState(true)
     const [selectedZone, setSelectedZone] = useState<CourtZone | 'ALL'>('ALL')
-    const { alert, showError } = useCustomAlert()
+    const { showError } = useGlobalAlert()
 
     const courtW = SW - 40
     const courtH = courtW * (COURT_H_M / COURT_W_M)
@@ -371,7 +371,6 @@ export default function ShotChartScreen({ navigation, route }: any) {
                 )}
             </ScrollView>
 
-            <CustomAlert {...alert} />
         </View>
     )
 }

@@ -22,7 +22,7 @@ import { runOnJS, useSharedValue } from 'react-native-reanimated'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { CameraMode, CalibrationData, CourtType, CreateWorkoutSessionPayload } from '../types/workouts.types'
 import { createWorkoutSession } from '../api/workouts.api'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { calculateHomography, getCourtCornersMeters } from '../utils/homography'
 import {
     type AndroidDelegateOption,
@@ -868,7 +868,7 @@ export default function CalibrationScreen({ navigation, route }: any) {
     const [savedCalibration, setSavedCalibration] = useState<CalibrationData | null>(null)
     const [isNavigating, setIsNavigating] = useState(false)
     const [activePoint, setActivePoint] = useState<DraggablePoint['id'] | null>(null)
-    const { alert, showError, showSuccess, showWarning } = useCustomAlert()
+    const { showError, showSuccess, showWarning } = useGlobalAlert()
 
     // Rim calibration state
     const [rimRoi, setRimRoi] = useState<RoiRegion | null>(null)
@@ -1765,7 +1765,6 @@ export default function CalibrationScreen({ navigation, route }: any) {
                 )}
             </ScrollView>
 
-            <CustomAlert {...alert} />
 
         </View>
     )

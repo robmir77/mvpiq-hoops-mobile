@@ -15,7 +15,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { useWorkoutSessions } from '../hooks/useWorkoutSessions'
 import { useQueryClient } from '@tanstack/react-query'
 import { WorkoutSession } from '../types/workouts.types'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { deleteWorkoutSession } from '../api/workouts.api'
 
 type FilterType = 'ALL' | 'ACTIVE' | 'COMPLETED'
@@ -28,7 +28,7 @@ export default function WorkoutHomeScreen({ navigation }: any) {
     const [filter, setFilter] = useState<FilterType>('ALL')
     const [refreshing, setRefreshing] = useState(false)
     const [deletingId, setDeletingId] = useState<string | null>(null)
-    const { alert, showWarning, showError, showSuccess } = useCustomAlert()
+    const { showWarning, showError, showSuccess } = useGlobalAlert()
 
     const { data: sessions, isLoading, error } = useWorkoutSessions(user?.id || '')
 
@@ -222,7 +222,6 @@ export default function WorkoutHomeScreen({ navigation }: any) {
                 />
             )}
 
-            <CustomAlert {...alert} />
         </View>
     )
 }

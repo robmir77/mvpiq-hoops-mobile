@@ -10,7 +10,7 @@ import {
     getSessionStatistics, getZoneStatistics,
     getHotZoneShots, getColdZoneShots, getCareerStatistics,
 } from '../api/workouts.api'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 
 export default function StatsScreen({ navigation, route }: any) {
     const { sessionId } = route.params || {}
@@ -24,7 +24,7 @@ export default function StatsScreen({ navigation, route }: any) {
     const [careerStats, setCareerStats] = useState<CareerStats | null>(null)
     const [isLoading, setIsLoading] = useState(true)
     const [loadError, setLoadError] = useState(false)
-    const { alert, showError } = useCustomAlert()
+    const { showError } = useGlobalAlert()
 
     useEffect(() => { loadAllStats() }, [sessionId, user?.id])
 
@@ -247,7 +247,6 @@ export default function StatsScreen({ navigation, route }: any) {
                 )}
             </ScrollView>
 
-            <CustomAlert {...alert} />
         </View>
     )
 }

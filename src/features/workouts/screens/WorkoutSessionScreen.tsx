@@ -21,7 +21,7 @@ import {
 import { useAnimatedReaction, useDerivedValue, useAnimatedStyle, useSharedValue, runOnJS } from 'react-native-reanimated'
 import { Camera, type CameraRef } from 'react-native-vision-camera'
 import { AuthContext } from '@/features/auth/context/AuthContext'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { useWorkoutWebSocket } from '../hooks/useWorkoutWebSocket'
 import { useTrackingEngine } from '../hooks/useTrackingEngine'
 import { useWorkoutVisionPipeline } from '../vision/useWorkoutVisionPipeline'
@@ -234,7 +234,7 @@ export default function WorkoutSessionScreen({ navigation, route }: any) {
     const shotCounter = useRef(0)
     const pendingScreenshotUri = useRef<string | null>(null)
 
-    const { alert, showError, showWarning, showSuccess } = useCustomAlert()
+    const { showError, showWarning, showSuccess } = useGlobalAlert()
     const { stats: wsStats, status: wsStatus } = useWorkoutWebSocket(sessionId ?? null, user?.id ?? null)
     const tracking = useTrackingEngine({
         onBallDetected: () => telemetryLogger.recordBallDetected(),
@@ -1600,7 +1600,6 @@ export default function WorkoutSessionScreen({ navigation, route }: any) {
                     </TouchableOpacity>
                 </View>
             )}
-            <CustomAlert {...alert} />
         </GestureHandlerRootView>
     )
 }
