@@ -1,6 +1,7 @@
 import React,{useContext,useEffect,useMemo,useState} from 'react'
-import {View,Text,TouchableOpacity,StyleSheet,Alert,ActivityIndicator,ScrollView} from 'react-native'
+import {View,Text,TouchableOpacity,StyleSheet,ActivityIndicator,ScrollView} from 'react-native'
 import {AuthContext} from '@/features/auth/context/AuthContext'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import {createManualWorkout,addManualShot,deleteManualShot,finishManualWorkout} from '../api/manualFeatures.api'
 import {getPlayerWorkoutSessions,getActiveWorkoutSession,getSessionShots} from '../api/workouts.api'
 import {calculateManualShotStats} from '../utils/manualWorkoutStats'
@@ -17,6 +18,7 @@ const toStatsInput=(items:ShotEvent[])=>items
 
 export default function ManualWorkoutScreen({navigation}:any){
  const {user}=useContext(AuthContext) as any
+ const { showError, showSuccess, showWarning } = useGlobalAlert()
  const [session,setSession]=useState<WorkoutSession|null>(null)
  const [history,setHistory]=useState<WorkoutSession[]>([])
  const [historyStats,setHistoryStats]=useState<Record<string,ManualStats>>({})
@@ -42,7 +44,7 @@ export default function ManualWorkoutScreen({navigation}:any){
     if(cancelled)return
     if(active){
      if(active.sessionType!=='MANUAL'){
-      Alert.alert('Workout già attivo','È già in corso un allenamento con videocamera. Termina o metti in pausa quello prima di avviare un workout manuale.')
+      showWarning('Workout già attivo','È già in corso un allenamento con videocamera. Termina o metti in pausa quello prima di avviare un workout manuale.')
       return
      }
      setSession(active)
@@ -52,7 +54,7 @@ export default function ManualWorkoutScreen({navigation}:any){
     const created=await createManualWorkout(user.id)
     if(!cancelled)setSession(created)
    }catch(e:any){
-    if(!cancelled)Alert.alert('Errore',e?.message||'Impossibile inizializzare il workout manuale')
+    if(!cancelled)showError('Errore',e?.message||'Impossibile inizializzare il workout manuale')
    }finally{if(!cancelled)setLoading(false)}
   }
   initialize()
@@ -63,14 +65,14 @@ export default function ManualWorkoutScreen({navigation}:any){
   if(!session||!user?.id||busy)return
   setBusy(true)
   try{const saved:any=await addManualShot(session.id,user.id,value,made);setShots(old=>[...old,{id:saved.id,value,made}])}
-  catch(e:any){Alert.alert('Errore',e?.message||'Impossibile registrare il tiro')}
+  catch(e:any){showError('Errore',e?.message||'Impossibile registrare il tiro')}
   finally{setBusy(false)}
  }
  const undo=async()=>{
   if(!session||!user?.id||shots.length===0||busy)return
   const last=shots[shots.length-1];setBusy(true)
   try{await deleteManualShot(session.id,user.id,last.id);setShots(old=>old.slice(0,-1))}
-  catch(e:any){Alert.alert('Errore',e?.message||'Impossibile annullare il tiro')}
+  catch(e:any){showError('Errore',e?.message||'Impossibile annullare il tiro')}
   finally{setBusy(false)}
  }
  const finish=async()=>{
@@ -78,8 +80,8 @@ export default function ManualWorkoutScreen({navigation}:any){
   try{
    setBusy(true);await finishManualWorkout(session.id,user.id)
    const sessions=await getPlayerWorkoutSessions(user.id);setHistory(sessions)
-   Alert.alert('Allenamento salvato','La sessione è stata registrata.',[{text:'OK',onPress:()=>navigation.goBack()}])
-  }catch(e:any){Alert.alert('Errore',e?.message||'Chiusura non riuscita')}
+   showSuccess('Allenamento salvato','La sessione è stata registrata.',()=>navigation.goBack())
+  }catch(e:any){showError('Errore',e?.message||'Chiusura non riuscita')}
   finally{setBusy(false)}
  }
  const totalMade=stats.totalMade

@@ -1,11 +1,13 @@
 import React,{useContext,useEffect,useState} from 'react'
-import {View,Text,TextInput,TouchableOpacity,StyleSheet,Alert,ScrollView} from 'react-native'
+import {View,Text,TextInput,TouchableOpacity,StyleSheet,ScrollView} from 'react-native'
 import {AuthContext} from '@/features/auth/context/AuthContext'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import {GameMatch,createGameMatch,updateGameMatch,startGameClock,stopGameClock,listGameMatches} from '../api/manualFeatures.api'
 
 const empty=(home:string,away:string,seconds:number):GameMatch=>({id:'',homeTeam:home,awayTeam:away,homeScore:0,awayScore:0,period:1,periodSeconds:seconds,remainingSeconds:seconds,clockRunning:false,status:'IN_PROGRESS',homeFoulsQ1:0,homeFoulsQ2:0,homeFoulsQ3:0,homeFoulsQ4:0,awayFoulsQ1:0,awayFoulsQ2:0,awayFoulsQ3:0,awayFoulsQ4:0})
 export default function ScoreboardScreen(){
  const {user}=useContext(AuthContext) as any
+ const { showError } = useGlobalAlert()
  const [home,setHome]=useState('Casa');const [away,setAway]=useState('Ospiti');const [match,setMatch]=useState<GameMatch|null>(null);const [history,setHistory]=useState<GameMatch[]>([]);const [seconds,setSeconds]=useState(600)
  useEffect(()=>{if(user?.id)listGameMatches(user.id).then(setHistory).catch(()=>{})},[user?.id])
  useEffect(()=>{
@@ -21,13 +23,13 @@ export default function ScoreboardScreen(){
   const t=setInterval(tick,250)
   return()=>clearInterval(t)
  },[match?.clockRunning,match?.clockStartedAt])
- const save=async(m:GameMatch)=>{if(!user?.id)return;try{const saved=await updateGameMatch(user.id,m);setMatch(saved);setHistory(h=>h.map(item=>item.id===saved.id?saved:item))}catch(e:any){Alert.alert('Errore salvataggio',e?.message||'Impossibile aggiornare il tabellone')}}
- const create=async()=>{try{const m=await createGameMatch(user.id,home,away,seconds);setMatch(m);setHistory(h=>[m,...h])}catch(e:any){Alert.alert('Errore',e?.message||'Creazione partita non riuscita')}}
+ const save=async(m:GameMatch)=>{if(!user?.id)return;try{const saved=await updateGameMatch(user.id,m);setMatch(saved);setHistory(h=>h.map(item=>item.id===saved.id?saved:item))}catch(e:any){showError('Errore salvataggio',e?.message||'Impossibile aggiornare il tabellone')}}
+ const create=async()=>{try{const m=await createGameMatch(user.id,home,away,seconds);setMatch(m);setHistory(h=>[m,...h])}catch(e:any){showError('Errore',e?.message||'Creazione partita non riuscita')}}
  const score=(team:'home'|'away',points:number)=>{if(!match)return;const m={...match,homeScore:Math.max(0,match.homeScore+(team==='home'?points:0)),awayScore:Math.max(0,match.awayScore+(team==='away'?points:0))};setMatch(m);save(m)}
  const edit=(changes:Partial<GameMatch>)=>{if(!match)return;const m={...match,...changes};setMatch(m);save(m)}
  const foul=(team:'home'|'away',delta:number)=>{if(!match)return;const key=(team==='home'?'homeFoulsQ':'awayFoulsQ')+match.period as keyof GameMatch;const m={...match,[key]:Math.max(0,Number(match[key]||0)+delta)};setMatch(m);save(m)}
- const clock=async()=>{if(!match)return;try{const m=match.clockRunning?await stopGameClock(user.id,match.id):await startGameClock(user.id,match.id);setMatch(m)}catch(e:any){Alert.alert('Timer',e?.message||'Operazione non riuscita')}}
- const period=async(p:number)=>{if(!match)return;try{const stopped=match.clockRunning?await stopGameClock(user.id,match.id):match;const m={...stopped,period:p,remainingSeconds:stopped.periodSeconds,clockRunning:false};setMatch(m);await save(m)}catch(e:any){Alert.alert('Periodo',e?.message||'Impossibile cambiare periodo')}}
+ const clock=async()=>{if(!match)return;try{const m=match.clockRunning?await stopGameClock(user.id,match.id):await startGameClock(user.id,match.id);setMatch(m)}catch(e:any){showError('Timer',e?.message||'Operazione non riuscita')}}
+ const period=async(p:number)=>{if(!match)return;try{const stopped=match.clockRunning?await stopGameClock(user.id,match.id):match;const m={...stopped,period:p,remainingSeconds:stopped.periodSeconds,clockRunning:false};setMatch(m);await save(m)}catch(e:any){showError('Periodo',e?.message||'Impossibile cambiare periodo')}}
  const fmt=(v:number)=>`${Math.floor(v/60).toString().padStart(2,'0')}:${(v%60).toString().padStart(2,'0')}`
  return <ScrollView style={s.root} contentContainerStyle={{padding:16}}>
   <Text style={s.title}>Tabellone partita</Text>
