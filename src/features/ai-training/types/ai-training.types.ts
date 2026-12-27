@@ -55,6 +55,7 @@ export interface TrainingProgram {
     sessionDurationMinutes: number
     sourceType: SourceType
     generatedByAi: boolean
+    isActive: boolean
     aiModel?: string
     aiPrompt?: string
     aiGenerationParameters?: TrainingGenerationRequest

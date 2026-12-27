@@ -75,6 +75,7 @@ export const normalizeTrainingProgram = (raw: any): TrainingProgram => {
         sessionDurationMinutes: Number(raw?.sessionDurationMinutes ?? parameters?.sessionDurationMinutes) || Number(raw?.estimatedDurationMinutes ?? raw?.estimated_duration_minutes) || 0,
         sourceType: sourceType ?? (raw?.generatedByAi ?? raw?.generated_by_ai ? SourceType.AI_GENERATED : SourceType.MANUAL),
         generatedByAi: Boolean(raw?.generatedByAi ?? raw?.generated_by_ai),
+        isActive: Boolean(raw?.isActive ?? raw?.is_active ?? true),
         aiModel: raw?.aiModel ?? raw?.ai_model,
         aiPrompt: raw?.aiPrompt ?? raw?.ai_prompt,
         aiGenerationParameters: parameters,

@@ -40,7 +40,7 @@ export default function AiTrainingProgramScreen() {
         regenerateMutation.mutate(programId, {
             onSuccess: (data) => {
                 if (data.program?.id) {
-                    showSuccess('Programma rigenerato', 'È stata creata una nuova versione del tuo programma.', () => navigation.replace('AiTrainingProgram', { programId: data.program!.id }))
+                    showSuccess('Programma aggiornato', 'La nuova versione è ora attiva. Le sessioni future precedenti sono state sostituite; gli allenamenti completati restano nello storico.', () => navigation.replace('AiTrainingProgram', { programId: data.program!.id }))
                 } else {
                     showError('Rigenerazione non completata', 'Non è stato restituito un nuovo programma.')
                 }
@@ -122,6 +122,11 @@ export default function AiTrainingProgramScreen() {
                 <View style={styles.header}>
                     <Text style={styles.title}>{program.title}</Text>
                     <Text style={styles.goal}>Obiettivo: {program.goal}</Text>
+                    <View style={[styles.activeStatus, program.isActive ? styles.activeStatusCurrent : styles.activeStatusArchived]}>
+                        <Text style={styles.activeStatusText}>
+                            {program.isActive ? '✓ Programma attivo' : 'Versione precedente · conservata nello storico'}
+                        </Text>
+                    </View>
                     
                     <View style={styles.metaInfo}>
                         <Text style={styles.metaText}>📅 {program.weeks.length} settimane</Text>
@@ -212,6 +217,25 @@ const styles = StyleSheet.create({
         fontSize: 16,
         color: colors.primary,
         fontWeight: '600',
+    },
+    activeStatus: {
+        alignSelf: 'flex-start',
+        paddingHorizontal: 11,
+        paddingVertical: 7,
+        borderRadius: 8,
+    },
+    activeStatusCurrent: {
+        backgroundColor: colors.primary,
+    },
+    activeStatusArchived: {
+        backgroundColor: colors.cardElevated,
+        borderWidth: 1,
+        borderColor: colors.cardBorder,
+    },
+    activeStatusText: {
+        color: colors.textPrimary,
+        fontSize: 12,
+        fontWeight: '700',
     },
     metaInfo: {
         flexDirection: 'row',
