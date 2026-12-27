@@ -21,3 +21,32 @@ export const colors = {
     overlay: 'rgba(0, 0, 0, 0.72)',
     disabled: '#475569',
 } as const
+
+
+// Shared layout and typography tokens for consistent mobile surfaces.
+export const spacing = {
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 20,
+    xxl: 24,
+    section: 28,
+} as const
+
+export const radii = {
+    sm: 8,
+    md: 12,
+    lg: 16,
+    pill: 999,
+} as const
+
+export const typography = {
+    caption: 12,
+    bodySmall: 14,
+    body: 16,
+    subtitle: 18,
+    title: 24,
+    display: 28,
+    lineBody: 22,
+} as const

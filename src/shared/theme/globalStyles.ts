@@ -1,38 +1,38 @@
 import { StyleSheet } from 'react-native'
-import { colors } from './colors'
+import { colors, spacing, radii, typography } from './colors'
 
 export const globalStyles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: colors.background,
-        padding: 20,
+        padding: spacing.xl,
     },
 
     sectionTitle: {
         color: colors.primary,
-        fontSize: 18,
+        fontSize: typography.subtitle,
         fontWeight: 'bold',
-        marginTop: 20,
-        marginBottom: 10,
+        marginTop: spacing.xl,
+        marginBottom: spacing.sm + 2,
     },
 
     label: {
         color: colors.textPrimary,
-        marginBottom: 5,
-        marginTop: 15,
+        marginBottom: spacing.xs + 1,
+        marginTop: spacing.lg,
     },
 
     input: {
         backgroundColor: colors.card,
         color: colors.textPrimary,
-        padding: 12,
-        borderRadius: 8,
+        padding: spacing.md,
+        borderRadius: radii.sm,
     },
 
     button: {
         backgroundColor: colors.primary,
-        padding: 16,
-        borderRadius: 12,
+        padding: spacing.lg,
+        borderRadius: radii.md,
         alignItems: 'center',
         marginBottom: 10,
     },
@@ -40,6 +40,6 @@ export const globalStyles = StyleSheet.create({
     buttonText: {
         color: '#FFFFFF',
         fontWeight: '600',
-        fontSize: 16,
+        fontSize: typography.body,
     },
 })

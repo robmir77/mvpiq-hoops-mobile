@@ -3,12 +3,14 @@
 import React, { useState, useRef, useEffect, useContext } from 'react'
 import {
     View, Text, ScrollView, StyleSheet, TextInput,
-    TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
+    TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator,
 } from 'react-native'
 import { useRoute, useNavigation } from '@react-navigation/native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { useMessaging } from '../hooks/useMessaging'
 import { Message, getOtherParticipant } from '../types/messaging.types'
+import { colors } from '@/shared/theme/colors'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 
 export default function ChatScreen() {
     const route = useRoute()
@@ -21,6 +23,7 @@ export default function ChatScreen() {
     const scrollViewRef = useRef<ScrollView>(null)
 
     const currentUserId = auth?.user?.id ?? ''
+    const { showError } = useGlobalAlert()
 
     useEffect(() => {
         void loadConversationById(conversationId).catch(() => undefined)
@@ -53,7 +56,7 @@ export default function ChatScreen() {
             setNewMessage('')
         } catch (e) {
             console.error('Errore invio:', e)
-            Alert.alert('Invio non riuscito', 'Il messaggio non è stato inviato. Controlla la connessione e riprova.')
+            showError('Invio non riuscito', 'Il messaggio non è stato inviato. Controlla la connessione e riprova.')
         } finally {
             setSending(false)
         }
@@ -65,7 +68,7 @@ export default function ChatScreen() {
     if (!currentConversation && conversationLoading) {
         return (
             <View style={styles.center}>
-                <ActivityIndicator size="large" color="#F97316" />
+                <ActivityIndicator size="large" color={colors.primary} />
             </View>
         )
     }
@@ -152,11 +155,11 @@ export default function ChatScreen() {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#0B0F1A' },
+    container: { flex: 1, backgroundColor: colors.background },
     center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0B0F1A' },
-    header: { flexDirection: 'row', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: '#1F2937' },
+    header: { flexDirection: 'row', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
     backBtn: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
-    backText: { color: '#F97316', fontSize: 20, fontWeight: 'bold' },
+    backText: { color: colors.primary, fontSize: 20, fontWeight: 'bold' },
     headerTitle: { flex: 1, color: 'white', fontSize: 18, fontWeight: '600', textAlign: 'center' },
     messagesList: { flex: 1 },
     messagesContainer: { padding: 16 },
@@ -164,15 +167,15 @@ const styles = StyleSheet.create({
     myWrap: { alignItems: 'flex-end' },
     otherWrap: { alignItems: 'flex-start' },
     bubble: { maxWidth: '80%', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 18 },
-    myBubble: { backgroundColor: '#F97316' },
-    otherBubble: { backgroundColor: '#1F2937' },
+    myBubble: { backgroundColor: colors.primary },
+    otherBubble: { backgroundColor: colors.cardElevated },
     msgText: { color: 'white', fontSize: 16, lineHeight: 20 },
     msgTime: { fontSize: 11, marginTop: 4 },
     myTime: { color: 'rgba(255,255,255,0.7)', textAlign: 'right' },
-    otherTime: { color: '#6B7280' },
-    inputContainer: { flexDirection: 'row', padding: 16, borderTopWidth: 1, borderTopColor: '#1F2937', alignItems: 'flex-end' },
-    textInput: { flex: 1, backgroundColor: '#1F2937', color: 'white', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20, marginRight: 8, maxHeight: 100, fontSize: 16 },
+    otherTime: { color: colors.textMuted },
+    inputContainer: { flexDirection: 'row', padding: 16, borderTopWidth: 1, borderTopColor: colors.cardBorder, alignItems: 'flex-end' },
+    textInput: { flex: 1, backgroundColor: colors.cardElevated, color: 'white', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20, marginRight: 8, maxHeight: 100, fontSize: 16 },
     sendBtn: { backgroundColor: '#F97316', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
-    sendBtnDisabled: { backgroundColor: '#374151' },
+    sendBtnDisabled: { backgroundColor: colors.disabled },
     sendBtnText: { color: 'white', fontSize: 16, fontWeight: '600' },
 })

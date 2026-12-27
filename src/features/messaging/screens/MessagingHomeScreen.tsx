@@ -11,6 +11,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { useMessaging } from '../hooks/useMessaging'
 import { Conversation, getOtherParticipant } from '../types/messaging.types'
 import { MainStackParamList } from '@/app/navigation/types'
+import { colors } from '@/shared/theme/colors'
 
 export default function MessagingHomeScreen() {
     const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>()
@@ -46,7 +47,7 @@ export default function MessagingHomeScreen() {
     if (loading) {
         return (
             <View style={styles.center}>
-                <ActivityIndicator size="large" color="#F97316" />
+                <ActivityIndicator size="large" color={colors.primary} />
             </View>
         )
     }
@@ -75,7 +76,7 @@ export default function MessagingHomeScreen() {
                 />
             </View>
 
-            <ScrollView style={styles.conversationsList} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#F97316" />}>
+            <ScrollView style={styles.conversationsList} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}>
                 {conversationsError && <View style={styles.emptyState} accessibilityRole="alert"><Text style={styles.emptyText}>Impossibile caricare le conversazioni.</Text><TouchableOpacity onPress={() => { void onRefresh() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare le conversazioni"><Text style={styles.startChatButtonText}>Riprova</Text></TouchableOpacity></View>}
                 {!conversationsError && filteredConversations.map(conversation => {
                     // ✅ Fix: usa getOtherParticipant con l'userId corrente
@@ -149,27 +150,27 @@ export default function MessagingHomeScreen() {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#0B0F1A' },
+    container: { flex: 1, backgroundColor: colors.background },
     center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0B0F1A' },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, paddingBottom: 10 },
     title: { fontSize: 28, fontWeight: 'bold', color: 'white' },
-    newChatButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F97316', justifyContent: 'center', alignItems: 'center' },
+    newChatButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center' },
     newChatButtonText: { color: 'white', fontSize: 24, fontWeight: 'bold' },
     searchContainer: { paddingHorizontal: 20, paddingBottom: 10 },
-    searchInput: { backgroundColor: '#1F2937', color: 'white', padding: 12, borderRadius: 12, fontSize: 16 },
+    searchInput: { backgroundColor: colors.cardElevated, color: 'white', padding: 12, borderRadius: 12, fontSize: 16 },
     conversationsList: { flex: 1, paddingHorizontal: 20 },
-    conversationItem: { flexDirection: 'row', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#1F2937' },
+    conversationItem: { flexDirection: 'row', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
     avatarContainer: { marginRight: 12, position: 'relative' },
     avatar: { width: 50, height: 50, borderRadius: 25 },
-    avatarPlaceholder: { width: 50, height: 50, borderRadius: 25, backgroundColor: '#374151', justifyContent: 'center', alignItems: 'center' },
+    avatarPlaceholder: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.disabled, justifyContent: 'center', alignItems: 'center' },
     avatarText: { color: 'white', fontSize: 18, fontWeight: 'bold' },
-    onlineIndicator: { position: 'absolute', bottom: 0, right: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: '#10B981', borderWidth: 2, borderColor: '#0B0F1A' },
+    onlineIndicator: { position: 'absolute', bottom: 0, right: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.success, borderWidth: 2, borderColor: colors.background },
     conversationContent: { flex: 1, justifyContent: 'center' },
     conversationHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
     participantName: { color: 'white', fontSize: 16, fontWeight: '600', flex: 1 },
-    messageTime: { color: '#6B7280', fontSize: 12 },
+    messageTime: { color: colors.textMuted, fontSize: 12 },
     conversationFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    lastMessage: { color: '#9CA3AF', fontSize: 14, flex: 1, marginRight: 8 },
+    lastMessage: { color: colors.textSecondary, fontSize: 14, flex: 1, marginRight: 8 },
     unreadBadge: { backgroundColor: '#F97316', borderRadius: 10, minWidth: 20, height: 20, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6 },
     unreadCount: { color: 'white', fontSize: 12, fontWeight: 'bold' },
     emptyState: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 60 },
