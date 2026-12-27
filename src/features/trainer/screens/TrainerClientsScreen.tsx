@@ -7,12 +7,14 @@ import {
     TouchableOpacity,
     ActivityIndicator,
     Modal,
-    TextInput,
     ScrollView,
     RefreshControl,
 } from 'react-native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
+import { AppTextField } from '@/shared/components/AppTextField'
+import { AppButton } from '@/shared/components/AppButton'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
 import {
     getTrainerPlayersProgress,
     getPlayerDetailsForTrainer,
@@ -219,8 +221,7 @@ export default function TrainerClientsScreen() {
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <Text style={styles.title}>Atleti in gestione</Text>
-                <Text style={styles.subtitle}>Monitora gli atleti con assegnazione attiva e consenso valido.</Text>
+                <ScreenHeader title="Atleti in gestione" subtitle="Monitora gli atleti con assegnazione attiva e consenso valido." />
             </View>
 
             <View style={styles.listTabs}>
@@ -332,29 +333,17 @@ export default function TrainerClientsScreen() {
                                 {/* Technical Feedback Form */}
                                 <View style={styles.detailSection}>
                                     <Text style={styles.sectionTitle}>Invia Feedback Tecnico</Text>
-                                    <TextInput
-                                        style={styles.feedbackInput}
+                                    <AppTextField
+                                        containerStyle={styles.feedbackField}
+                                        inputStyle={styles.feedbackInput}
                                         placeholder="Scrivi una nota o un consiglio di allenamento..."
-                                        placeholderTextColor="#6B7280"
                                         multiline
                                         numberOfLines={3}
                                         value={feedbackText}
                                         onChangeText={setFeedbackText}
+                                        accessibilityLabel="Feedback tecnico per l'atleta"
                                     />
-                                    <TouchableOpacity
-                                        style={styles.sendButton}
-                                        onPress={handleSendFeedback}
-                                        disabled={submittingFeedback}
-                                    >
-                                        {submittingFeedback ? (
-                                            <ActivityIndicator color="#FFF" size="small" />
-                                        ) : (
-                                            <>
-                                                <Send size={16} color="#FFF" style={{ marginRight: 8 }} />
-                                                <Text style={styles.sendButtonText}>Invia Feedback</Text>
-                                            </>
-                                        )}
-                                    </TouchableOpacity>
+                                    <AppButton label="Invia feedback" onPress={handleSendFeedback} loading={submittingFeedback} size="small" />
                                 </View>
 
                                 {/* History Feedbacks */}
@@ -598,6 +587,7 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         marginTop: 4,
     },
+    feedbackField: { marginBottom: 0 },
     feedbackInput: {
         backgroundColor: colors.surface,
         color: colors.textPrimary,

@@ -5,7 +5,6 @@ import {
     ScrollView,
     StyleSheet,
     Text,
-    TextInput,
     TouchableOpacity,
     View,
     Linking,
@@ -15,6 +14,8 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { UserRole } from '@/features/auth/types/auth.types'
 import { colors } from '@/shared/theme/colors'
+import { AppTextField } from '@/shared/components/AppTextField'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { Shield, Bell, Moon, LogOut, Info } from 'lucide-react-native'
 import FirebaseService from '@/features/notifications/services/FirebaseService'
@@ -309,8 +310,7 @@ export default function SettingsScreen() {
                 } onRefresh={() => { void refreshGuardianData() }} />}
             >
                 <View style={styles.header}>
-                    <Text style={styles.title} accessibilityRole="header">Impostazioni</Text>
-                    <Text style={styles.subtitle}>Gestisci il tuo account, le preferenze e le relazioni di tutela</Text>
+                    <ScreenHeader title="Impostazioni" subtitle="Gestisci il tuo account, le preferenze e le relazioni di tutela" />
                 </View>
 
                 <View style={styles.accountCard}>
@@ -369,14 +369,12 @@ export default function SettingsScreen() {
                     <Text style={styles.fieldLabel}>
                         {relationshipMode === 'ATHLETE' ? 'ID account del genitore/tutore' : 'ID account dell’atleta'}
                     </Text>
-                    <TextInput
+                    <AppTextField
                         value={counterpartId}
                         onChangeText={setCounterpartId}
                         autoCapitalize="none"
                         autoCorrect={false}
                         placeholder="UUID account"
-                        placeholderTextColor={colors.textMuted}
-                        style={styles.textInput}
                         accessibilityLabel={relationshipMode === 'ATHLETE' ? 'ID account del genitore o tutore' : 'ID account dell’atleta'}
                     />
                     <View style={styles.modeRow}>
@@ -531,12 +529,10 @@ export default function SettingsScreen() {
                                     <View key={relationship.id} style={styles.consentRow}>
                                         <Text style={styles.rowTitle}>{relationship.athleteDisplayName || relationship.athleteId} ↔ {relationship.guardianDisplayName || relationship.guardianId}</Text>
                                         <Text style={styles.rowMeta}>{relationship.relationshipType} · Richiedente: {relationship.requestedBy}</Text>
-                                        <TextInput
+                                        <AppTextField
                                             value={verificationReferences[relationship.id] || ''}
                                             onChangeText={value => setVerificationReferences(current => ({ ...current, [relationship.id]: value }))}
                                             placeholder="Riferimento verifica documentale"
-                                            placeholderTextColor={colors.textMuted}
-                                            style={styles.textInput}
                                             accessibilityLabel="Riferimento della verifica amministrativa"
                                         />
                                         <TouchableOpacity
@@ -551,12 +547,10 @@ export default function SettingsScreen() {
                                         >
                                             <Text style={styles.primaryButtonText}>Verifica relazione</Text>
                                         </TouchableOpacity>
-                                        <TextInput
+                                        <AppTextField
                                             value={rejectionReasons[relationship.id] || ''}
                                             onChangeText={value => setRejectionReasons(current => ({ ...current, [relationship.id]: value }))}
                                             placeholder="Motivazione del rifiuto (minimo 5 caratteri)"
-                                            placeholderTextColor={colors.textMuted}
-                                            style={styles.textInput}
                                             accessibilityLabel="Motivazione amministrativa del rifiuto"
                                             multiline
                                         />
