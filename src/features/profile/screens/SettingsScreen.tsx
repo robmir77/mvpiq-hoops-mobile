@@ -1,7 +1,6 @@
 import React, { useContext, useState } from 'react'
 import {
     ActivityIndicator,
-    Alert,
     RefreshControl,
     ScrollView,
     StyleSheet,
@@ -16,7 +15,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { UserRole } from '@/features/auth/types/auth.types'
 import { colors } from '@/shared/theme/colors'
-import { useCustomAlert, CustomAlert } from '@/shared/components/CustomAlert'
+import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { Shield, Bell, Moon, LogOut, Info } from 'lucide-react-native'
 import FirebaseService from '@/features/notifications/services/FirebaseService'
 import { registerDeviceToken } from '@/features/notifications/api/device-token.api'
@@ -54,7 +53,7 @@ const statusLabel = (relationship: GuardianRelationship) => relationship.status 
 
 export default function SettingsScreen() {
     const auth = useContext(AuthContext)
-    const { alert, showWarning, showError, showSuccess } = useCustomAlert()
+    const { showWarning, showError, showSuccess, showConfirm } = useGlobalAlert()
     const queryClient = useQueryClient()
     const user = auth?.user
     const isAdmin = !!user?.roles?.includes(UserRole.ADMIN)
@@ -72,13 +71,13 @@ export default function SettingsScreen() {
             const token = await FirebaseService.getFCMToken()
             if (!token) {
                 setPushStatus('denied')
-                Alert.alert(
+                showConfirm(
                     'Notifiche non abilitate',
                     'Per ricevere i promemoria MVPiQ, consenti le notifiche nelle impostazioni del dispositivo.',
-                    [
-                        { text: 'Annulla', style: 'cancel' },
-                        { text: 'Apri impostazioni', onPress: () => { void Linking.openSettings() } },
-                    ]
+                    'Apri impostazioni',
+                    () => { void Linking.openSettings() },
+                    'Annulla',
+                    'warning'
                 )
                 return
             }
@@ -261,36 +260,32 @@ export default function SettingsScreen() {
     })
 
     const confirmRevoke = (relationship: GuardianRelationship) => {
-        Alert.alert(
+        showConfirm(
             'Revocare la relazione di tutela?',
             'La revoca annullerà i consensi Trainer concessi tramite questa relazione e terminerà gli incarichi collegati.',
-            [
-                { text: 'Annulla', style: 'cancel' },
-                { text: 'Revoca', style: 'destructive', onPress: () => revokeMutation.mutate(relationship.id) },
-            ]
+            'Revoca',
+            () => revokeMutation.mutate(relationship.id),
+            'Annulla',
+            'error'
         )
     }
 
     const confirmConsent = (target: typeof consentTargets[number], granted: boolean) => {
-        Alert.alert(
+        showConfirm(
             granted ? 'Autorizzare il Trainer?' : 'Revocare il consenso?',
             granted
                 ? 'Autorizzi questo Trainer ad accedere ai dati privati previsti dal consenso per l’atleta indicato. La conferma attiverà l’incarico; non assegnerà automaticamente il programma.'
                 : 'La revoca blocca l’accesso del Trainer ai dati privati coperti dal consenso e termina l’incarico Trainer-atleta.',
-            [
-                { text: 'Annulla', style: 'cancel' },
-                {
-                    text: granted ? 'Autorizza' : 'Revoca',
-                    style: granted ? 'default' : 'destructive',
-                    onPress: () => consentMutation.mutate({
-                        athleteId: target.athleteId,
-                        trainerId: target.trainerId,
-                        relationshipId: target.relationshipId,
-                        requestId: target.request.id,
-                        status: granted ? 'GRANTED' : 'REVOKED',
-                    }),
-                },
-            ]
+            granted ? 'Autorizza' : 'Revoca',
+            () => consentMutation.mutate({
+                athleteId: target.athleteId,
+                trainerId: target.trainerId,
+                relationshipId: target.relationshipId,
+                requestId: target.request.id,
+                status: granted ? 'GRANTED' : 'REVOKED',
+            }),
+            'Annulla',
+            granted ? 'warning' : 'error'
         )
     }
 
@@ -618,46 +613,45 @@ export default function SettingsScreen() {
                     <Text style={styles.logoutText}>Disconnettiti dall'Account</Text>
                 </TouchableOpacity>
             </ScrollView>
-            <CustomAlert {...alert} />
         </View>
     )
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#0B0F1A', padding: 20 },
+    container: { flex: 1, backgroundColor: colors.background, padding: 20 },
     scrollContent: { paddingBottom: 40 },
     header: { marginBottom: 20 },
-    title: { fontSize: 26, fontWeight: 'bold', color: '#FFFFFF' },
-    subtitle: { fontSize: 14, color: '#9CA3AF', marginTop: 4 },
-    accountCard: { backgroundColor: '#1F2937', borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', marginBottom: 24, borderWidth: 1, borderColor: '#374151' },
+    title: { fontSize: 26, fontWeight: 'bold', color: colors.textPrimary },
+    subtitle: { fontSize: 14, color: colors.textSecondary, marginTop: 4 },
+    accountCard: { backgroundColor: colors.cardElevated, borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', marginBottom: 24, borderWidth: 1, borderColor: colors.cardBorder },
     avatarCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center', marginRight: 14 },
-    avatarText: { color: '#FFF', fontSize: 22, fontWeight: 'bold' },
+    avatarText: { color: colors.textPrimary, fontSize: 22, fontWeight: 'bold' },
     accountInfo: { flex: 1 },
-    userName: { color: '#FFF', fontSize: 18, fontWeight: 'bold' },
-    userEmail: { color: '#9CA3AF', fontSize: 13, marginTop: 2 },
+    userName: { color: colors.textPrimary, fontSize: 18, fontWeight: 'bold' },
+    userEmail: { color: colors.textSecondary, fontSize: 13, marginTop: 2 },
     accountId: { color: colors.textMuted, fontSize: 10, marginTop: 5 },
     rolesContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 6 },
-    roleBadge: { backgroundColor: '#111827', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
+    roleBadge: { backgroundColor: colors.surface, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
     roleText: { color: colors.primary, fontSize: 10, fontWeight: 'bold' },
-    sectionHeader: { color: '#9CA3AF', fontSize: 13, fontWeight: 'bold', textTransform: 'uppercase', marginBottom: 8, marginLeft: 4 },
-    sectionCard: { backgroundColor: '#1F2937', borderRadius: 16, marginBottom: 20, borderWidth: 1, borderColor: '#374151', padding: 14, overflow: 'hidden' },
+    sectionHeader: { color: colors.textSecondary, fontSize: 13, fontWeight: 'bold', textTransform: 'uppercase', marginBottom: 8, marginLeft: 4 },
+    sectionCard: { backgroundColor: colors.cardElevated, borderRadius: 16, marginBottom: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 14, overflow: 'hidden' },
     settingItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 4 },
-    settingItemBorder: { borderTopWidth: 1, borderTopColor: '#374151', paddingTop: 14, marginTop: 10 },
+    settingItemBorder: { borderTopWidth: 1, borderTopColor: colors.cardBorder, paddingTop: 14, marginTop: 10 },
     settingIconLabel: { flexDirection: 'row', alignItems: 'center' },
-    settingLabel: { color: '#FFF', fontSize: 15, fontWeight: '500', marginLeft: 12 },
-    settingValueText: { color: '#9CA3AF', fontSize: 13 },
+    settingLabel: { color: colors.textPrimary, fontSize: 15, fontWeight: '500', marginLeft: 12 },
+    settingValueText: { color: colors.textSecondary, fontSize: 13 },
     explainer: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, marginBottom: 12 },
     modeRow: { flexDirection: 'row', gap: 8, marginVertical: 8 },
     modeButton: { flex: 1, borderRadius: 9, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.background },
-    modeButtonActive: { borderColor: colors.primary, backgroundColor: '#3A2614' },
+    modeButtonActive: { borderColor: colors.primary, backgroundColor: colors.primaryPressed },
     modeText: { color: colors.textSecondary, fontSize: 12, fontWeight: '700' },
     modeTextActive: { color: colors.primary },
     fieldLabel: { color: colors.textPrimary, fontSize: 12, fontWeight: '700', marginTop: 6 },
     textInput: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 9, color: colors.textPrimary, padding: 11, marginTop: 7, fontSize: 13 },
     primaryButton: { backgroundColor: colors.primary, borderRadius: 9, padding: 11, alignItems: 'center', marginTop: 10 },
-    primaryButtonText: { color: '#fff', fontSize: 12, fontWeight: '800' },
+    primaryButtonText: { color: colors.textPrimary, fontSize: 12, fontWeight: '800' },
     disabledButton: { opacity: 0.5 },
-    dangerButton: { backgroundColor: '#991B1B' },
+    dangerButton: { backgroundColor: colors.errorBorder },
     dangerText: { color: colors.warning, fontSize: 12, fontWeight: '800' },
     actionLink: { color: colors.primary, fontSize: 12, fontWeight: '800', marginRight: 12 },
     emptyText: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
@@ -671,5 +665,5 @@ const styles = StyleSheet.create({
     policyNote: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: 12 },
     consentRow: { borderTopWidth: 1, borderTopColor: colors.cardBorder, paddingTop: 12, marginTop: 10 },
     logoutButton: { backgroundColor: 'rgba(239, 68, 68, 0.12)', borderRadius: 16, padding: 16, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(239, 68, 68, 0.3)', marginTop: 10 },
-    logoutText: { color: '#EF4444', fontSize: 15, fontWeight: 'bold' },
+    logoutText: { color: colors.error, fontSize: 15, fontWeight: 'bold' },
 })
