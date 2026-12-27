@@ -1,5 +1,6 @@
 import React from 'react'
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { View, Text, StyleSheet } from 'react-native'
+import { AppButton } from '@/shared/components/AppButton'
 import { colors, spacing, radii, typography } from '@/shared/theme/colors'
 
 interface Props {
@@ -26,9 +27,7 @@ export const EmptyState: React.FC<Props> = ({
         <Text style={styles.title}>{title || text || 'Nessun elemento'}</Text>
         {description ? <Text style={styles.description}>{description}</Text> : null}
         {actionLabel && onAction ? (
-            <TouchableOpacity style={styles.action} onPress={onAction} accessibilityRole="button">
-                <Text style={styles.actionText}>{actionLabel}</Text>
-            </TouchableOpacity>
+            <AppButton label={actionLabel} onPress={onAction} size="small" fullWidth={false} style={{ marginTop: spacing.lg }} />
         ) : null}
     </View>
 )
@@ -41,6 +40,4 @@ const styles = StyleSheet.create({
     icon: { fontSize: 36, marginBottom: spacing.md },
     title: { color: colors.textPrimary, fontSize: typography.subtitle, fontWeight: '700', textAlign: 'center' },
     description: { color: colors.textSecondary, fontSize: typography.bodySmall, lineHeight: typography.lineBody, textAlign: 'center', marginTop: spacing.xs },
-    action: { backgroundColor: colors.primary, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm + 2, borderRadius: radii.sm, marginTop: spacing.lg },
-    actionText: { color: colors.textPrimary, fontSize: typography.bodySmall, fontWeight: '700' },
 })
