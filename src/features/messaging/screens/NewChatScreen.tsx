@@ -14,7 +14,6 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
 import { searchUsers, createConversation } from '../api/messaging.api'
 import { MainStackParamList } from '@/app/navigation/types'
-import { colors } from '@/shared/theme/colors'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 
