@@ -3,7 +3,7 @@
 import React, { useContext, useState } from 'react'
 import {
     View, Text, ScrollView, StyleSheet,
-    TouchableOpacity, TextInput, ActivityIndicator, Image, RefreshControl,
+    TouchableOpacity, ActivityIndicator, Image, RefreshControl,
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -12,6 +12,11 @@ import { useMessaging } from '../hooks/useMessaging'
 import { Conversation, getOtherParticipant } from '../types/messaging.types'
 import { MainStackParamList } from '@/app/navigation/types'
 import { colors } from '@/shared/theme/colors'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
+import { AppTextField } from '@/shared/components/AppTextField'
+import { AppButton } from '@/shared/components/AppButton'
+import { EmptyState } from '@/shared/components/EmptyState'
+import { ErrorMessage } from '@/shared/components/ErrorMessage'
 
 export default function MessagingHomeScreen() {
     const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>()
@@ -55,29 +60,16 @@ export default function MessagingHomeScreen() {
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <Text style={styles.title} accessibilityRole="header">Messaggi</Text>
-                <TouchableOpacity
-                    style={styles.newChatButton}
-                    onPress={() => navigation.navigate('NewChat')}
-                    accessibilityRole="button"
-                    accessibilityLabel="Nuova conversazione"
-                >
-                    <Text style={styles.newChatButtonText}>+</Text>
-                </TouchableOpacity>
+                <ScreenHeader title="Messaggi" subtitle="Le tue conversazioni con atleti e professionisti." />
+                <AppButton label="Nuova chat" onPress={() => navigation.navigate('NewChat')} size="small" fullWidth={false} accessibilityLabel="Nuova conversazione" />
             </View>
 
             <View style={styles.searchContainer}>
-                <TextInput
-                    style={styles.searchInput}
-                    placeholder="Cerca conversazioni..."
-                    placeholderTextColor="#6B7280"
-                    value={searchQuery}
-                    onChangeText={setSearchQuery}
-                />
+                <AppTextField placeholder="Cerca conversazioni..." value={searchQuery} onChangeText={setSearchQuery} accessibilityLabel="Cerca conversazioni" />
             </View>
 
             <ScrollView style={styles.conversationsList} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}>
-                {conversationsError && <View style={styles.emptyState} accessibilityRole="alert"><Text style={styles.emptyText}>Impossibile caricare le conversazioni.</Text><TouchableOpacity onPress={() => { void onRefresh() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare le conversazioni"><Text style={styles.startChatButtonText}>Riprova</Text></TouchableOpacity></View>}
+                {conversationsError && <ErrorMessage message="Impossibile caricare le conversazioni." onRetry={() => { void onRefresh() }} />}
                 {!conversationsError && filteredConversations.map(conversation => {
                     // ✅ Fix: usa getOtherParticipant con l'userId corrente
                     const other = getOtherParticipant(conversation, currentUserId)
@@ -132,17 +124,14 @@ export default function MessagingHomeScreen() {
                 })}
 
                 {!conversationsError && filteredConversations.length === 0 && (
-                    <View style={styles.emptyState}>
-                        <Text style={styles.emptyText}>
-                            {searchQuery ? 'Nessuna conversazione trovata' : 'Nessuna conversazione'}
-                        </Text>
-                        <TouchableOpacity
-                            style={styles.startChatButton}
-                            onPress={() => navigation.navigate('NewChat')}
-                        >
-                            <Text style={styles.startChatButtonText}>Inizia una conversazione</Text>
-                        </TouchableOpacity>
-                    </View>
+                    <EmptyState
+                        variant="card"
+                        icon="💬"
+                        title={searchQuery ? 'Nessuna conversazione trovata' : 'Nessuna conversazione'}
+                        description={searchQuery ? 'Prova a modificare i termini di ricerca.' : 'Inizia una conversazione con un atleta o un professionista.'}
+                        actionLabel={searchQuery ? undefined : 'Inizia una conversazione'}
+                        onAction={searchQuery ? undefined : () => navigation.navigate('NewChat')}
+                    />
                 )}
             </ScrollView>
         </View>
@@ -152,12 +141,8 @@ export default function MessagingHomeScreen() {
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
     center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0B0F1A' },
-    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, paddingBottom: 10 },
-    title: { fontSize: 28, fontWeight: 'bold', color: 'white' },
-    newChatButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center' },
-    newChatButtonText: { color: 'white', fontSize: 24, fontWeight: 'bold' },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, paddingBottom: 10, gap: 12 },
     searchContainer: { paddingHorizontal: 20, paddingBottom: 10 },
-    searchInput: { backgroundColor: colors.cardElevated, color: 'white', padding: 12, borderRadius: 12, fontSize: 16 },
     conversationsList: { flex: 1, paddingHorizontal: 20 },
     conversationItem: { flexDirection: 'row', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
     avatarContainer: { marginRight: 12, position: 'relative' },
@@ -173,8 +158,5 @@ const styles = StyleSheet.create({
     lastMessage: { color: colors.textSecondary, fontSize: 14, flex: 1, marginRight: 8 },
     unreadBadge: { backgroundColor: '#F97316', borderRadius: 10, minWidth: 20, height: 20, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6 },
     unreadCount: { color: 'white', fontSize: 12, fontWeight: 'bold' },
-    emptyState: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 60 },
-    emptyText: { color: '#9CA3AF', fontSize: 16, marginBottom: 20 },
-    startChatButton: { backgroundColor: '#F97316', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 8 },
-    startChatButtonText: { color: 'white', fontSize: 16, fontWeight: '600' },
+
 })
