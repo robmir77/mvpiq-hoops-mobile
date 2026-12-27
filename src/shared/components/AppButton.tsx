@@ -17,7 +17,7 @@ export const AppButton: React.FC<AppButtonProps> = ({ label,onPress,variant='pri
  </Pressable>
 }
 const styles=StyleSheet.create({
- base:{minHeight:44,borderRadius:radii.md,alignItems:'center',justifyContent:'center',flexDirection:'row'},
+ base:{minHeight:44,borderRadius:radii.md,alignItems:'center',justifyContent:'center',flexDirection:'row',marginBottom:spacing.sm},
  fullWidth:{alignSelf:'stretch'},small:{minHeight:36,paddingHorizontal:spacing.md,paddingVertical:spacing.xs},
  medium:{minHeight:48,paddingHorizontal:spacing.lg,paddingVertical:spacing.sm},large:{minHeight:54,paddingHorizontal:spacing.xl,paddingVertical:spacing.md},
  primary:{backgroundColor:colors.primary},secondary:{backgroundColor:colors.cardElevated,borderWidth:1,borderColor:colors.cardBorder},
