@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import { colors } from '@/shared/theme/colors'
+import { AppTextField } from '@/shared/components/AppTextField'
+import { AppButton } from '@/shared/components/AppButton'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { useAiTrainingCalendar, useAiTrainingSessionActions } from '../hooks/useAiTrainingCalendar'
 import { AiTrainingScheduledSession } from '../api/ai-training-calendar.api'
@@ -96,9 +99,7 @@ export default function AiTrainingWorkoutScreen() {
 
   return <ScrollView style={styles.container} contentContainerStyle={styles.content}>
     <View style={styles.header}>
-      <Text style={styles.eyebrow}>ALLENAMENTO GUIDATO · SETTIMANA {session.weekNumber}</Text>
-      <Text style={styles.title}>{session.title}</Text>
-      <Text style={styles.muted}>{session.plannedDurationMinutes ?? '—'} minuti previsti · {session.timeZoneId}</Text>
+      <ScreenHeader eyebrow={`ALLENAMENTO GUIDATO · SETTIMANA ${session.weekNumber}`} title={session.title} subtitle={`${session.plannedDurationMinutes ?? '—'} minuti previsti · ${session.timeZoneId}`} />
     </View>
     <View style={styles.timerCard}>
       <Text style={styles.timerLabel}>{session.status === 'COMPLETED' ? 'Durata registrata' : 'Tempo trascorso'}</Text>
@@ -106,7 +107,7 @@ export default function AiTrainingWorkoutScreen() {
       {session.status === 'IN_PROGRESS' && <View style={styles.progressTrack}><View style={[styles.progressFill,{width:`${progress}%`}]} /></View>}
       {session.status === 'IN_PROGRESS' && <Text style={styles.progressLabel}>{completedExercises.length} di {exercises.length} esercizi completati · {progress}%</Text>}
     </View>
-    {session.status === 'PLANNED' && <TouchableOpacity disabled={busy} onPress={() => void start()} style={styles.primary}><Text style={styles.primaryText}>{busy ? 'Avvio…' : 'Inizia allenamento'}</Text></TouchableOpacity>}
+    {session.status === 'PLANNED' && <AppButton label="Inizia allenamento" onPress={() => void start()} loading={busy} />}
     <Text style={styles.sectionTitle}>La tua sessione</Text>
     {exercises.length === 0 ? <Text style={styles.muted}>Questa sessione non contiene esercizi dettagliati.</Text> :
       exercises.map((exercise,index) => {
@@ -128,8 +129,8 @@ export default function AiTrainingWorkoutScreen() {
       <Text style={styles.fieldLabel}>Percezione dello sforzo: {effort}/10</Text>
       <View style={styles.effortRow}>{Array.from({length:10},(_,i)=>i+1).map(value=><TouchableOpacity key={value} onPress={()=>setEffort(value)} style={[styles.effortButton,effort===value&&styles.effortActive]}><Text style={[styles.effortText,effort===value&&styles.effortTextActive]}>{value}</Text></TouchableOpacity>)}</View>
       <Text style={styles.fieldLabel}>Note personali</Text>
-      <TextInput value={notes} onChangeText={setNotes} multiline maxLength={2000} placeholder="Sensazioni, difficoltà, progressi da ricordare…" placeholderTextColor={colors.textMuted} style={styles.notes}/>
-      <TouchableOpacity disabled={busy} onPress={()=>void complete()} style={styles.primary}><Text style={styles.primaryText}>{busy ? 'Salvataggio…' : 'Completa e salva nel diario'}</Text></TouchableOpacity>
+      <AppTextField value={notes} onChangeText={setNotes} multiline maxLength={2000} placeholder="Sensazioni, difficoltà, progressi da ricordare…" inputStyle={styles.notes} accessibilityLabel="Note personali sull'allenamento" />
+      <AppButton label="Completa e salva nel diario" onPress={() => void complete()} loading={busy} />
     </>}
     {session.status === 'COMPLETED' && <View style={styles.doneCard}><Text style={styles.doneTitle}>Sessione già completata</Text><Text style={styles.muted}>Durata: {session.actualDurationMinutes ?? '—'} min · Sforzo: {session.perceivedEffort ?? '—'}/10</Text>{session.athleteNotes ? <Text style={styles.muted}>{session.athleteNotes}</Text> : null}</View>}
     {session.status === 'SKIPPED' && <Text style={styles.muted}>Questa sessione è stata saltata.</Text>}
@@ -140,5 +141,5 @@ const styles=StyleSheet.create({
  header:{marginBottom:16},eyebrow:{color:colors.primary,fontSize:10,fontWeight:'900',letterSpacing:1},title:{color:colors.textPrimary,fontSize:21,fontWeight:'900',marginTop:5},muted:{color:colors.textMuted,fontSize:12,marginTop:5},
  timerCard:{backgroundColor:colors.surface,borderWidth:1,borderColor:colors.cardBorder,borderRadius:14,padding:18,alignItems:'center',marginBottom:22},timerLabel:{color:colors.textMuted,fontSize:11,fontWeight:'700'},timer:{color:colors.textPrimary,fontSize:34,fontWeight:'900',fontVariant:['tabular-nums'],marginVertical:6},progressTrack:{height:7,width:'100%',backgroundColor:colors.cardBorder,borderRadius:5,overflow:'hidden',marginTop:8},progressFill:{height:7,backgroundColor:colors.primary,borderRadius:5},progressLabel:{color:colors.textMuted,fontSize:10,marginTop:7},
  sectionTitle:{color:colors.textPrimary,fontSize:15,fontWeight:'900',marginTop:8,marginBottom:10},exercise:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:colors.surface,borderWidth:1,borderColor:colors.cardBorder,borderRadius:11,padding:13,marginBottom:8},exerciseDone:{borderColor:colors.successBorder,backgroundColor:'#10251f'},check:{width:28,height:28,borderRadius:14,borderWidth:1,borderColor:colors.cardBorder,alignItems:'center',justifyContent:'center'},checkDone:{backgroundColor:colors.success,borderColor:colors.success},checkText:{color:colors.textPrimary,fontWeight:'900'},exerciseTitle:{color:colors.textPrimary,fontSize:13,fontWeight:'800'},exerciseMeta:{color:colors.textMuted,fontSize:10,marginTop:4},exerciseNotes:{color:colors.textSecondary,fontSize:11,marginTop:6,lineHeight:16},
- primary:{backgroundColor:colors.primary,borderRadius:10,padding:14,alignItems:'center',marginTop:14},primaryText:{color:'#fff',fontSize:13,fontWeight:'900'},fieldLabel:{color:colors.textSecondary,fontSize:11,fontWeight:'800',marginTop:12,marginBottom:8},effortRow:{flexDirection:'row',flexWrap:'wrap',gap:6},effortButton:{width:29,height:34,borderRadius:8,borderWidth:1,borderColor:colors.cardBorder,alignItems:'center',justifyContent:'center'},effortActive:{backgroundColor:colors.primary,borderColor:colors.primary},effortText:{color:colors.textSecondary,fontSize:11,fontWeight:'800'},effortTextActive:{color:'#fff'},notes:{minHeight:90,maxHeight:160,textAlignVertical:'top',backgroundColor:colors.surface,borderWidth:1,borderColor:colors.cardBorder,borderRadius:10,padding:12,color:colors.textPrimary,fontSize:12},doneCard:{backgroundColor:colors.surface,borderRadius:12,padding:14,marginTop:12},doneTitle:{color:colors.success,fontWeight:'900',fontSize:14}
+fieldLabel:{color:colors.textSecondary,fontSize:11,fontWeight:'800',marginTop:12,marginBottom:8},effortRow:{flexDirection:'row',flexWrap:'wrap',gap:6},effortButton:{width:29,height:34,borderRadius:8,borderWidth:1,borderColor:colors.cardBorder,alignItems:'center',justifyContent:'center'},effortActive:{backgroundColor:colors.primary,borderColor:colors.primary},effortText:{color:colors.textSecondary,fontSize:11,fontWeight:'800'},effortTextActive:{color:'#fff'},notes:{minHeight:90,maxHeight:160,textAlignVertical:'top',backgroundColor:colors.surface,borderWidth:1,borderColor:colors.cardBorder,borderRadius:10,padding:12,color:colors.textPrimary,fontSize:12},doneCard:{backgroundColor:colors.surface,borderRadius:12,padding:14,marginTop:12},doneTitle:{color:colors.success,fontWeight:'900',fontSize:14}
 })

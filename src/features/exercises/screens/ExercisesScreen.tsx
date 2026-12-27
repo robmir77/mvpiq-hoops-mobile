@@ -4,13 +4,15 @@ import {
     Text,
     StyleSheet,
     FlatList,
-    TextInput,
     TouchableOpacity,
     ActivityIndicator,
     ScrollView,
     RefreshControl,
 } from 'react-native'
 import { colors } from '@/shared/theme/colors'
+import { AppTextField } from '@/shared/components/AppTextField'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
+import { AppButton } from '@/shared/components/AppButton'
 import {
     getPublicExercises,
     searchExercises,
@@ -127,26 +129,23 @@ export default function ExercisesScreen() {
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <Text style={styles.title}>Catalogo Esercizi</Text>
-                <Text style={styles.subtitle}>Esplora ed esegui esercizi ufficiali o personalizzati</Text>
+                <ScreenHeader title="Catalogo Esercizi" subtitle="Esplora ed esegui esercizi ufficiali o personalizzati" />
             </View>
 
             {/* Search Bar */}
             <View style={styles.searchContainer}>
                 <Search size={18} color="#6B7280" style={{ marginLeft: 12, marginRight: 8 }} />
-                <TextInput
-                    style={styles.searchInput}
+                <AppTextField
+                    containerStyle={styles.searchField}
                     placeholder="Cerca esercizio..."
-                    placeholderTextColor="#6B7280"
                     value={searchQuery}
                     onChangeText={setSearchQuery}
                     onSubmitEditing={handleSearch}
                     returnKeyType="search"
+                    accessibilityLabel="Cerca esercizi"
                 />
                 {searchQuery.length > 0 && (
-                    <TouchableOpacity onPress={handleSearch} style={styles.searchSubmitButton}>
-                        <Text style={styles.searchSubmitText}>Cerca</Text>
-                    </TouchableOpacity>
+                    <AppButton label="Cerca" onPress={handleSearch} size="small" fullWidth={false} style={{ marginBottom: 0 }} />
                 )}
             </View>
 
