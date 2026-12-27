@@ -136,7 +136,7 @@ export default function ExercisesScreen() {
             <View style={styles.searchContainer}>
                 <Search size={18} color="#6B7280" style={{ marginLeft: 12, marginRight: 8 }} />
                 <AppTextField
-                    containerStyle={styles.searchField}
+                    containerStyle={{ flex: 1, marginBottom: 0, marginRight: 8 }}
                     placeholder="Cerca esercizio..."
                     value={searchQuery}
                     onChangeText={setSearchQuery}
@@ -221,24 +221,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: '#374151',
     },
-    searchInput: {
-        flex: 1,
-        color: '#FFF',
-        fontSize: 15,
-        paddingVertical: 10,
-    },
-    searchSubmitButton: {
-        backgroundColor: colors.primary,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 8,
-        marginRight: 8,
-    },
-    searchSubmitText: {
-        color: '#FFF',
-        fontWeight: 'bold',
-        fontSize: 12,
-    },
+
     categoryScroll: {
         maxHeight: 40,
         marginBottom: 16,

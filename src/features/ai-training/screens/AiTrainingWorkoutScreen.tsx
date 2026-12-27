@@ -95,7 +95,7 @@ export default function AiTrainingWorkoutScreen() {
   }
 
   if (query.isLoading) return <View style={styles.center}><ActivityIndicator color={colors.primary}/><Text style={styles.muted}>Caricamento allenamento…</Text></View>
-  if (query.isError || !session) return <View style={styles.center}><Text style={styles.title}>Sessione non disponibile</Text><Text style={styles.muted}>Aggiorna il calendario e riprova.</Text><TouchableOpacity onPress={()=>void query.refetch()} style={styles.primary}><Text style={styles.primaryText}>Riprova</Text></TouchableOpacity></View>
+  if (query.isError || !session) return <View style={styles.center}><Text style={styles.title}>Sessione non disponibile</Text><Text style={styles.muted}>Aggiorna il calendario e riprova.</Text><AppButton label="Riprova" onPress={() => void query.refetch()} variant="outline" size="small" fullWidth={false} /></View>
 
   return <ScrollView style={styles.container} contentContainerStyle={styles.content}>
     <View style={styles.header}>
@@ -123,7 +123,7 @@ export default function AiTrainingWorkoutScreen() {
         </TouchableOpacity>
       })
     }
-    {session.status === 'PLANNED' && <TouchableOpacity disabled={busy} onPress={()=>void start()} style={styles.primary}><Text style={styles.primaryText}>{busy ? 'Avvio…' : 'Inizia allenamento'}</Text></TouchableOpacity>}
+    {session.status === 'PLANNED' && <AppButton label="Inizia allenamento" onPress={() => void start()} loading={busy} />}
     {session.status === 'IN_PROGRESS' && <>
       <Text style={styles.sectionTitle}>Come è andata?</Text>
       <Text style={styles.fieldLabel}>Percezione dello sforzo: {effort}/10</Text>
