@@ -172,7 +172,9 @@ export default function AiTrainingGeneratorScreen() {
     }
 
     const isGenerating = generateMutation.isPending
-    const selfGeneratedPrograms = myPrograms.filter(program => program.generatedByAi)
+    const selfGeneratedPrograms = myPrograms
+        .filter(program => program.generatedByAi)
+        .sort((a, b) => Number(b.isActive) - Number(a.isActive) || b.createdAt.localeCompare(a.createdAt))
 
     if (!auth) return null
     if (!isPlayerRole) {
@@ -383,6 +385,9 @@ export default function AiTrainingGeneratorScreen() {
                                 accessibilityLabel={`Apri il programma ${program.title}`}
                             >
                                 <Text style={styles.programTitle}>{program.title}</Text>
+                                <Text style={program.isActive ? styles.programActiveStatus : styles.programArchivedStatus}>
+                                    {program.isActive ? '✓ Programma attivo' : 'Versione precedente'}
+                                </Text>
                                 <Text style={styles.programMeta}>{program.goal || 'Obiettivo non specificato'} · {program.weeks.length} settimane · {program.sessionsPerWeek} sessioni/sett.</Text>
                                 <Text style={styles.openProgram}>Apri programma →</Text>
                             </TouchableOpacity>
