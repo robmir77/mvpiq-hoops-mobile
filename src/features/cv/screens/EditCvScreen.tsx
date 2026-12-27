@@ -13,6 +13,7 @@ import { useRoute } from '@react-navigation/native'
 import { getPlayerCv, updatePlayerCv, getCvHighlights, addExternalCvHighlight, deleteCvHighlight } from '../api/cv.api'
 import { PlayerCv, PlayerCvTeam, PlayerCvHighlight } from '../types/cv.types'
 import { globalStyles } from '@/shared/theme/globalStyles'
+import { colors, spacing, radii, typography } from '@/shared/theme/colors'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 
 export default function EditCvScreen() {
@@ -189,8 +190,8 @@ export default function EditCvScreen() {
         )
     }
 
-    if (isLoading) return <View style={[globalStyles.container, { flex: 1, justifyContent: 'center', alignItems: 'center' }]}><Text style={{ color: '#FFFFFF' }}>Caricamento CV…</Text></View>
-    if (loadError) return <View style={[globalStyles.container, { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }]}><Text style={{ color: '#FFFFFF', textAlign: 'center', marginBottom: 14 }}>Impossibile caricare CV e highlights.</Text><TouchableOpacity onPress={() => { void load() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare il CV"><Text style={{ color: '#ff8c00', fontWeight: '700' }}>Riprova</Text></TouchableOpacity></View>
+    if (isLoading) return <View style={[globalStyles.container, { flex: 1, justifyContent: 'center', alignItems: 'center' }]}><Text style={{ color: colors.textPrimary }}>Caricamento CV…</Text></View>
+    if (loadError) return <View style={[globalStyles.container, { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }]}><Text style={{ color: colors.textPrimary, textAlign: 'center', marginBottom: 14 }}>Impossibile caricare CV e highlights.</Text><TouchableOpacity onPress={() => { void load() }} accessibilityRole="button" accessibilityLabel="Riprova a caricare il CV"><Text style={{ color: colors.primary, fontWeight: '700' }}>Riprova</Text></TouchableOpacity></View>
 
     return (
         <ScrollView style={globalStyles.container}>
@@ -315,23 +316,23 @@ export default function EditCvScreen() {
             {highlights.map((highlight, index) => (
                 <View
                     key={highlight.id || index}
-                    style={{ marginBottom: 20, backgroundColor: '#121826', padding: 16, borderRadius: 8 }}
+                    style={{ marginBottom: 20, backgroundColor: colors.card, padding: 16, borderRadius: 8 }}
                 >
-                    <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 16, marginBottom: 8 }}>
+                    <Text style={{ color: colors.textPrimary, fontWeight: 'bold', fontSize: typography.body, marginBottom: 8 }}>
                         {highlight.title || 'Senza titolo'}
                     </Text>
                     {highlight.description && (
-                        <Text style={{ color: '#ccc', fontSize: 14, marginBottom: 8 }}>
+                        <Text style={{ color: colors.textSecondary, fontSize: typography.bodySmall, marginBottom: 8 }}>
                             {highlight.description}
                         </Text>
                     )}
                     {highlight.externalUrl && (
-                        <Text style={{ color: '#ff8c00', fontSize: 12, marginBottom: 8 }}>
+                        <Text style={{ color: colors.primary, fontSize: typography.caption, marginBottom: 8 }}>
                             {highlight.externalUrl}
                         </Text>
                     )}
                     <TouchableOpacity
-                        style={[globalStyles.button, { backgroundColor: '#dc3545', marginTop: 8 }]}
+                        style={[globalStyles.button, { backgroundColor: colors.error, marginTop: 8 }]}
                         onPress={() => handleDeleteHighlight(highlight.id || '')}
                         accessibilityRole="button"
                         accessibilityLabel={`Elimina highlight ${highlight.title || index + 1}`}
@@ -342,7 +343,7 @@ export default function EditCvScreen() {
             ))}
 
             <TouchableOpacity
-                style={[globalStyles.button, { backgroundColor: '#333', borderWidth: 1, borderColor: '#ff8c00' }]}
+                style={[globalStyles.button, { backgroundColor: colors.cardElevated, borderWidth: 1, borderColor: colors.primary }]}
                 onPress={() => setShowAddHighlightModal(true)}
                 accessibilityRole="button"
                 accessibilityLabel="Aggiungi link esterno agli highlights"
@@ -370,17 +371,17 @@ export default function EditCvScreen() {
                     backgroundColor: 'rgba(0, 0, 0, 0.8)'
                 }}>
                     <View style={{
-                        backgroundColor: '#121826',
-                        padding: 20,
-                        borderRadius: 12,
+                        backgroundColor: colors.card,
+                        padding: spacing.xl,
+                        borderRadius: radii.md,
                         width: '90%',
                         maxWidth: 400
                     }}>
-                        <Text style={{ color: '#fff', fontSize: 20, fontWeight: 'bold', marginBottom: 20 }}>
+                        <Text style={{ color: colors.textPrimary, fontSize: typography.subtitle, fontWeight: 'bold', marginBottom: 20 }}>
                             Aggiungi Highlight
                         </Text>
 
-                        <Text style={{ color: '#fff', marginBottom: 5 }}>Titolo *</Text>
+                        <Text style={{ color: colors.textPrimary, marginBottom: 5 }}>Titolo *</Text>
                         <TextInput
                             style={globalStyles.input}
                             placeholder="Titolo del highlight"
@@ -390,7 +391,7 @@ export default function EditCvScreen() {
                             onChangeText={setNewHighlightTitle}
                         />
 
-                        <Text style={{ color: '#fff', marginBottom: 5, marginTop: 10 }}>URL Video *</Text>
+                        <Text style={{ color: colors.textPrimary, marginBottom: 5, marginTop: 10 }}>URL Video *</Text>
                         <TextInput
                             style={globalStyles.input}
                             placeholder="https://youtube.com/..."
@@ -402,7 +403,7 @@ export default function EditCvScreen() {
                             onChangeText={setNewHighlightUrl}
                         />
 
-                        <Text style={{ color: '#fff', marginBottom: 5, marginTop: 10 }}>Descrizione</Text>
+                        <Text style={{ color: colors.textPrimary, marginBottom: 5, marginTop: 10 }}>Descrizione</Text>
                         <TextInput
                             style={[globalStyles.input, { height: 80 }]}
                             multiline
@@ -415,7 +416,7 @@ export default function EditCvScreen() {
 
                         <View style={{ flexDirection: 'row', gap: 10, marginTop: 20 }}>
                             <TouchableOpacity
-                                style={[globalStyles.button, { flex: 1, backgroundColor: '#333' }]}
+                                style={[globalStyles.button, { flex: 1, backgroundColor: colors.cardElevated }]}
                                 onPress={() => setShowAddHighlightModal(false)}
                         accessibilityRole="button"
                         accessibilityLabel="Annulla aggiunta highlight"

@@ -24,6 +24,7 @@ import { AuthContext } from '@/features/auth/context/AuthContext'
 import { PlayerCv, PlayerCvHighlight } from '../types/cv.types'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { enableCvSharing, disableCvSharing } from '../api/cv.api'
+import { colors, spacing, radii, typography } from '@/shared/theme/colors'
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>
 
@@ -446,49 +447,49 @@ export default function CvScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#1a1a1a',
+        backgroundColor: colors.background,
     },
     header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        padding: 20,
+        padding: spacing.xl,
         borderBottomWidth: 1,
-        borderBottomColor: '#333',
+        borderBottomColor: colors.cardElevated,
     },
     headerTitle: {
-        fontSize: 24,
+        fontSize: typography.title,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
     },
     headerButtons: {
         flexDirection: 'row',
         gap: 8,
     },
     editButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         paddingHorizontal: 16,
         paddingVertical: 8,
         borderRadius: 20,
     },
     editButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: 'bold',
-        fontSize: 14,
+        fontSize: typography.bodySmall,
     },
     shareButton: {
-        backgroundColor: '#333',
+        backgroundColor: colors.cardElevated,
         paddingHorizontal: 16,
         paddingVertical: 8,
         borderRadius: 20,
         borderWidth: 1,
-        borderColor: '#ff8c00',
+        borderColor: colors.primary,
     },
     shareButtonActive: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
     },
     shareButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: 'bold',
         fontSize: 14,
     },
@@ -497,25 +498,25 @@ const styles = StyleSheet.create({
     },
     section: {
         margin: 16,
-        padding: 16,
-        backgroundColor: '#2a2a2a',
-        borderRadius: 12,
+        padding: spacing.lg,
+        backgroundColor: colors.surface,
+        borderRadius: radii.md,
         borderWidth: 1,
-        borderColor: '#333',
+        borderColor: colors.cardElevated,
     },
     sectionTitle: {
-        fontSize: 18,
+        fontSize: typography.subtitle,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
         marginBottom: 12,
     },
     headlineText: {
-        color: '#fff',
-        fontSize: 16,
+        color: colors.textPrimary,
+        fontSize: typography.body,
         fontStyle: 'italic',
     },
     summaryText: {
-        color: '#ccc',
+        color: colors.textSecondary,
         fontSize: 14,
         lineHeight: 20,
     },
@@ -530,66 +531,66 @@ const styles = StyleSheet.create({
         paddingVertical: 4,
     },
     statKey: {
-        color: '#888',
+        color: colors.textMuted,
         fontSize: 14,
     },
     statValue: {
-        color: '#ff8c00',
+        color: colors.primary,
         fontSize: 14,
         fontWeight: 'bold',
     },
     teamCard: {
-        backgroundColor: '#333',
-        padding: 12,
-        borderRadius: 8,
+        backgroundColor: colors.cardElevated,
+        padding: spacing.md,
+        borderRadius: radii.sm,
         marginBottom: 8,
     },
     teamName: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 16,
         fontWeight: 'bold',
         marginBottom: 4,
     },
     teamCategory: {
-        color: '#ccc',
+        color: colors.textSecondary,
         fontSize: 14,
         marginBottom: 2,
     },
     teamDate: {
-        color: '#888',
-        fontSize: 12,
+        color: colors.textMuted,
+        fontSize: typography.caption,
     },
     highlightCard: {
-        backgroundColor: '#333',
+        backgroundColor: colors.cardElevated,
         padding: 12,
         borderRadius: 8,
         marginBottom: 8,
     },
     highlightTitle: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 16,
         fontWeight: 'bold',
         marginBottom: 4,
     },
     highlightDescription: {
-        color: '#ccc',
+        color: colors.textSecondary,
         fontSize: 14,
         marginBottom: 4,
     },
     highlightUrl: {
-        color: '#ff8c00',
+        color: colors.primary,
         fontSize: 12,
     },
     sharingStatus: {
-        color: '#ccc',
+        color: colors.textSecondary,
         fontSize: 14,
         marginBottom: 12,
     },
     dangerButton: {
-        backgroundColor: '#dc3545',
+        backgroundColor: colors.error,
     },
     emptyText: {
-        color: '#888',
+        color: colors.textMuted,
         fontStyle: 'italic',
     },
     emptyCvContainer: {
@@ -603,7 +604,7 @@ const styles = StyleSheet.create({
         width: 80,
         height: 80,
         borderRadius: 40,
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         justifyContent: 'center',
         alignItems: 'center',
         marginBottom: 20,
@@ -614,20 +615,20 @@ const styles = StyleSheet.create({
     emptyCvTitle: {
         fontSize: 24,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
         textAlign: 'center',
         marginBottom: 12,
     },
     emptyCvDescription: {
         fontSize: 16,
-        color: '#ccc',
+        color: colors.textSecondary,
         textAlign: 'center',
         lineHeight: 24,
         marginBottom: 30,
         paddingHorizontal: 20,
     },
     emptyCvButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         paddingVertical: 16,
         paddingHorizontal: 32,
         borderRadius: 12,
@@ -638,7 +639,7 @@ const styles = StyleSheet.create({
         elevation: 4,
     },
     emptyCvButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 18,
         fontWeight: 'bold',
     },
@@ -647,17 +648,17 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: 12,
         paddingHorizontal: 16,
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.surface,
         borderRadius: 8,
         borderLeftWidth: 4,
-        borderLeftColor: '#ff8c00',
+        borderLeftColor: colors.primary,
     },
     emptySectionText: {
         fontSize: 24,
         marginRight: 12,
     },
     emptySectionLabel: {
-        color: '#ccc',
+        color: colors.textSecondary,
         fontSize: 14,
         flex: 1,
     },
@@ -667,22 +668,22 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     loadingText: {
-        color: '#fff',
+        color: colors.textPrimary,
         marginTop: 10,
     },
     errorText: {
-        color: '#ff4444',
+        color: colors.error,
         fontSize: 16,
         marginBottom: 20,
     },
     retryButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         paddingHorizontal: 20,
         paddingVertical: 10,
         borderRadius: 8,
     },
     retryText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: 'bold',
     },
     actionButtons: {
@@ -695,19 +696,19 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     primaryButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
     },
     secondaryButton: {
         backgroundColor: 'transparent',
         borderWidth: 1,
-        borderColor: '#ff8c00',
+        borderColor: colors.primary,
     },
     actionButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: 'bold',
         fontSize: 16,
     },
     secondaryButtonText: {
-        color: '#ff8c00',
+        color: colors.primary,
     },
 })
