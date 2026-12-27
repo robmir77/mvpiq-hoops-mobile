@@ -1,4 +1,4 @@
-import { getAvailableActions } from '../RoleDashboard'
+import { canLoadAdminOnlineUsers, getAvailableActions } from '../RoleDashboard'
 import { NavigationSection, UserRole } from '@/features/auth/types/auth.types'
 
 const section = (id: string, accessible = true): NavigationSection => ({
@@ -90,6 +90,14 @@ describe('role dashboard action access', () => {
       'admin_checklist',
       'admin_gamification',
     ])
+  })
+
+
+  it('loads the Admin online-user overview only when admin_users is explicitly accessible', () => {
+    expect(canLoadAdminOnlineUsers(UserRole.ADMIN, [section('admin_users')])).toBe(true)
+    expect(canLoadAdminOnlineUsers(UserRole.ADMIN, [section('admin_users', false)])).toBe(false)
+    expect(canLoadAdminOnlineUsers(UserRole.ADMIN, [section('notifications')])).toBe(false)
+    expect(canLoadAdminOnlineUsers(UserRole.PLAYER, [section('admin_users')])).toBe(false)
   })
 
   it('keeps Scout discovery and ranking separate from Player features', () => {
