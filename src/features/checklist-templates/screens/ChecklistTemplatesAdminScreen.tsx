@@ -14,6 +14,7 @@ import { useChecklistTemplates, useDeleteChecklistTemplate } from '../hooks/useC
 import { ChecklistTemplate } from '../types/checklist-templates.types'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
+import { colors } from '@/shared/theme/colors'
 
 type NavigationProp = NativeStackNavigationProp<any>
 
@@ -149,36 +150,36 @@ export default function ChecklistTemplatesAdminScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0b0f1a',
+        backgroundColor: colors.background,
     },
     header: {
         flexDirection: 'column',
         alignItems: 'flex-start',
         padding: 20,
         borderBottomWidth: 1,
-        borderBottomColor: '#2a2a2a',
+        borderBottomColor: colors.cardBorder,
         gap: 12,
     },
     headerTitle: {
         fontSize: 22,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
     },
     createButtonHeader: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         paddingHorizontal: 16,
         paddingVertical: 10,
         borderRadius: 8,
         alignSelf: 'flex-start',
     },
     createButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         paddingHorizontal: 16,
         paddingVertical: 8,
         borderRadius: 20,
     },
     createButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: 'bold',
         fontSize: 14,
     },
@@ -186,12 +187,12 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     templateCard: {
-        backgroundColor: '#121826',
+        backgroundColor: colors.card,
         margin: 10,
         padding: 16,
         borderRadius: 12,
         borderWidth: 1,
-        borderColor: '#2a2a2a',
+        borderColor: colors.cardBorder,
     },
     cardHeader: {
         flexDirection: 'row',
@@ -202,7 +203,7 @@ const styles = StyleSheet.create({
     templateName: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
         flex: 1,
     },
     statusBadge: {
@@ -211,7 +212,7 @@ const styles = StyleSheet.create({
         borderRadius: 12,
     },
     statusText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 12,
         fontWeight: 'bold',
     },
@@ -221,7 +222,7 @@ const styles = StyleSheet.create({
         marginBottom: 12,
     },
     infoLabel: {
-        color: '#888',
+        color: colors.textMuted,
         fontSize: 12,
     },
     cardFooter: {
@@ -229,11 +230,11 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         borderTopWidth: 1,
-        borderTopColor: '#2a2a2a',
+        borderTopColor: colors.cardBorder,
         paddingTop: 12,
     },
     itemCount: {
-        color: '#888',
+        color: colors.textMuted,
         fontSize: 12,
     },
     cardActions: {
@@ -244,13 +245,13 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         paddingVertical: 6,
         borderRadius: 6,
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.cardBorder,
     },
     deleteButton: {
-        backgroundColor: '#ef4444',
+        backgroundColor: colors.error,
     },
     actionButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 12,
         fontWeight: '600',
     },
@@ -260,22 +261,22 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     loadingText: {
-        color: '#fff',
+        color: colors.textPrimary,
         marginTop: 10,
     },
     errorText: {
-        color: '#ff4444',
+        color: colors.error,
         fontSize: 16,
         marginBottom: 20,
     },
     retryButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         paddingHorizontal: 20,
         paddingVertical: 10,
         borderRadius: 8,
     },
     retryText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: 'bold',
     },
     emptyState: {
@@ -287,23 +288,23 @@ const styles = StyleSheet.create({
     emptyTitle: {
         fontSize: 20,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
         marginBottom: 8,
     },
     emptyDescription: {
-        color: '#888',
+        color: colors.textMuted,
         textAlign: 'center',
         marginBottom: 20,
         paddingHorizontal: 40,
     },
     createFirstButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         paddingHorizontal: 24,
         paddingVertical: 12,
         borderRadius: 8,
     },
     createFirstButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: 'bold',
         fontSize: 16,
     },

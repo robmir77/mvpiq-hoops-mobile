@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
     },
     typeCardActive: {
         borderColor: colors.primary,
-        backgroundColor: '#1a2540',
+        backgroundColor: colors.cardElevated,
     },
     typeEmoji: {
         fontSize: 24,
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
     },
     visibilityCardActive: {
         borderColor: colors.primary,
-        backgroundColor: '#1a2540',
+        backgroundColor: colors.cardElevated,
     },
     visibilityLabel: {
         color: colors.textSecondary,
@@ -561,7 +561,7 @@ const styles = StyleSheet.create({
         fontWeight: '600',
     },
     locationChipTextActive: {
-        color: '#fff',
+        color: colors.textPrimary,
     },
     saveButton: {
         backgroundColor: colors.primary,
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
         marginTop: 8,
     },
     saveButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: '700',
         fontSize: 17,
     },

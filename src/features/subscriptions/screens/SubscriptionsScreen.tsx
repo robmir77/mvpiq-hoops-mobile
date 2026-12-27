@@ -169,7 +169,7 @@ export default function SubscriptionsScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0B0F1A',
+        backgroundColor: colors.background,
         padding: 20,
     },
     scrollContent: {
@@ -181,11 +181,11 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 26,
         fontWeight: 'bold',
-        color: '#FFFFFF',
+        color: colors.textPrimary,
     },
     subtitle: {
         fontSize: 14,
-        color: '#9CA3AF',
+        color: colors.textSecondary,
         marginTop: 4,
     },
     centerContainer: {
@@ -193,12 +193,12 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     currentPlanCard: {
-        backgroundColor: '#1F2937',
+        backgroundColor: colors.cardElevated,
         borderRadius: 16,
         padding: 18,
         marginBottom: 18,
         borderWidth: 1,
-        borderColor: '#374151',
+        borderColor: colors.cardBorder,
     },
     planHeader: {
         flexDirection: 'row',
@@ -209,12 +209,12 @@ const styles = StyleSheet.create({
         marginLeft: 12,
     },
     currentPlanLabel: {
-        color: '#6B7280',
+        color: colors.textMuted,
         fontSize: 11,
         fontWeight: 'bold',
     },
     currentPlanTitle: {
-        color: '#FFF',
+        color: colors.textPrimary,
         fontSize: 20,
         fontWeight: 'bold',
         marginTop: 2,
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
         borderRadius: 12,
     },
     activeBadgeText: {
-        color: '#10B981',
+        color: colors.success,
         fontWeight: 'bold',
         fontSize: 12,
     },
@@ -234,14 +234,14 @@ const styles = StyleSheet.create({
         marginTop: 14,
         paddingTop: 12,
         borderTopWidth: 1,
-        borderTopColor: '#374151',
+        borderTopColor: colors.cardBorder,
     },
     limitRow: {
         flexDirection: 'row',
         alignItems: 'center',
     },
     limitText: {
-        color: '#D1D5DB',
+        color: colors.textSecondary,
         fontSize: 13,
         marginLeft: 8,
     },
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
         marginBottom: 24,
     },
     bannerTitle: {
-        color: '#FFF',
+        color: colors.textPrimary,
         fontSize: 16,
         fontWeight: 'bold',
     },
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
         marginTop: 2,
     },
     bannerBtn: {
-        backgroundColor: '#FFF',
+        backgroundColor: colors.textPrimary,
         color: colors.primary,
         fontWeight: 'bold',
         fontSize: 12,
@@ -273,18 +273,18 @@ const styles = StyleSheet.create({
         borderRadius: 8,
     },
     sectionTitle: {
-        color: '#FFF',
+        color: colors.textPrimary,
         fontSize: 18,
         fontWeight: 'bold',
         marginBottom: 14,
     },
     tierCard: {
-        backgroundColor: '#1F2937',
+        backgroundColor: colors.cardElevated,
         borderRadius: 16,
         padding: 18,
         marginBottom: 14,
         borderWidth: 1,
-        borderColor: '#374151',
+        borderColor: colors.cardBorder,
     },
     tierCardPro: {
         borderColor: colors.primary,
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
         gap: 4,
     },
     proTagText: {
-        color: '#FFF',
+        color: colors.textPrimary,
         fontSize: 10,
         fontWeight: 'bold',
     },
@@ -315,12 +315,12 @@ const styles = StyleSheet.create({
         marginBottom: 14,
     },
     tierTitle: {
-        color: '#FFF',
+        color: colors.textPrimary,
         fontSize: 18,
         fontWeight: 'bold',
     },
     tierPrice: {
-        color: '#9CA3AF',
+        color: colors.textSecondary,
         fontSize: 15,
         fontWeight: '600',
     },
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
         marginBottom: 8,
     },
     featureText: {
-        color: '#D1D5DB',
+        color: colors.textSecondary,
         fontSize: 13,
         marginLeft: 10,
     },

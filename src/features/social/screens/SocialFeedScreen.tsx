@@ -13,6 +13,7 @@ import { useSocial } from '../hooks/useSocial'
 import { Activity, CommunityPost } from '../types/social.types'
 import { ACTIVITY_TYPE_LABELS, POST_TYPE_LABELS, POST_TYPE_ICONS } from '../api/social.api'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
+import { colors } from '@/shared/theme/colors'
 
 export default function SocialFeedScreen() {
   const { feed, loading, error, createPost, loadMore, likeActivity, unlikeActivity, likePost, unlikePost, refresh } = useSocial()
@@ -283,14 +284,14 @@ export default function SocialFeedScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0B0F1A',
+    backgroundColor: colors.background,
     padding: 20,
   },
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#0B0F1A',
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
@@ -307,7 +308,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#F97316',
+    backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -317,7 +318,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   newPostSection: {
-    backgroundColor: '#1F2937',
+    backgroundColor: colors.cardElevated,
     padding: 16,
     borderRadius: 12,
     marginBottom: 24,
@@ -329,7 +330,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   postTitleInput: {
-    backgroundColor: '#374151',
+    backgroundColor: colors.cardBorder,
     color: 'white',
     padding: 12,
     borderRadius: 8,
@@ -337,7 +338,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   postContentInput: {
-    backgroundColor: '#374151',
+    backgroundColor: colors.cardBorder,
     color: 'white',
     padding: 12,
     borderRadius: 8,
@@ -352,7 +353,7 @@ const styles = StyleSheet.create({
   },
   cancelButton: {
     flex: 1,
-    backgroundColor: '#6B7280',
+    backgroundColor: colors.textMuted,
     padding: 12,
     borderRadius: 8,
     alignItems: 'center',
@@ -363,7 +364,7 @@ const styles = StyleSheet.create({
   },
   publishButton: {
     flex: 1,
-    backgroundColor: '#F97316',
+    backgroundColor: colors.primary,
     padding: 12,
     borderRadius: 8,
     alignItems: 'center',
@@ -376,7 +377,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   activityCard: {
-    backgroundColor: '#1F2937',
+    backgroundColor: colors.cardElevated,
     padding: 16,
     borderRadius: 12,
   },
@@ -394,7 +395,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#374151',
+    backgroundColor: colors.cardBorder,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -413,18 +414,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   userRole: {
-    color: '#9CA3AF',
+    color: colors.textSecondary,
     fontSize: 12,
   },
   activityTime: {
-    color: '#6B7280',
+    color: colors.textMuted,
     fontSize: 12,
   },
   activityContent: {
     marginBottom: 12,
   },
   activityType: {
-    color: '#F97316',
+    color: colors.primary,
     fontSize: 12,
     fontWeight: '600',
     marginBottom: 4,
@@ -436,12 +437,12 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   activityDescription: {
-    color: '#9CA3AF',
+    color: colors.textSecondary,
     fontSize: 14,
     lineHeight: 20,
   },
   postCard: {
-    backgroundColor: '#1F2937',
+    backgroundColor: colors.cardElevated,
     padding: 16,
     borderRadius: 12,
   },
@@ -460,12 +461,12 @@ const styles = StyleSheet.create({
     marginRight: 4,
   },
   postTypeLabel: {
-    color: '#F97316',
+    color: colors.primary,
     fontSize: 12,
     fontWeight: '600',
   },
   postTime: {
-    color: '#6B7280',
+    color: colors.textMuted,
     fontSize: 12,
   },
   postTitle: {
@@ -475,7 +476,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   postContent: {
-    color: '#9CA3AF',
+    color: colors.textSecondary,
     fontSize: 14,
     lineHeight: 20,
     marginBottom: 12,
@@ -487,13 +488,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   tag: {
-    backgroundColor: '#374151',
+    backgroundColor: colors.cardBorder,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
   },
   tagText: {
-    color: '#F97316',
+    color: colors.primary,
     fontSize: 12,
   },
   postStats: {
@@ -510,7 +511,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   statLabel: {
-    color: '#6B7280',
+    color: colors.textMuted,
     fontSize: 12,
   },
   activityActions: {
@@ -522,16 +523,16 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   actionButton: {
-    backgroundColor: '#374151',
+    backgroundColor: colors.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 6,
   },
   actionButtonActive: {
-    backgroundColor: '#F97316',
+    backgroundColor: colors.primary,
   },
   actionButtonText: {
-    color: '#9CA3AF',
+    color: colors.textSecondary,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -539,14 +540,14 @@ const styles = StyleSheet.create({
     color: 'white',
   },
   loadMoreButton: {
-    backgroundColor: '#1F2937',
+    backgroundColor: colors.cardElevated,
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
     marginTop: 8,
   },
   loadMoreText: {
-    color: '#F97316',
+    color: colors.primary,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -561,7 +562,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   emptySubtext: {
-    color: '#9CA3AF',
+    color: colors.textSecondary,
     fontSize: 14,
   },
 })

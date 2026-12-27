@@ -13,6 +13,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useChecklistTemplate, useCreateChecklistTemplate, useUpdateChecklistTemplate } from '../hooks/useChecklistTemplates'
 import { ChecklistTemplate, ChecklistTemplateItem, DataType, SelectSource, EntryType } from '../types/checklist-templates.types'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
+import { colors } from '@/shared/theme/colors'
 
 type NavigationProp = NativeStackNavigationProp<any>
 type RouteProp = any
@@ -291,7 +292,7 @@ export default function ChecklistTemplateEditScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0b0f1a',
+        backgroundColor: colors.background,
     },
     center: {
         flex: 1,
@@ -299,7 +300,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     loadingText: {
-        color: '#fff',
+        color: colors.textPrimary,
         marginTop: 10,
     },
     scrollView: {
@@ -309,23 +310,23 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 24,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
         marginBottom: 20,
     },
     label: {
         fontSize: 14,
         fontWeight: '600',
-        color: '#fff',
+        color: colors.textPrimary,
         marginBottom: 8,
         marginTop: 16,
     },
     input: {
-        backgroundColor: '#121826',
+        backgroundColor: colors.card,
         borderWidth: 1,
-        borderColor: '#2a2a2a',
+        borderColor: colors.cardBorder,
         borderRadius: 8,
         padding: 12,
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 14,
     },
     row: {
@@ -336,53 +337,53 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     dropdown: {
-        backgroundColor: '#121826',
+        backgroundColor: colors.card,
         borderWidth: 1,
-        borderColor: '#2a2a2a',
+        borderColor: colors.cardBorder,
         borderRadius: 8,
     },
     dropdownInput: {
         padding: 12,
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 14,
     },
     typeButton: {
         flex: 1,
         padding: 12,
         borderRadius: 8,
-        backgroundColor: '#121826',
+        backgroundColor: colors.card,
         borderWidth: 1,
-        borderColor: '#2a2a2a',
+        borderColor: colors.cardBorder,
         alignItems: 'center',
     },
     typeButtonActive: {
-        backgroundColor: '#ff8c00',
-        borderColor: '#ff8c00',
+        backgroundColor: colors.primary,
+        borderColor: colors.primary,
     },
     typeButtonText: {
-        color: '#888',
+        color: colors.textMuted,
         fontSize: 14,
         fontWeight: '600',
     },
     typeButtonTextActive: {
-        color: '#fff',
+        color: colors.textPrimary,
     },
     checkbox: {
         flexDirection: 'row',
         alignItems: 'center',
         padding: 12,
         borderRadius: 8,
-        backgroundColor: '#121826',
+        backgroundColor: colors.card,
         borderWidth: 1,
-        borderColor: '#2a2a2a',
+        borderColor: colors.cardBorder,
         marginTop: 16,
     },
     checkboxChecked: {
-        backgroundColor: '#4CAF50',
-        borderColor: '#4CAF50',
+        backgroundColor: colors.success,
+        borderColor: colors.success,
     },
     checkboxText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 14,
         fontWeight: '600',
     },
@@ -396,26 +397,26 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
     },
     addButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         paddingHorizontal: 16,
         paddingVertical: 8,
         borderRadius: 20,
     },
     addButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: 'bold',
         fontSize: 14,
     },
     itemForm: {
-        backgroundColor: '#121826',
+        backgroundColor: colors.card,
         borderRadius: 12,
         padding: 16,
         marginTop: 12,
         borderWidth: 1,
-        borderColor: '#2a2a2a',
+        borderColor: colors.cardBorder,
     },
     itemHeader: {
         flexDirection: 'row',
@@ -426,27 +427,27 @@ const styles = StyleSheet.create({
     itemNumber: {
         fontSize: 16,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
     },
     removeButton: {
-        backgroundColor: '#ef4444',
+        backgroundColor: colors.error,
         paddingHorizontal: 12,
         paddingVertical: 6,
         borderRadius: 6,
     },
     removeButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 12,
         fontWeight: '600',
     },
     emptyText: {
-        color: '#888',
+        color: colors.textMuted,
         textAlign: 'center',
         marginTop: 20,
         fontSize: 14,
     },
     saveButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         padding: 16,
         borderRadius: 8,
         alignItems: 'center',
@@ -454,10 +455,10 @@ const styles = StyleSheet.create({
         marginBottom: 20,
     },
     saveButtonDisabled: {
-        backgroundColor: '#666',
+        backgroundColor: colors.disabled,
     },
     saveButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 16,
         fontWeight: 'bold',
     },

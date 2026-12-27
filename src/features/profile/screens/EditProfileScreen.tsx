@@ -20,6 +20,7 @@ import { uploadProfileImage } from '../api/profile.api'
 import { globalStyles } from '@/shared/theme/globalStyles'
 import { PositionCard } from '@/shared/components/PositionCard'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
+import { colors } from '@/shared/theme/colors'
 
 export default function EditProfileScreen() {
     const navigation = useNavigation<any>()
@@ -592,36 +593,36 @@ const styles = StyleSheet.create({
         height: 120,
         borderRadius: 60,
         borderWidth: 3,
-        borderColor: '#F97316',
+        borderColor: colors.primary,
     },
     profileImagePlaceholder: {
         width: 120,
         height: 120,
         borderRadius: 60,
-        backgroundColor: '#334155',
+        backgroundColor: colors.cardBorder,
         justifyContent: 'center',
         alignItems: 'center',
         borderWidth: 3,
-        borderColor: '#F97316',
+        borderColor: colors.primary,
         borderStyle: 'dashed',
     },
     profileImagePlaceholderText: {
         fontSize: 48,
-        color: '#94A3B8',
+        color: colors.textSecondary,
         fontWeight: '300',
     },
     cameraIconContainer: {
         position: 'absolute',
         bottom: 0,
         right: 0,
-        backgroundColor: '#F97316',
+        backgroundColor: colors.primary,
         borderRadius: 20,
         width: 40,
         height: 40,
         justifyContent: 'center',
         alignItems: 'center',
         borderWidth: 3,
-        borderColor: '#1E293B',
+        borderColor: colors.cardElevated,
     },
     cameraIcon: {
         fontSize: 20,
@@ -633,7 +634,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     modalContent: {
-        backgroundColor: '#1E293B',
+        backgroundColor: colors.cardElevated,
         margin: 20,
         borderRadius: 20,
         padding: 25,
@@ -641,7 +642,7 @@ const styles = StyleSheet.create({
         maxWidth: 400,
     },
     imagePickerModalContent: {
-        backgroundColor: '#1E293B',
+        backgroundColor: colors.cardElevated,
         margin: 20,
         borderRadius: 20,
         padding: 25,
@@ -649,21 +650,21 @@ const styles = StyleSheet.create({
         maxWidth: 350,
     },
     imagePickerOption: {
-        backgroundColor: '#334155',
+        backgroundColor: colors.cardBorder,
         padding: 16,
         borderRadius: 12,
         alignItems: 'center',
         marginBottom: 12,
     },
     imagePickerOptionText: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontSize: 16,
         fontWeight: '600',
     },
     modalTitle: {
         fontSize: 20,
         fontWeight: '600',
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         textAlign: 'center',
         marginBottom: 20,
     },
@@ -671,8 +672,8 @@ const styles = StyleSheet.create({
         marginBottom: 20,
     },
     dateInput: {
-        backgroundColor: '#334155',
-        color: '#FFFFFF',
+        backgroundColor: colors.cardBorder,
+        color: colors.textPrimary,
         padding: 15,
         borderRadius: 12,
         fontSize: 16,
@@ -683,7 +684,7 @@ const styles = StyleSheet.create({
     },
     quickDatesTitle: {
         fontSize: 16,
-        color: '#94A3B8',
+        color: colors.textSecondary,
         marginBottom: 15,
         textAlign: 'center',
     },
@@ -694,7 +695,7 @@ const styles = StyleSheet.create({
         gap: 10,
     },
     quickDateButton: {
-        backgroundColor: '#334155',
+        backgroundColor: colors.cardBorder,
         paddingVertical: 10,
         paddingHorizontal: 15,
         borderRadius: 8,
@@ -702,7 +703,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     quickDateText: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontSize: 14,
         fontWeight: '500',
     },
@@ -715,37 +716,37 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: 'transparent',
         borderWidth: 1,
-        borderColor: '#334155',
+        borderColor: colors.cardBorder,
         padding: 15,
         borderRadius: 12,
         alignItems: 'center',
     },
     cancelButtonText: {
-        color: '#94A3B8',
+        color: colors.textSecondary,
         fontSize: 16,
         fontWeight: '600',
     },
     confirmButton: {
         flex: 1,
-        backgroundColor: '#F97316',
+        backgroundColor: colors.primary,
         padding: 15,
         borderRadius: 12,
         alignItems: 'center',
     },
     confirmButtonText: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontSize: 16,
         fontWeight: '600',
     },
     selectedDateDisplay: {
-        backgroundColor: '#334155',
+        backgroundColor: colors.cardBorder,
         padding: 15,
         borderRadius: 12,
         alignItems: 'center',
         marginBottom: 20,
     },
     selectedDateText: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontSize: 18,
         fontWeight: '600',
     },
@@ -761,7 +762,7 @@ const styles = StyleSheet.create({
         marginHorizontal: 5,
     },
     pickerLabel: {
-        color: '#94A3B8',
+        color: colors.textSecondary,
         fontSize: 14,
         fontWeight: '500',
         marginBottom: 10,
@@ -770,7 +771,7 @@ const styles = StyleSheet.create({
     pickerScroll: {
         flex: 1,
         width: '100%',
-        backgroundColor: '#334155',
+        backgroundColor: colors.cardBorder,
         borderRadius: 12,
         padding: 5,
     },
@@ -782,15 +783,15 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     pickerItemSelected: {
-        backgroundColor: '#F97316',
+        backgroundColor: colors.primary,
     },
     pickerItemText: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontSize: 16,
         fontWeight: '500',
     },
     pickerItemTextSelected: {
-        color: '#FFFFFF',
+        color: colors.textPrimary,
         fontWeight: '700',
     },
 })

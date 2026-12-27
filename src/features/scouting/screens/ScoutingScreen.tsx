@@ -405,7 +405,7 @@ export default function ScoutingScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0B0F1A',
+    backgroundColor: colors.background,
     padding: 20,
   },
   header: {
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
   },
   searchTypeToggle: {
     flexDirection: 'row',
-    backgroundColor: '#1F2937',
+    backgroundColor: colors.cardElevated,
     borderRadius: 12,
     padding: 4,
   },
@@ -430,10 +430,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   typeButtonActive: {
-    backgroundColor: '#F97316',
+    backgroundColor: colors.primary,
   },
   typeButtonText: {
-    color: '#9CA3AF',
+    color: colors.textSecondary,
     fontWeight: '600',
   },
   typeButtonTextActive: {
@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   searchInput: {
-    backgroundColor: '#1F2937',
+    backgroundColor: colors.cardElevated,
     color: 'white',
     padding: 16,
     borderRadius: 12,
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
   },
   filterButton: {
     flex: 1,
-    backgroundColor: '#374151',
+    backgroundColor: colors.cardBorder,
     padding: 12,
     borderRadius: 8,
     alignItems: 'center',
@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
   },
   searchButton: {
     flex: 1,
-    backgroundColor: '#F97316',
+    backgroundColor: colors.primary,
     padding: 12,
     borderRadius: 8,
     alignItems: 'center',
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   filtersSection: {
-    backgroundColor: '#1F2937',
+    backgroundColor: colors.cardElevated,
     padding: 16,
     borderRadius: 12,
     marginBottom: 24,
@@ -488,12 +488,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   filterLabel: {
-    color: '#9CA3AF',
+    color: colors.textSecondary,
     fontSize: 14,
   },
   filterInput: {
     flex: 1,
-    backgroundColor: '#374151',
+    backgroundColor: colors.cardBorder,
     color: 'white',
     padding: 8,
     borderRadius: 8,
@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   clearButton: {
-    backgroundColor: '#6B7280',
+    backgroundColor: colors.textMuted,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 6,
@@ -530,15 +530,15 @@ const styles = StyleSheet.create({
   resultsList: {
     gap: 12,
   },
-  publicProfileCard: { backgroundColor: '#121826', borderColor: '#F97316', borderWidth: 1, padding: 16, borderRadius: 12, marginBottom: 16, gap: 8 },
+  publicProfileCard: { backgroundColor: colors.card, borderColor: colors.primary, borderWidth: 1, padding: 16, borderRadius: 12, marginBottom: 16, gap: 8 },
   publicProfileTitle: { color: 'white', fontSize: 18, fontWeight: '700' },
-  programInterestCard: { backgroundColor: '#121826', borderWidth: 1, borderColor: '#1F2A3D', borderRadius: 10, padding: 12, marginTop: 10 },
-  programInterestTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', marginBottom: 5 },
-  publicProfileNote: { color: '#9CA3AF', fontSize: 12 },
+  programInterestCard: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 10, padding: 12, marginTop: 10 },
+  programInterestTitle: { color: colors.textPrimary, fontSize: 14, fontWeight: '700', marginBottom: 5 },
+  publicProfileNote: { color: colors.textSecondary, fontSize: 12 },
   profileButton: { marginTop: 10, paddingVertical: 10, alignItems: 'flex-start' },
-  profileButtonText: { color: '#FF8C00', fontWeight: '700' },
+  profileButtonText: { color: colors.primary, fontWeight: '700' },
   athleteCard: {
-    backgroundColor: '#1F2937',
+    backgroundColor: colors.cardElevated,
     padding: 16,
     borderRadius: 12,
   },
@@ -557,19 +557,19 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   athleteDetails: {
-    color: '#9CA3AF',
+    color: colors.textSecondary,
     fontSize: 14,
   },
   athleteStats: {
     alignItems: 'flex-end',
   },
   rankText: {
-    color: '#F97316',
+    color: colors.primary,
     fontSize: 16,
     fontWeight: 'bold',
   },
   ratingText: {
-    color: '#FCD34D',
+    color: colors.warning,
     fontSize: 14,
   },
   athleteActions: {
@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   trainerCard: {
-    backgroundColor: '#1F2937',
+    backgroundColor: colors.cardElevated,
     padding: 16,
     borderRadius: 12,
   },
@@ -596,7 +596,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   trainerDetails: {
-    color: '#9CA3AF',
+    color: colors.textSecondary,
     fontSize: 14,
     marginBottom: 8,
   },
@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   specializationTag: {
-    backgroundColor: '#374151',
+    backgroundColor: colors.cardBorder,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
@@ -616,7 +616,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   verifiedBadge: {
-    backgroundColor: '#10B981',
+    backgroundColor: colors.success,
     width: 24,
     height: 24,
     borderRadius: 12,
@@ -633,7 +633,7 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     flex: 1,
-    backgroundColor: '#F97316',
+    backgroundColor: colors.primary,
     padding: 10,
     borderRadius: 8,
     alignItems: 'center',
@@ -644,7 +644,7 @@ const styles = StyleSheet.create({
   },
   actionButtonSecondary: {
     flex: 1,
-    backgroundColor: '#374151',
+    backgroundColor: colors.cardBorder,
     padding: 10,
     borderRadius: 8,
     alignItems: 'center',
@@ -658,7 +658,7 @@ const styles = StyleSheet.create({
     paddingVertical: 40,
   },
   emptyText: {
-    color: '#6B7280',
+    color: colors.textMuted,
     fontSize: 16,
   },
 })

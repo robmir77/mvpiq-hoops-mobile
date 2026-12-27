@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
         marginBottom: 10,
     },
     typeBadge: {
-        backgroundColor: '#1a2540',
+        backgroundColor: colors.cardElevated,
         borderRadius: 6,
         paddingHorizontal: 10,
         paddingVertical: 4,
@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     joinButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: '700',
         fontSize: 16,
     },
@@ -482,10 +482,10 @@ const styles = StyleSheet.create({
         paddingVertical: 14,
         alignItems: 'center',
         borderWidth: 1,
-        borderColor: '#ef4444',
+        borderColor: colors.error,
     },
     leaveButtonText: {
-        color: '#ef4444',
+        color: colors.error,
         fontWeight: '700',
         fontSize: 16,
     },
@@ -515,7 +515,7 @@ const styles = StyleSheet.create({
         fontWeight: '600',
     },
     rsvpButtonTextActive: {
-        color: '#fff',
+        color: colors.textPrimary,
     },
     creatorActions: {
         flexDirection: 'row',
@@ -543,10 +543,10 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
         alignItems: 'center',
         borderWidth: 1,
-        borderColor: '#ef4444',
+        borderColor: colors.error,
     },
     deleteButtonText: {
-        color: '#ef4444',
+        color: colors.error,
         fontWeight: '700',
         fontSize: 14,
     },
@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
     inviteSearchText: { color: colors.primary, fontWeight: '700' },
     inviteResultRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 10, padding: 10, marginBottom: 6 },
     inviteButton: { backgroundColor: colors.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7 },
-    inviteButtonText: { color: '#fff', fontWeight: '700' },
+    inviteButtonText: { color: colors.textPrimary, fontWeight: '700' },
     participantRow: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -585,7 +585,7 @@ const styles = StyleSheet.create({
         marginRight: 10,
     },
     avatarText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: '700',
         fontSize: 14,
     },
