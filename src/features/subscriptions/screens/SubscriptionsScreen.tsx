@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
         paddingVertical: 50,
         alignItems: 'center',
     },
-    currentPlanCard: { marginBottom: 18 },
+    currentPlanCard: { marginBottom: 18, borderWidth: 1, borderColor: colors.cardBorder },
     planHeader: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         marginBottom: 14,
     },
-    tierCard: { marginBottom: 14 },
+    tierCard: { marginBottom: 14, borderWidth: 1, borderColor: colors.cardBorder },
     tierCardPro: {
         borderColor: colors.primary,
         borderWidth: 2,
