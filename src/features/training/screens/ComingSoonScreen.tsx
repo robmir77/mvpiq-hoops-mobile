@@ -8,6 +8,7 @@ import {
     TouchableOpacity,
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
+import { colors } from '@/shared/theme/colors'
 
 export default function ComingSoonScreen({ feature = 'Funzionalità' }: { feature?: string }) {
     const navigation = useNavigation()
@@ -38,7 +39,7 @@ export default function ComingSoonScreen({ feature = 'Funzionalità' }: { featur
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#1a1a1a',
+        backgroundColor: colors.background,
         justifyContent: 'center',
         alignItems: 'center',
         padding: 20,
@@ -54,31 +55,31 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 32,
         fontWeight: 'bold',
-        color: '#ff8c00',
+        color: colors.primary,
         marginBottom: 10,
         textAlign: 'center',
     },
     subtitle: {
         fontSize: 20,
-        color: '#fff',
+        color: colors.textPrimary,
         marginBottom: 20,
         textAlign: 'center',
     },
     description: {
         fontSize: 16,
-        color: '#ccc',
+        color: colors.textSecondary,
         textAlign: 'center',
         lineHeight: 24,
         marginBottom: 30,
     },
     button: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         paddingHorizontal: 30,
         paddingVertical: 15,
         borderRadius: 25,
     },
     buttonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 16,
         fontWeight: 'bold',
     },

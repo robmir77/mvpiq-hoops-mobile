@@ -187,12 +187,12 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 16,
         fontWeight: 'bold',
-        color: 'white',
+        color: colors.textPrimary,
         marginBottom: 5,
     },
     sectionDescription: {
         fontSize: 13,
-        color: '#888',
+        color: colors.textMuted,
         marginBottom: 12,
     },
     optionCard: {
@@ -217,13 +217,13 @@ const styles = StyleSheet.create({
         height: 20,
         borderRadius: 10,
         borderWidth: 2,
-        borderColor: '#2a2a2a',
+        borderColor: colors.cardBorder,
         marginRight: 12,
         justifyContent: 'center',
         alignItems: 'center',
     },
     radioButtonActive: {
-        borderColor: '#ff8c00',
+        borderColor: colors.primary,
     },
     radioButtonInner: {
         width: 10,
@@ -242,12 +242,12 @@ const styles = StyleSheet.create({
     },
     optionDescription: {
         fontSize: 13,
-        color: '#888',
+        color: colors.textMuted,
         marginLeft: 32,
         lineHeight: 18,
     },
     infoBox: {
-        backgroundColor: '#1a1a1a',
+        backgroundColor: colors.background,
         borderRadius: 12,
         padding: 15,
         flexDirection: 'row',
@@ -265,6 +265,6 @@ const styles = StyleSheet.create({
         lineHeight: 18,
     },
     startButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
     },
 })
