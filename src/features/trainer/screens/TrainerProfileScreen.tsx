@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native'
@@ -15,6 +14,7 @@ import { TrainerProfile, TrainerSpecialization } from '../types/trainer.types'
 import { SPECIALIZATION_LABELS } from '../api/trainer.api'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { colors } from '@/shared/theme/colors'
+import { AppTextField } from '@/shared/components/AppTextField'
 
 const SPECIALIZATIONS = Object.keys(SPECIALIZATION_LABELS) as TrainerSpecialization[]
 
@@ -140,37 +140,9 @@ export default function TrainerProfileScreen() {
           <>
             {!profile ? <Text style={styles.hint}>I campi sono facoltativi: puoi completare e aggiornare il profilo in qualsiasi momento.</Text> : null}
             <Text style={styles.sectionTitle}>Presentazione</Text>
-            <Text style={styles.label}>Titolo professionale</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.headline || ''}
-              onChangeText={headline => setFormData(current => ({ ...current, headline }))}
-              placeholder="Es. Allenatore giovanile e sviluppo individuale"
-              placeholderTextColor="#6B7280"
-              maxLength={120}
-            />
-            <Text style={styles.label}>Biografia</Text>
-            <TextInput
-              style={[styles.input, styles.multiline]}
-              value={formData.bio || ''}
-              onChangeText={bio => setFormData(current => ({ ...current, bio }))}
-              placeholder="Racconta il tuo approccio e la tua esperienza..."
-              placeholderTextColor="#6B7280"
-              multiline
-              maxLength={4000}
-            />
-            <Text style={styles.label}>Anni di esperienza</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.experienceYears == null ? '' : String(formData.experienceYears)}
-              onChangeText={value => setFormData(current => ({
-                ...current,
-                experienceYears: value.trim() === '' ? null : Math.max(0, Math.min(60, Number.parseInt(value, 10) || 0)),
-              }))}
-              keyboardType="number-pad"
-              placeholder="Es. 5"
-              placeholderTextColor="#6B7280"
-            />
+            <AppTextField label="Titolo professionale" value={formData.headline || ''} onChangeText={headline => setFormData(current => ({ ...current, headline }))} placeholder="Es. Allenatore giovanile e sviluppo individuale" maxLength={120} />
+            <AppTextField label="Biografia" value={formData.bio || ''} onChangeText={bio => setFormData(current => ({ ...current, bio }))} placeholder="Racconta il tuo approccio e la tua esperienza..." multiline inputStyle={{ minHeight: 112, textAlignVertical: 'top' }} maxLength={4000} />
+            <AppTextField label="Anni di esperienza" value={formData.experienceYears == null ? '' : String(formData.experienceYears)} onChangeText={value => setFormData(current => ({ ...current, experienceYears: value.trim() === '' ? null : Math.max(0, Math.min(60, Number.parseInt(value, 10) || 0)) }))} keyboardType="number-pad" placeholder="Es. 5" />
 
             <Text style={styles.sectionTitle}>Specializzazioni</Text>
             <View style={styles.chips}>
@@ -190,26 +162,8 @@ export default function TrainerProfileScreen() {
               })}
             </View>
 
-            <Text style={styles.label}>Certificazioni (descrizione)</Text>
-            <TextInput
-              style={[styles.input, styles.multilineSmall]}
-              value={formData.certificationSummary || ''}
-              onChangeText={certificationSummary => setFormData(current => ({ ...current, certificationSummary }))}
-              placeholder="Indica certificazioni e qualifiche; non sono verificate automaticamente."
-              placeholderTextColor="#6B7280"
-              multiline
-              maxLength={1000}
-            />
-            <Text style={styles.label}>Metodo di allenamento</Text>
-            <TextInput
-              style={[styles.input, styles.multilineSmall]}
-              value={formData.methodology || ''}
-              onChangeText={methodology => setFormData(current => ({ ...current, methodology }))}
-              placeholder="Descrivi il tuo metodo di lavoro..."
-              placeholderTextColor="#6B7280"
-              multiline
-              maxLength={2000}
-            />
+            <AppTextField label="Certificazioni (descrizione)" value={formData.certificationSummary || ''} onChangeText={certificationSummary => setFormData(current => ({ ...current, certificationSummary }))} placeholder="Indica certificazioni e qualifiche; non sono verificate automaticamente." multiline inputStyle={{ minHeight: 88, textAlignVertical: 'top' }} maxLength={1000} />
+            <AppTextField label="Metodo di allenamento" value={formData.methodology || ''} onChangeText={methodology => setFormData(current => ({ ...current, methodology }))} placeholder="Descrivi il tuo metodo di lavoro..." multiline inputStyle={{ minHeight: 88, textAlignVertical: 'top' }} maxLength={2000} />
 
             <Text style={styles.sectionTitle}>Visibilità</Text>
             <View style={styles.visibilityChoices}>

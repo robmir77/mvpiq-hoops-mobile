@@ -20,6 +20,7 @@ import { globalStyles } from '@/shared/theme/globalStyles'
 import { PositionCard } from '@/shared/components/PositionCard'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { colors } from '@/shared/theme/colors'
+import { AppTextField } from '@/shared/components/AppTextField'
 
 export default function EditProfileScreen() {
     const navigation = useNavigation<any>()
@@ -283,26 +284,11 @@ export default function EditProfileScreen() {
                 Informazioni Base
             </Text>
 
-            <Text style={globalStyles.label}>Nome</Text>
-            <TextInput
-                style={globalStyles.input}
-                value={displayName}
-                onChangeText={setDisplayName}
-            />
+            <AppTextField label="Nome" placeholder="Nome visualizzato" value={displayName} onChangeText={setDisplayName} autoCapitalize="words" />
 
-            <Text style={globalStyles.label}>Città</Text>
-            <TextInput
-                style={globalStyles.input}
-                value={city}
-                onChangeText={setCity}
-            />
+            <AppTextField label="Città" placeholder="Città" value={city} onChangeText={setCity} />
 
-            <Text style={globalStyles.label}>Paese</Text>
-            <TextInput
-                style={globalStyles.input}
-                value={country}
-                onChangeText={setCountry}
-            />
+            <AppTextField label="Paese" placeholder="Paese" value={country} onChangeText={setCountry} />
 
             <Text style={globalStyles.label}>Data di nascita</Text>
             <TouchableOpacity
@@ -314,21 +300,9 @@ export default function EditProfileScreen() {
                 </Text>
             </TouchableOpacity>
 
-            <Text style={globalStyles.label}>Altezza (cm)</Text>
-            <TextInput
-                style={globalStyles.input}
-                value={heightCm}
-                onChangeText={setHeightCm}
-                keyboardType="numeric"
-            />
+            <AppTextField label="Altezza (cm)" placeholder="Es. 190" value={heightCm} onChangeText={setHeightCm} keyboardType="numeric" />
 
-            <Text style={globalStyles.label}>Peso (kg)</Text>
-            <TextInput
-                style={globalStyles.input}
-                value={weightKg}
-                onChangeText={setWeightKg}
-                keyboardType="numeric"
-            />
+            <AppTextField label="Peso (kg)" placeholder="Es. 85" value={weightKg} onChangeText={setWeightKg} keyboardType="numeric" />
 
             <Text style={globalStyles.sectionTitle}>
                 Posizioni di gioco
