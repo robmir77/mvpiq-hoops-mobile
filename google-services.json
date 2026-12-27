@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "949009929996",
-    "project_id": "mvpiqhoopsmobile",
-    "storage_bucket": "mvpiqhoopsmobile.firebasestorage.app"
+    "project_number": "132499156680",
+    "project_id": "mvpiq-hoops",
+    "storage_bucket": "mvpiq-hoops.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:949009929996:android:d8bbb1a7a573430d875b29",
+        "mobilesdk_app_id": "1:132499156680:android:0487192c5b26ec7b4a3ffd",
         "android_client_info": {
           "package_name": "com.mvpiqhoopsmobile"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDz727uqypr-YnytLHiDPnAImMBh2naEiY"
+          "current_key": "AIzaSyB939g8ISMMDbN9WMwVIdCASpGBJ28kmwM"
         }
       ],
       "services": {
