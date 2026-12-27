@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { colors, spacing, radii, typography } from '@/shared/theme/colors'
 
 interface Props {
     message: string
@@ -34,29 +35,29 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        padding: 20,
-        backgroundColor: '#1a1a1a',
+        padding: spacing.xl,
+        backgroundColor: colors.background,
     },
     icon: {
-        fontSize: 48,
-        marginBottom: 16,
+        fontSize: 40,
+        marginBottom: spacing.lg,
     },
     message: {
-        fontSize: 16,
-        color: '#ff4444',
+        fontSize: typography.body,
+        color: colors.error,
         textAlign: 'center',
-        marginBottom: 20,
-        lineHeight: 22,
+        marginBottom: spacing.xl,
+        lineHeight: typography.lineBody,
     },
     retryButton: {
-        backgroundColor: '#ff8c00',
-        paddingHorizontal: 20,
-        paddingVertical: 10,
-        borderRadius: 8,
+        backgroundColor: colors.primary,
+        paddingHorizontal: spacing.xl,
+        paddingVertical: spacing.sm + 2,
+        borderRadius: radii.sm,
     },
     retryText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: 'bold',
-        fontSize: 16,
+        fontSize: typography.body,
     },
 })

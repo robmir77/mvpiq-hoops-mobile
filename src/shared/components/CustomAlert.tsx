@@ -1,7 +1,7 @@
 // src/shared/components/CustomAlert.tsx
 
 import React from 'react'
-import { colors as themeColors } from '@/shared/theme/colors'
+import { colors as themeColors, spacing, radii, typography } from '@/shared/theme/colors'
 import {
     View,
     Text,
@@ -77,7 +77,7 @@ export const CustomAlert: React.FC<CustomAlertProps> = ({
             <View style={styles.overlay}>
                 <View style={styles.alertContainer}>
                     {/* Header */}
-                    <View style={[styles.header, { backgroundColor: colors.background }]}>
+                    <View style={[styles.header, { borderLeftColor: colors.background }]}>
                         <Text style={styles.icon}>{colors.icon}</Text>
                         <Text style={styles.title}>{title}</Text>
                     </View>
@@ -206,15 +206,15 @@ const styles = StyleSheet.create({
         backgroundColor: themeColors.overlay,
         justifyContent: 'center',
         alignItems: 'center',
-        paddingHorizontal: 20,
+        paddingHorizontal: spacing.xl,
     },
     alertContainer: {
         backgroundColor: themeColors.card,
-        borderRadius: 16,
+        borderRadius: radii.lg,
         width: Math.min(screenWidth - 40, 400),
         maxWidth: '100%',
-        borderWidth: 2,
-        borderColor: themeColors.primary,
+        borderWidth: 1,
+        borderColor: themeColors.cardBorder,
         overflow: 'hidden',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
@@ -225,15 +225,18 @@ const styles = StyleSheet.create({
     header: {
         flexDirection: 'row',
         alignItems: 'center',
-        padding: 20,
-        gap: 12,
-        backgroundColor: themeColors.background,
+        padding: spacing.xl,
+        gap: spacing.md,
+        backgroundColor: themeColors.cardElevated,
+        borderLeftWidth: 4,
+        borderBottomWidth: 1,
+        borderBottomColor: themeColors.cardBorder,
     },
     icon: {
-        fontSize: 28,
+        fontSize: typography.title,
     },
     title: {
-        fontSize: 20,
+        fontSize: typography.subtitle,
         fontWeight: '700',
         color: themeColors.textPrimary,
         flex: 1,
@@ -243,26 +246,26 @@ const styles = StyleSheet.create({
     },
     body: {
         padding: 20,
-        paddingTop: 0,
+        paddingTop: spacing.sm,
     },
     message: {
-        fontSize: 18,
-        color: '#ffffff',
-        lineHeight: 26,
+        fontSize: typography.body,
+        color: themeColors.textPrimary,
+        lineHeight: typography.lineBody,
         fontWeight: '500',
     },
     actions: {
         flexDirection: 'row',
         padding: 20,
-        paddingTop: 16,
+        paddingTop: spacing.lg,
         gap: 12,
-        backgroundColor: '#0f0f0f',
+        backgroundColor: themeColors.surface,
     },
     button: {
         flex: 1,
-        paddingVertical: 16,
-        paddingHorizontal: 20,
-        borderRadius: 12,
+        paddingVertical: spacing.lg,
+        paddingHorizontal: spacing.xl,
+        borderRadius: radii.md,
         alignItems: 'center',
         minHeight: 52,
     },
@@ -280,15 +283,12 @@ const styles = StyleSheet.create({
         borderColor: themeColors.cardBorder,
     },
     confirmButtonText: {
-        fontSize: 18,
+        fontSize: typography.body,
         fontWeight: '700',
         color: '#ffffff',
-        textShadowColor: 'rgba(0, 0, 0, 0.3)',
-        textShadowOffset: { width: 0, height: 1 },
-        textShadowRadius: 2,
     },
     cancelButtonText: {
-        fontSize: 18,
+        fontSize: typography.body,
         fontWeight: '700',
         color: '#ffffff',
     },
