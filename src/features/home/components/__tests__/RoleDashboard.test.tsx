@@ -98,6 +98,10 @@ describe('role dashboard action access', () => {
     expect(canLoadAdminOnlineUsers(UserRole.ADMIN, [section('admin_users', false)])).toBe(false)
     expect(canLoadAdminOnlineUsers(UserRole.ADMIN, [section('notifications')])).toBe(false)
     expect(canLoadAdminOnlineUsers(UserRole.PLAYER, [section('admin_users')])).toBe(false)
+    expect(canLoadAdminOnlineUsers(UserRole.TRAINER, [section('admin_users')])).toBe(false)
+    expect(canLoadAdminOnlineUsers(UserRole.SCOUT, [section('admin_users')])).toBe(false)
+    expect(canLoadAdminOnlineUsers(UserRole.CREATOR, [section('admin_users')])).toBe(false)
+    expect(canLoadAdminOnlineUsers(UserRole.GUEST, [section('admin_users')])).toBe(false)
   })
 
   it('keeps Scout discovery and ranking separate from Player features', () => {
