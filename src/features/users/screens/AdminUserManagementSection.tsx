@@ -71,7 +71,7 @@ export default function AdminUserManagementSection() {
 
     const changeRole = (user: AdminUserDTO, role: string) => {
         if ((reasons[user.id] || '').trim().length < 5) {
-            Alert.alert('Motivazione richiesta', 'Inserisci una motivazione di almeno 5 caratteri.')
+            showError('Motivazione richiesta', 'Inserisci una motivazione di almeno 5 caratteri.')
             return
         }
         const revoke = user.roles.includes(role)
