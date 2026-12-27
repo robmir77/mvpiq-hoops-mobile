@@ -7,7 +7,6 @@ import {
     StyleSheet,
     ScrollView,
     TouchableOpacity,
-    TextInput,
 } from 'react-native'
 import { Picker } from '@react-native-picker/picker'
 
@@ -25,6 +24,9 @@ import { getAllPositions } from '@/features/positions/api/positions.api'
 import { PositionMetadata } from '@/features/positions/types/positions.types'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import { colors } from '@/shared/theme/colors'
+import { AppButton } from '@/shared/components/AppButton'
+import { AppTextField } from '@/shared/components/AppTextField'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
 import { getPublicExercises } from '@/features/exercises/api/exercises.api'
 import { getAvailableSkillFocuses, SKILL_FOCUS_OPTIONS } from '../utils/skillFocusCatalog'
 
@@ -187,10 +189,8 @@ export default function AiTrainingGeneratorScreen() {
     return (
         <View style={styles.container}>
             <ScrollView contentContainerStyle={{ padding: 20 }}>
-                <Text style={styles.title}>Genera Programma con AI</Text>
-                <TouchableOpacity style={styles.assignedProgramsButton} onPress={() => navigation.navigate('AssignedTrainingPrograms')}>
-                    <Text style={styles.assignedProgramsButtonText}>I miei programmi assegnati →</Text>
-                </TouchableOpacity>
+                <ScreenHeader title="Genera Programma con AI" subtitle="Crea un percorso mirato sui tuoi obiettivi e sulla tua disponibilità." />
+                <AppButton label="I miei programmi assegnati →" onPress={() => navigation.navigate('AssignedTrainingPrograms')} variant="secondary" size="small" />
                 
                 <View style={styles.form}>
                     <View style={styles.field}>
@@ -221,17 +221,7 @@ export default function AiTrainingGeneratorScreen() {
                         <Text style={styles.helperText}>Sono mostrate solo le abilità coperte dagli esercizi pubblici del catalogo.</Text>
                     </View>
                     <View style={styles.field}>
-                        <Text style={styles.label}>Obiettivo specifico o misurabile *</Text>
-                        <TextInput
-                            style={styles.input}
-                            value={goal}
-                            onChangeText={setGoal}
-                            placeholder="es. Portare i tiri liberi dal 60% al 70% in 4 settimane"
-                            multiline
-                            numberOfLines={3}
-                            maxLength={160}
-                            editable={!isGenerating}
-                        />
+                        <AppTextField label="Obiettivo specifico o misurabile *" value={goal} onChangeText={setGoal} placeholder="Es. Portare i tiri liberi dal 60% al 70% in 4 settimane" multiline inputStyle={{ minHeight: 92, textAlignVertical: 'top' }} maxLength={160} editable={!isGenerating} />
                         <Text style={styles.helperText}>Descrivi un risultato osservabile. Se non conosci il valore iniziale, non inventarlo: indica cosa vuoi migliorare.</Text>
                     </View>
 
@@ -351,52 +341,20 @@ export default function AiTrainingGeneratorScreen() {
                         </View>
 
                         <View style={[styles.field, styles.halfField]}>
-                            <Text style={styles.label}>Durata Sessione (min)</Text>
-                            <TextInput
-                                style={[styles.input, styles.numberInput]}
-                                value={sessionDurationMinutes.toString()}
-                                onChangeText={(text) => setSessionDurationMinutes(parseInt(text) || 30)}
-                                keyboardType="numeric"
-                                editable={!isGenerating}
-                            />
+                            <AppTextField label="Durata sessione (min)" value={sessionDurationMinutes.toString()} onChangeText={text => setSessionDurationMinutes(parseInt(text) || 30)} keyboardType="numeric" editable={!isGenerating} />
                         </View>
                     </View>
 
                     <View style={styles.field}>
-                        <Text style={styles.label}>Numero Settimane</Text>
-                        <TextInput
-                            style={[styles.input, styles.numberInput]}
-                            value={weeks.toString()}
-                            onChangeText={(text) => setWeeks(parseInt(text) || 1)}
-                            keyboardType="numeric"
-                            editable={!isGenerating}
-                        />
+                        <AppTextField label="Numero settimane" value={weeks.toString()} onChangeText={text => setWeeks(parseInt(text) || 1)} keyboardType="numeric" editable={!isGenerating} />
                     </View>
 
                     <View style={styles.field}>
-                        <Text style={styles.label}>Attrezzatura, vincoli e preferenze (facoltativi)</Text>
-                        <TextInput
-                            style={[styles.input, styles.notesInput]}
-                            value={additionalNotes}
-                            onChangeText={setAdditionalNotes}
-                            placeholder="Es. Ho un pallone e un canestro, non ho pesi e mi alleno in uno spazio ridotto."
-                            placeholderTextColor="#888"
-                            multiline
-                            maxLength={500}
-                            editable={!isGenerating}
-                        />
+                        <AppTextField label="Attrezzatura, vincoli e preferenze (facoltativi)" value={additionalNotes} onChangeText={setAdditionalNotes} placeholder="Es. Ho un pallone e un canestro, non ho pesi e mi alleno in uno spazio ridotto." multiline inputStyle={{ minHeight: 96, textAlignVertical: 'top' }} maxLength={500} editable={!isGenerating} />
                         <Text style={styles.helperText}>{additionalNotes.length}/500 caratteri · Indica attrezzatura disponibile e vincoli pratici.</Text>
                     </View>
 
-                    <TouchableOpacity
-                        style={[styles.generateButton, isGenerating && styles.disabledButton]}
-                        onPress={handleGenerate}
-                        disabled={isGenerating || !goal.trim() || loadingSkillFocuses || !availableSkillFocuses.includes(skillFocus)}
-                    >
-                        <Text style={styles.generateButtonText}>
-                            {isGenerating ? 'Generazione in corso...' : 'Genera Programma'}
-                        </Text>
-                    </TouchableOpacity>
+                    <AppButton label={isGenerating ? 'Generazione in corso…' : 'Genera Programma'} onPress={handleGenerate} loading={isGenerating} disabled={!goal.trim() || loadingSkillFocuses || !availableSkillFocuses.includes(skillFocus)} />
                 </View>
 
                 <View style={styles.myProgramsSection}>
