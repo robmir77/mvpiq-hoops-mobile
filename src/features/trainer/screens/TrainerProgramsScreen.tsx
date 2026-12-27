@@ -6,7 +6,6 @@ import {
     ScrollView,
     StyleSheet,
     Text,
-    TextInput,
     TouchableOpacity,
     View,
     KeyboardAvoidingView,
@@ -16,6 +15,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { colors } from '@/shared/theme/colors'
+import { AppTextField } from '@/shared/components/AppTextField'
+import { AppButton } from '@/shared/components/AppButton'
 import { useGlobalAlert } from '@/shared/context/AlertContext'
 import {
     createTrainingProgram,
@@ -291,9 +292,7 @@ export default function TrainerProgramsScreen() {
                         <Text style={styles.title}>Programmi di allenamento</Text>
                         <Text style={styles.subtitle}>Crea, organizza e condividi i programmi per i tuoi atleti.</Text>
                     </View>
-                    <TouchableOpacity style={styles.primaryButton} onPress={openCreate}>
-                        <Text style={styles.primaryButtonText}>+ Nuovo</Text>
-                    </TouchableOpacity>
+                    <AppButton label="+ Nuovo" onPress={openCreate} size="small" fullWidth={false} style={{ marginBottom: 0 }} />
                 </View>
 
                 <View style={styles.interestInbox}>
@@ -435,7 +434,7 @@ export default function TrainerProgramsScreen() {
                     <View style={styles.stateCard}>
                         <Text style={styles.stateTitle}>Nessun programma creato</Text>
                         <Text style={styles.stateText}>Crea il tuo primo programma con sessioni ed esercizi. I nuovi programmi sono privati fino a quando non scegli di renderli pubblici.</Text>
-                        <TouchableOpacity style={styles.secondaryButton} onPress={openCreate}><Text style={styles.secondaryButtonText}>Crea il primo programma</Text></TouchableOpacity>
+                        <AppButton label="Crea il primo programma" onPress={openCreate} size="small" />
                     </View>
                 )}
             </ScrollView>
@@ -451,9 +450,9 @@ export default function TrainerProgramsScreen() {
                     </View>
                     <ScrollView contentContainerStyle={styles.formContent} keyboardShouldPersistTaps="handled">
                         <Text style={styles.fieldLabel}>Titolo *</Text>
-                        <TextInput value={title} onChangeText={setTitle} placeholder="Es. Fondamentali del palleggio" placeholderTextColor={colors.textMuted} style={styles.input} maxLength={200} />
+                        <AppTextField value={title} onChangeText={setTitle} placeholder="Es. Fondamentali del palleggio" placeholderTextColor={colors.textMuted} inputStyle={styles.inputText} maxLength={200}  containerStyle={styles.appField} />
                         <Text style={styles.fieldLabel}>Descrizione</Text>
-                        <TextInput value={description} onChangeText={setDescription} placeholder="Obiettivo e indicazioni del programma" placeholderTextColor={colors.textMuted} style={[styles.input, styles.multiline]} multiline />
+                        <AppTextField value={description} onChangeText={setDescription} placeholder="Obiettivo e indicazioni del programma" placeholderTextColor={colors.textMuted} inputStyle={[styles.inputText, styles.multiline]} multiline  containerStyle={styles.appField} />
                         <Text style={styles.fieldLabel}>Livello</Text>
                         <View style={styles.choiceRow}>
                             {DIFFICULTIES.map(item => (
@@ -463,9 +462,9 @@ export default function TrainerProgramsScreen() {
                             ))}
                         </View>
                         <Text style={styles.fieldLabel}>Durata stimata (minuti)</Text>
-                        <TextInput value={duration} onChangeText={setDuration} keyboardType="number-pad" style={styles.input} />
+                        <AppTextField value={duration} onChangeText={setDuration} keyboardType="number-pad" inputStyle={styles.inputText}  containerStyle={styles.appField} />
                         <Text style={styles.fieldLabel}>Categorie / tag (separati da virgola)</Text>
-                        <TextInput value={tagsText} onChangeText={setTagsText} placeholder="Tiro, Palleggio, Coordinazione" placeholderTextColor={colors.textMuted} style={styles.input} />
+                        <AppTextField value={tagsText} onChangeText={setTagsText} placeholder="Tiro, Palleggio, Coordinazione" placeholderTextColor={colors.textMuted} inputStyle={styles.inputText}  containerStyle={styles.appField} />
                         <TouchableOpacity onPress={() => setIsPublic(value => !value)} style={styles.visibilityToggle}>
                             <View style={{ flex: 1 }}>
                                 <Text style={styles.visibilityToggleTitle}>{isPublic ? 'Programma pubblico' : 'Programma privato'}</Text>
@@ -489,25 +488,25 @@ export default function TrainerProgramsScreen() {
                                     <Text style={styles.dayNumber}>SESSIONE {dayIndex + 1}</Text>
                                     {days.length > 1 && <TouchableOpacity onPress={() => updateCurrentWeekDays(current => current.filter((_, index) => index !== dayIndex))}><Text style={styles.removeText}>Rimuovi</Text></TouchableOpacity>}
                                 </View>
-                                <TextInput value={day.title} onChangeText={value => updateDay(dayIndex, { title: value })} placeholder="Nome sessione" placeholderTextColor={colors.textMuted} style={styles.input} />
+                                <AppTextField value={day.title} onChangeText={value => updateDay(dayIndex, { title: value })} placeholder="Nome sessione" placeholderTextColor={colors.textMuted} inputStyle={styles.inputText}  containerStyle={styles.appField} />
                                 {day.exercises.map((exercise, exerciseIndex) => (
                                     <View key={exerciseIndex} style={styles.exerciseCard}>
                                         <View style={styles.exerciseHeader}>
                                             <Text style={styles.exerciseLabel}>Esercizio {exerciseIndex + 1}</Text>
                                             {day.exercises.length > 1 && <TouchableOpacity onPress={() => updateDay(dayIndex, { exercises: day.exercises.filter((_, index) => index !== exerciseIndex) })}><Text style={styles.removeText}>Rimuovi</Text></TouchableOpacity>}
                                         </View>
-                                        <TextInput value={exercise.name} onChangeText={value => updateExercise(dayIndex, exerciseIndex, { name: value })} placeholder="Nome esercizio" placeholderTextColor={colors.textMuted} style={styles.input} />
+                                        <AppTextField value={exercise.name} onChangeText={value => updateExercise(dayIndex, exerciseIndex, { name: value })} placeholder="Nome esercizio" placeholderTextColor={colors.textMuted} inputStyle={styles.inputText}  containerStyle={styles.appField} />
                                         <View style={styles.exerciseNumbers}>
                                             <View style={{ flex: 1 }}>
                                                 <Text style={styles.fieldLabelSmall}>Durata (min)</Text>
-                                                <TextInput value={exercise.durationMinutes} onChangeText={value => updateExercise(dayIndex, exerciseIndex, { durationMinutes: value })} keyboardType="number-pad" style={styles.input} />
+                                                <AppTextField value={exercise.durationMinutes} onChangeText={value => updateExercise(dayIndex, exerciseIndex, { durationMinutes: value })} keyboardType="number-pad" inputStyle={styles.inputText}  containerStyle={styles.appField} />
                                             </View>
                                             <View style={{ flex: 1 }}>
                                                 <Text style={styles.fieldLabelSmall}>Ripetizioni</Text>
-                                                <TextInput value={exercise.repetitions} onChangeText={value => updateExercise(dayIndex, exerciseIndex, { repetitions: value })} keyboardType="number-pad" placeholder="—" placeholderTextColor={colors.textMuted} style={styles.input} />
+                                                <AppTextField value={exercise.repetitions} onChangeText={value => updateExercise(dayIndex, exerciseIndex, { repetitions: value })} keyboardType="number-pad" placeholder="—" placeholderTextColor={colors.textMuted} inputStyle={styles.inputText}  containerStyle={styles.appField} />
                                             </View>
                                         </View>
-                                        <TextInput value={exercise.notes} onChangeText={value => updateExercise(dayIndex, exerciseIndex, { notes: value })} placeholder="Note / serie / recupero" placeholderTextColor={colors.textMuted} style={styles.input} />
+                                        <AppTextField value={exercise.notes} onChangeText={value => updateExercise(dayIndex, exerciseIndex, { notes: value })} placeholder="Note / serie / recupero" placeholderTextColor={colors.textMuted} inputStyle={styles.inputText}  containerStyle={styles.appField} />
                                     </View>
                                 ))}
                                 <TouchableOpacity onPress={() => updateDay(dayIndex, { exercises: [...day.exercises, emptyExercise()] })} style={styles.addExerciseButton}><Text style={styles.addExerciseText}>+ Aggiungi esercizio</Text></TouchableOpacity>
@@ -516,9 +515,7 @@ export default function TrainerProgramsScreen() {
                     </ScrollView>
                     <View style={styles.modalFooter}>
                         <TouchableOpacity style={styles.cancelButton} onPress={() => setEditorVisible(false)}><Text style={styles.cancelButtonText}>Annulla</Text></TouchableOpacity>
-                        <TouchableOpacity style={[styles.saveButton, saveMutation.isPending && styles.disabledButton]} disabled={saveMutation.isPending} onPress={() => saveMutation.mutate()}>
-                            {saveMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveButtonText}>Salva programma</Text>}
-                        </TouchableOpacity>
+                        <AppButton label="Salva programma" onPress={() => saveMutation.mutate()} loading={saveMutation.isPending} disabled={saveMutation.isPending} />
                     </View>
                 </KeyboardAvoidingView>
             </Modal>
@@ -588,12 +585,10 @@ export default function TrainerProgramsScreen() {
                                 }}
                             />
                         )}
-                        <TextInput value={assignmentNotes} onChangeText={setAssignmentNotes} placeholder="Nota per l’atleta (facoltativa)" placeholderTextColor={colors.textMuted} style={[styles.input, styles.multiline]} multiline maxLength={2000} />
+                        <AppTextField value={assignmentNotes} onChangeText={setAssignmentNotes} placeholder="Nota per l’atleta (facoltativa)" placeholderTextColor={colors.textMuted} inputStyle={[styles.inputText, styles.multiline]} multiline maxLength={2000}  containerStyle={styles.appField} />
                         <View style={styles.modalFooter}>
                             <TouchableOpacity style={styles.cancelButton} onPress={() => setAssignmentProgram(null)}><Text style={styles.cancelButtonText}>Annulla</Text></TouchableOpacity>
-                            <TouchableOpacity style={[styles.saveButton, assignMutation.isPending && styles.disabledButton]} disabled={assignMutation.isPending || !athletesQuery.data?.length || !selectedAthleteId} onPress={() => assignMutation.mutate()}>
-                                {assignMutation.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveButtonText}>Assegna</Text>}
-                            </TouchableOpacity>
+                            <AppButton label="Assegna" onPress={() => assignMutation.mutate()} loading={assignMutation.isPending} disabled={assignMutation.isPending || !athletesQuery.data?.length || !selectedAthleteId} />
                         </View>
                     </View>
                 </View>
@@ -650,7 +645,8 @@ const styles = StyleSheet.create({
     formContent: { padding: 20, paddingBottom: 30 },
     fieldLabel: { color: colors.textPrimary, fontWeight: '700', fontSize: 13, marginTop: 14, marginBottom: 7 },
     fieldLabelSmall: { color: colors.textSecondary, fontWeight: '600', fontSize: 11, marginBottom: 5 },
-    input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, color: colors.textPrimary, fontSize: 14, marginBottom: 9 },
+    appField: { marginBottom: 9 },
+    inputText: { color: colors.textPrimary, fontSize: 14, paddingHorizontal: 12, paddingVertical: 11 },
     multiline: { minHeight: 76, textAlignVertical: 'top' },
     choiceRow: { flexDirection: 'row', gap: 7 },
     choice: { flex: 1, paddingVertical: 10, paddingHorizontal: 5, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 9, alignItems: 'center' },
