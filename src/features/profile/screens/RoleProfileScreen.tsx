@@ -3,6 +3,8 @@ import { View, Text, StyleSheet } from 'react-native'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import { UserRole } from '@/features/auth/types/auth.types'
 import { colors } from '@/shared/theme/colors'
+import { ScreenHeader } from '@/shared/components/ScreenHeader'
+import { AppCard } from '@/shared/components/AppCard'
 import ProfileScreen from './ProfileScreen'
 import TrainerProfileScreen from '@/features/trainer/screens/TrainerProfileScreen'
 import ScoutProfileScreen from '@/features/scouting/screens/ScoutProfileScreen'
@@ -35,24 +37,26 @@ function AccountRoleProfileScreen({ role }: { role: UserRole }) {
                         {(user?.displayName || user?.username || roleLabel).trim().charAt(0).toUpperCase()}
                     </Text>
                 </View>
-                <Text accessibilityRole="header" style={styles.name}>
-                    {user?.displayName || user?.username || 'Profilo'}
-                </Text>
-                <Text style={styles.role}>{roleLabel}</Text>
+                <ScreenHeader
+                    eyebrow="PROFILO"
+                    title={user?.displayName || user?.username || 'Profilo'}
+                    subtitle={roleLabel}
+                    align="center"
+                />
             </View>
 
-            <View style={styles.section}>
+            <AppCard style={styles.section}>
                 <Text style={styles.sectionTitle}>Dati account</Text>
                 <Text style={styles.label}>Username</Text>
                 <Text style={styles.value}>{user?.username || '—'}</Text>
                 <Text style={styles.label}>Email</Text>
                 <Text style={styles.value}>{user?.email || '—'}</Text>
-            </View>
+            </AppCard>
 
-            <View style={styles.notice}>
+            <AppCard variant="outlined" style={styles.notice}>
                 <Text style={styles.noticeTitle}>{role === UserRole.ADMIN ? 'Area amministrativa' : 'Profilo ospite'}</Text>
                 <Text style={styles.noticeText}>{ACCOUNT_ROLE_DESCRIPTIONS[role] || `Questa è la scheda account del ruolo ${roleLabel}.`}</Text>
-            </View>
+            </AppCard>
         </View>
     )
 }
