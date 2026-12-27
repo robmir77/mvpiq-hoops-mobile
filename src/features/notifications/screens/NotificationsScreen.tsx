@@ -48,6 +48,38 @@ export default function NotificationsScreen() {
 
     const handleNotificationPress = (notification: Notification) => {
         handleMarkAsRead(notification.id)
+        if (notification.type === NotificationType.TRAINING_REMINDER
+            || notification.data?.action === 'OPEN_TRAINING_SESSION') {
+            const sessionId = notification.data?.sessionId
+            const programId = notification.data?.programId
+            if (sessionId) {
+                navigation.navigate('ai_training_tools', {
+                    screen: 'AiTrainingCalendar',
+                    params: { sessionId, scheduledAt: notification.data?.scheduledAt },
+                })
+            } else if (programId) {
+                navigation.navigate('ai_training_tools', {
+                    screen: 'AiTrainingProgram',
+                    params: { programId },
+                })
+            } else {
+                navigation.navigate('ai_training_tools', { screen: 'AiTrainingCalendar' })
+            }
+            return
+        }
+        if (notification.type === NotificationType.TRAINING_PROGRAM_GENERATED
+            || notification.data?.action === 'OPEN_TRAINING_PROGRAM') {
+            const programId = notification.data?.programId
+            if (programId) {
+                navigation.navigate('ai_training_tools', {
+                    screen: 'AiTrainingProgram',
+                    params: { programId },
+                })
+            } else {
+                navigation.navigate('ai_training_tools')
+            }
+            return
+        }
         const isReportNotification = notification.type === NotificationType.TEAM_MATCH_REPORT
             || notification.data?.action === 'OPEN_TEAM_MATCH_REPORT'
         const isCallupNotification = notification.type === NotificationType.TEAM_MATCH_CALLUP
