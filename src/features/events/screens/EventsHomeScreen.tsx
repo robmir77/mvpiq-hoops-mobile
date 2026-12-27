@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
         borderRadius: 20,
     },
     createButtonText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: '700',
         fontSize: 14,
     },
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
         fontSize: 14,
     },
     tabTextActive: {
-        color: '#fff',
+        color: colors.textPrimary,
     },
     typeFilterRow: {
         flexDirection: 'row',
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
         fontWeight: '600',
     },
     typeChipTextActive: {
-        color: '#fff',
+        color: colors.textPrimary,
     },
     card: {
         backgroundColor: colors.card,
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
         marginBottom: 8,
     },
     typeBadge: {
-        backgroundColor: '#1a2540',
+        backgroundColor: colors.cardElevated,
         borderRadius: 6,
         paddingHorizontal: 8,
         paddingVertical: 3,
@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
         fontSize: 12,
     },
     fullBadge: {
-        color: '#f59e0b',
+        color: colors.warning,
         fontSize: 11,
         fontWeight: '700',
         letterSpacing: 0.5,
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
     },
     errorContainer: { alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
     errorText: {
-        color: '#ef4444',
+        color: colors.error,
         textAlign: 'center',
         marginTop: 48,
         fontSize: 15,

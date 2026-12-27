@@ -123,7 +123,7 @@ export default function BadgesScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0B0F1A',
+    backgroundColor: colors.background,
     padding: 20,
   },
   header: {
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: 'white',
+    color: colors.textPrimary,
     marginBottom: 16,
   },
   stats: {
@@ -145,11 +145,11 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#F97316',
+    color: colors.primary,
   },
   statLabel: {
     fontSize: 14,
-    color: '#9CA3AF',
+    color: colors.textSecondary,
     marginTop: 4,
   },
   filters: {
@@ -161,18 +161,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: '#1F2937',
+    backgroundColor: colors.cardElevated,
   },
   filterButtonActive: {
-    backgroundColor: '#F97316',
+    backgroundColor: colors.primary,
   },
   filterText: {
-    color: '#9CA3AF',
+    color: colors.textSecondary,
     fontSize: 14,
     fontWeight: '600',
   },
   filterTextActive: {
-    color: 'white',
+    color: colors.textPrimary,
   },
   badgesGrid: {
     flexDirection: 'row',
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#0B0F1A',
+    backgroundColor: colors.background,
   },
   empty: {
     flex: 1,
@@ -194,9 +194,9 @@ const styles = StyleSheet.create({
   },
   errorState: { paddingHorizontal: 24 },
   retryButton: { marginTop: 16, backgroundColor: colors.primary, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 12 },
-  retryText: { color: '#fff', fontWeight: '700' },
+  retryText: { color: colors.textPrimary, fontWeight: '700' },
   emptyText: {
-    color: '#9CA3AF',
+    color: colors.textSecondary,
     fontSize: 16,
     textAlign: 'center',
   },

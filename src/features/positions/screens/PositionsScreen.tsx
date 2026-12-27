@@ -11,6 +11,7 @@ import {
     RefreshControl,
 } from 'react-native'
 import { usePositions } from '../hooks/usePositions'
+import { colors } from '@/shared/theme/colors'
 import { PositionMetadata } from '../types/positions.types'
 
 const PositionCard = ({ position }: { position: PositionMetadata }) => {
@@ -126,17 +127,17 @@ export default function PositionsScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#1a1a1a',
+        backgroundColor: colors.background,
     },
     header: {
         padding: 20,
         borderBottomWidth: 1,
-        borderBottomColor: '#333',
+        borderBottomColor: colors.cardBorder,
     },
     headerTitle: {
         fontSize: 24,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
     },
     scrollView: {
         flex: 1,
@@ -147,7 +148,7 @@ const styles = StyleSheet.create({
     categoryTitle: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
         marginBottom: 12,
     },
     positionsGrid: {
@@ -156,11 +157,11 @@ const styles = StyleSheet.create({
         gap: 12,
     },
     positionCard: {
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.surface,
         padding: 16,
         borderRadius: 12,
         borderWidth: 1,
-        borderColor: '#333',
+        borderColor: colors.cardBorder,
         width: '48%',
         minHeight: 100,
     },
@@ -173,12 +174,12 @@ const styles = StyleSheet.create({
     positionCode: {
         fontSize: 20,
         fontWeight: 'bold',
-        color: '#ff8c00',
+        color: colors.primary,
     },
     positionAbbreviation: {
         fontSize: 14,
-        color: '#888',
-        backgroundColor: '#333',
+        color: colors.textMuted,
+        backgroundColor: colors.cardBorder,
         paddingHorizontal: 6,
         paddingVertical: 2,
         borderRadius: 8,
@@ -186,12 +187,12 @@ const styles = StyleSheet.create({
     positionName: {
         fontSize: 14,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
         marginBottom: 4,
     },
     positionDescription: {
         fontSize: 12,
-        color: '#ccc',
+        color: colors.textSecondary,
         lineHeight: 16,
     },
     center: {
@@ -200,22 +201,22 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     loadingText: {
-        color: '#fff',
+        color: colors.textPrimary,
         marginTop: 10,
     },
     errorText: {
-        color: '#ff4444',
+        color: colors.error,
         fontSize: 16,
         marginBottom: 20,
     },
     retryButton: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
         paddingHorizontal: 20,
         paddingVertical: 10,
         borderRadius: 8,
     },
     retryText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: 'bold',
     },
     emptyState: {
@@ -225,7 +226,7 @@ const styles = StyleSheet.create({
         paddingVertical: 60,
     },
     emptyText: {
-        color: '#888',
+        color: colors.textMuted,
         fontSize: 16,
     },
 })

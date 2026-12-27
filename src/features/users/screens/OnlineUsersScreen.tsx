@@ -9,6 +9,7 @@ import {
     RefreshControl,
 } from 'react-native'
 import { useOnlineUsers } from '../hooks/useOnlineUsers'
+import { colors } from '@/shared/theme/colors'
 import { OnlineUserDTO } from '../types/users.types'
 
 const UserCard = ({ user }: { user: OnlineUserDTO }) => {
@@ -154,46 +155,46 @@ export default function OnlineUsersScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0b0f1a',
+        backgroundColor: colors.background,
     },
     header: {
         padding: 20,
         borderBottomWidth: 1,
-        borderBottomColor: '#2a2a2a',
+        borderBottomColor: colors.cardBorder,
     },
     headerTitle: {
         fontSize: 24,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
     },
     filterContainer: {
         flexDirection: 'row',
         padding: 20,
         gap: 8,
         borderBottomWidth: 1,
-        borderBottomColor: '#2a2a2a',
+        borderBottomColor: colors.cardBorder,
     },
     filterButton: {
         flex: 1,
         paddingVertical: 10,
         paddingHorizontal: 15,
         borderRadius: 8,
-        backgroundColor: '#121826',
+        backgroundColor: colors.card,
         borderWidth: 1,
-        borderColor: '#2a2a2a',
+        borderColor: colors.cardBorder,
         alignItems: 'center',
     },
     filterButtonActive: {
-        backgroundColor: '#ff8c00',
-        borderColor: '#ff8c00',
+        backgroundColor: colors.primary,
+        borderColor: colors.primary,
     },
     filterButtonText: {
-        color: '#888',
+        color: colors.textMuted,
         fontSize: 12,
         fontWeight: '600',
     },
     filterButtonTextActive: {
-        color: '#fff',
+        color: colors.textPrimary,
     },
     scrollView: {
         flex: 1,
@@ -205,11 +206,11 @@ const styles = StyleSheet.create({
         paddingVertical: 40,
     },
     loadingText: {
-        color: '#fff',
+        color: colors.textPrimary,
         marginTop: 10,
     },
     errorText: {
-        color: '#ef4444',
+        color: colors.error,
         fontSize: 16,
     },
     emptyState: {
@@ -225,29 +226,29 @@ const styles = StyleSheet.create({
     emptyTitle: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
         marginBottom: 8,
     },
     emptyDescription: {
-        color: '#888',
+        color: colors.textMuted,
         textAlign: 'center',
         paddingHorizontal: 40,
     },
     countLabel: {
         fontSize: 14,
-        color: '#888',
+        color: colors.textMuted,
         textAlign: 'center',
         marginBottom: 15,
         marginTop: 10,
     },
     userCard: {
-        backgroundColor: '#121826',
+        backgroundColor: colors.card,
         marginHorizontal: 10,
         marginVertical: 6,
         padding: 16,
         borderRadius: 12,
         borderWidth: 1,
-        borderColor: '#2a2a2a',
+        borderColor: colors.cardBorder,
     },
     userHeader: {
         flexDirection: 'row',
@@ -258,7 +259,7 @@ const styles = StyleSheet.create({
         width: 48,
         height: 48,
         borderRadius: 24,
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.cardBorder,
         justifyContent: 'center',
         alignItems: 'center',
         marginRight: 12,
@@ -266,7 +267,7 @@ const styles = StyleSheet.create({
     avatarPlaceholder: {
         fontSize: 20,
         fontWeight: 'bold',
-        color: '#ff8c00',
+        color: colors.primary,
     },
     avatarText: {
         fontSize: 24,
@@ -277,12 +278,12 @@ const styles = StyleSheet.create({
     userName: {
         fontSize: 16,
         fontWeight: 'bold',
-        color: '#fff',
+        color: colors.textPrimary,
         marginBottom: 4,
     },
     userEmail: {
         fontSize: 12,
-        color: '#888',
+        color: colors.textMuted,
     },
     roleBadge: {
         paddingHorizontal: 8,
@@ -290,7 +291,7 @@ const styles = StyleSheet.create({
         borderRadius: 12,
     },
     roleText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontSize: 11,
         fontWeight: 'bold',
     },
@@ -299,16 +300,16 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         borderTopWidth: 1,
-        borderTopColor: '#2a2a2a',
+        borderTopColor: colors.cardBorder,
         paddingTop: 10,
     },
     activityLabel: {
         fontSize: 12,
-        color: '#888',
+        color: colors.textMuted,
     },
     lastActivity: {
         fontSize: 12,
-        color: '#ff8c00',
+        color: colors.primary,
         fontWeight: '600',
     },
 })

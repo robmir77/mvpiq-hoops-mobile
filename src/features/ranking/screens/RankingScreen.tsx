@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 
 import { AuthContext } from '@/features/auth/context/AuthContext'
+import { colors } from '@/shared/theme/colors'
 import { useGlobalRanking, useRoleRanking } from '../hooks/useRanking'
 
 export default function RankingScreen() {
@@ -119,18 +120,18 @@ export default function RankingScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#0F172A',
+        backgroundColor: colors.background,
     },
     loaderContainer: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#1a1a1a',
+        backgroundColor: colors.background,
     },
     title: {
         fontSize: 28,
         fontWeight: '700',
-        color: '#fff',
+        color: colors.textPrimary,
         marginBottom: 20,
     },
     switchRow: {
@@ -141,52 +142,52 @@ const styles = StyleSheet.create({
         flex: 1,
         padding: 10,
         borderRadius: 12,
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.surface,
         alignItems: 'center',
         marginHorizontal: 5,
     },
     activeSwitch: {
-        backgroundColor: '#ff8c00',
+        backgroundColor: colors.primary,
     },
     switchText: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: '600',
     },
     rankCard: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.surface,
         padding: 16,
         borderRadius: 18,
         marginBottom: 12,
     },
     currentUserCard: {
         borderWidth: 2,
-        borderColor: '#ff8c00',
+        borderColor: colors.primary,
     },
     rankPosition: {
         fontSize: 18,
         fontWeight: '700',
-        color: '#ff8c00',
+        color: colors.primary,
         marginRight: 15,
     },
     playerName: {
-        color: '#fff',
+        color: colors.textPrimary,
         fontWeight: '600',
     },
     score: {
-        color: '#ccc',
+        color: colors.textSecondary,
         marginTop: 4,
     },
     emptyState: {
-        backgroundColor: '#2a2a2a',
+        backgroundColor: colors.surface,
         padding: 20,
         borderRadius: 18,
         alignItems: 'center',
         marginBottom: 15,
     },
     emptyText: {
-        color: '#ccc',
+        color: colors.textSecondary,
         fontSize: 16,
         textAlign: 'center',
     },
